@@ -1,6 +1,5 @@
 import type { SaidItem } from '../api/client.ts'
 import { failure } from '../state/messages.ts'
-import { Icon } from './Icon.tsx'
 import { Refusal } from './Refusal.tsx'
 
 interface Props {
@@ -10,28 +9,35 @@ interface Props {
 }
 
 export function FactsPanel({ items, refusal, onDelete }: Props) {
+  if (items.length === 0) return refusal ? <Refusal note={failure(refusal)} /> : null
+
   return (
-    <aside className="app-facts" aria-label="New facts about you">
-      <h3>New facts about you</h3>
-      <p>From your comments on these answers. Saved to your profile and used in the next applications.</p>
+    <section className="app-facts" aria-label="New facts about you">
+      <div className="app-facts-title">New facts about you</div>
       {refusal && <Refusal note={failure(refusal)} />}
-      {items.length === 0 ? (
-        <p className="app-facts-empty">Nothing yet. Mention something about yourself in a comment and it appears here.</p>
-      ) : (
-        <ul>
-          {items.map((item) => (
-            <li key={item.id}>
-              <div>
-                <span className="app-fact-text">{item.text}</span>
-                {item.question && <span className="app-fact-from">{item.question}</span>}
-              </div>
-              <button className="app-trash" aria-label="Delete this fact" title="Delete this fact" onClick={() => onDelete(item.id)}>
-                <Icon name="trash" size={14} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </aside>
+      <ul>
+        {items.map((item) => (
+          <li key={item.id}>
+            <span>
+              <b>{item.text}</b>
+              {item.question && <small>{item.question}</small>}
+            </span>
+            <button className="app-trash" aria-label="Delete this fact" onClick={() => onDelete(item.id)}>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="app-facts-note">From your comments. Saved to your profile and used in the next applications.</p>
+    </section>
   )
 }

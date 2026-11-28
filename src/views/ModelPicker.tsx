@@ -36,7 +36,7 @@ export function ModelPicker({ rewriting, onChoose }: Props) {
 
   return (
     <span className="app-model" ref={box}>
-      <span>Model:</span>
+      <span>Model</span>
       <button className="app-model-button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}>
         {current ? nameOf(current) : rewriting.provider}
         <span aria-hidden="true">▾</span>

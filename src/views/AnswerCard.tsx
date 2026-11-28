@@ -1,7 +1,6 @@
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { ApplicationField, ReviseRequest, ReviseResponse, SaidItem } from '../api/client.ts'
 import type { Rewriting } from '../state/application.ts'
-import { Icon } from './Icon.tsx'
 import { answerText, canEdit, copy, EditButton, FieldEditor, plural, useEditing } from './ApplicationEdit.tsx'
 import { ModelPicker } from './ModelPicker.tsx'
 import { Refusal } from './Refusal.tsx'
@@ -132,7 +131,7 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
   return (
     <li className={thinking ? 'app-card thinking' : 'app-card'}>
       <div className="app-q-head">
-        <span className="app-q-label">{field.label}{field.required && <span className="app-req" title="Required"> *</span>}</span>
+        <h3 className="app-q-label">{field.label}</h3>
         {canEdit(field) && !editing && (
           <EditButton onClick={() => { setRefused(null); setEditing(true) }} />
         )}
@@ -154,27 +153,23 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
           {field.note && <p className="app-note">{field.note}</p>}
         </>
       )}
-      <div className="app-foot">
-        <span className="app-meta">
-          {count > 1 && (
-            <span className="app-versions">
-              <button aria-label="Previous version" disabled={busy || at <= 0} onClick={() => void act(onPick(at - 1, field.revision))}>‹</button>
-              Version {field.version < 0 ? '–' : at + 1} of {count}
-              <button aria-label="Next version" disabled={busy || field.version < 0 || at >= count - 1} onClick={() => void act(onPick(at + 1, field.revision))}>›</button>
-            </span>
-          )}
-          {(facts > 0 || field.asks.length > 0) && (
-            <button className="app-why" aria-expanded={basis} onClick={() => setBasis(!basis)}>Based on {plural(facts, 'fact', 'facts')}</button>
-          )}
-          {text && !field.options.length && (
-            <span className={field.limit && words(text) > field.limit ? 'app-limit over' : 'app-limit'}>
-              {field.limit ? `${words(text)} / ${field.limit} words` : plural(text.length, 'character', 'characters')}
-            </span>
-          )}
-        </span>
-        <span className="app-actions">
-          {text && <button onClick={() => void copy(field)}>Copy</button>}
-        </span>
+      <div className="app-q-meta">
+        {count > 1 && (
+          <span className="app-versions">
+            <button aria-label="Previous version" disabled={busy || at <= 0} onClick={() => void act(onPick(at - 1, field.revision))}>‹</button>
+            Version {field.version < 0 ? '–' : at + 1} of {count}
+            <button aria-label="Next version" disabled={busy || field.version < 0 || at >= count - 1} onClick={() => void act(onPick(at + 1, field.revision))}>›</button>
+          </span>
+        )}
+        {(facts > 0 || field.asks.length > 0) && (
+          <button className="app-why" aria-expanded={basis} onClick={() => setBasis(!basis)}>Based on {plural(facts, 'fact', 'facts')}</button>
+        )}
+        {text && !field.options.length && (
+          <span className={field.limit && words(text) > field.limit ? 'app-limit over' : undefined}>
+            {field.limit ? `${words(text)} / ${field.limit} words` : plural(text.length, 'character', 'characters')}
+          </span>
+        )}
+        {text && <button className="app-small app-copy" onClick={() => void copy(field)}>Copy</button>}
       </div>
       {refused && <Refusal note={failure(refused)} />}
       {basis && (
@@ -196,15 +191,15 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
       {tray && (
         <div className="app-tray">
           <div className={asking ? 'app-say ask' : 'app-say'} aria-live="polite">
-            <Icon name="sparkle" size={14} />
-            <div className="app-say-body">
+            <i aria-hidden="true">✦</i>
+            <div>
               {asking && <span className="app-kicker">Sifty asks</span>}
               <span className={error ? 'app-say-text failed' : 'app-say-text'}>{line}</span>
-              {saved > 0 && !thinking && !error && <span className="app-saved">{plural(saved, 'new fact', 'new facts')} saved to your profile</span>}
+              {saved > 0 && !thinking && !error && <small>{plural(saved, 'new fact', 'new facts')} saved to your profile</small>}
             </div>
           </div>
           <div className="app-chips">
-            {CHIPS.map((c) => <button key={c} disabled={thinking} onClick={() => void send(c, false)}>{c}</button>)}
+            {CHIPS.map((c) => <button key={c} className="app-small" disabled={thinking} onClick={() => void send(c, false)}>{c}</button>)}
           </div>
           <textarea
             className="app-input"
@@ -217,10 +212,10 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
             onKeyDown={onKeyDown}
           />
           <div className="app-tray-actions">
-            <button className={message.trim() && !thinking ? 'primary' : undefined} disabled={thinking || !message.trim()} onClick={() => void send(message, true)}>
+            <button className="app-small" disabled={thinking || !message.trim()} onClick={() => void send(message, true)}>
               {thinking ? 'Working…' : asked ? 'Reply' : 'Rewrite'}
             </button>
-            <span>Enter to send</span>
+            <span className="app-hint">Enter to send</span>
             {rewriting && rewriting.choices.length > 0 && (
               <ModelPicker rewriting={rewriting} onChoose={async (name) => setError(await onChoose(name))} />
             )}

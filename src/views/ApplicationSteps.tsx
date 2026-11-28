@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import type { VacancyAction } from '../api/client.ts'
+import { plural } from './ApplicationEdit.tsx'
 import { fillForm, hostMatches, useExtension, filledUrls } from '../state/extension.ts'
 
 export interface StepCounts {
@@ -7,16 +8,9 @@ export interface StepCounts {
   assumptions: number
 }
 
-export interface FormWords {
-  text: string
-  done: boolean
-}
-
-export type Jump = 'answers' | 'assumptions'
-
 interface Props {
   counts: StepCounts | null
-  words: FormWords | null
+  words: string | null
   system?: string
   apply?: VacancyAction
   applied?: VacancyAction
@@ -24,47 +18,30 @@ interface Props {
   employerOpened: boolean
   onAction: (key: string) => void
   onLocate: () => Promise<void>
-  onJump: (to: Jump) => void
 }
 
-type StepState = 'done' | 'current' | 'next'
+type Step = 1 | 2 | 3
 
-const noun = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-
-function Step({ n, state, title, children }: { n: number; state: StepState; title: string; children: ReactNode }) {
-  return (
-    <li className={`dh-step ${state}`} aria-current={state === 'current' ? 'step' : undefined}>
-      <span className="dh-step-n" aria-hidden="true">{state === 'done' ? '✓' : n}</span>
-      <div className="dh-step-body">
-        <span className="dh-step-title">{title}</span>
-        {children}
-      </div>
-    </li>
-  )
+function answersLine(counts: StepCounts | null, words: string | null): string {
+  if (words) return words
+  if (counts === null) return 'Loading…'
+  const checks = counts.assumptions > 0 ? `${plural(counts.assumptions, 'assumption', 'assumptions')} to check` : 'Assumptions confirmed'
+  return [counts.answers > 0 ? plural(counts.answers, 'answer', 'answers') : null, checks].filter(Boolean).join(' · ')
 }
 
-function Via({ action, onLocate }: { action: VacancyAction; onLocate: () => Promise<void> }) {
-  const [busy, setBusy] = useState(false)
-  async function locate() {
-    if (busy) return
-    setBusy(true)
-    try { await onLocate() } finally { setBusy(false) }
-  }
-  return action.search ? (
-    <button className="dh-link" onClick={() => void locate()}>{action.via}</button>
-  ) : (
-    <span className="dh-step-text">{action.via}</span>
-  )
-}
-
-export function ApplicationSteps({ counts, words, system, apply, applied, movedText, employerOpened, onAction, onLocate, onJump }: Props) {
+export function ApplicationSteps({ counts, words, system, apply, applied, movedText, employerOpened, onAction, onLocate }: Props) {
   const extension = useExtension()
   const url = apply?.url ?? ''
   const auto = extension && hostMatches(extension.hosts, url) ? extension : null
   const filled = filledUrls.has(url)
+  const sent = movedText !== null
+  const [chosen, setChosen] = useState<Step>(employerOpened || filled ? 3 : 1)
   const [filling, setFilling] = useState(false)
   const [fillError, setFillError] = useState<string | null>(null)
+  const [locating, setLocating] = useState(false)
+  const step: Step = sent ? 3 : chosen
   const name = system || 'the form'
+
   async function fill() {
     if (!auto || filling) return
     setFilling(true)
@@ -72,75 +49,58 @@ export function ApplicationSteps({ counts, words, system, apply, applied, movedT
     const message = await fillForm(auto, url)
     setFillError(message)
     setFilling(false)
+    if (message === null) setChosen(3)
   }
-  const sent = movedText !== null
-  const confirmed = words ? words.done : counts !== null && counts.assumptions === 0
-  const done = [confirmed, sent || employerOpened || filled, sent]
-  const first = done.indexOf(false)
-  const state = (i: number): StepState => (done[i] ? 'done' : i === first ? 'current' : 'next')
+
+  function openSite() {
+    onAction('apply')
+    setChosen(3)
+  }
+
+  async function locate() {
+    if (locating) return
+    setLocating(true)
+    try { await onLocate() } finally { setLocating(false) }
+  }
+
+  const fillLine = filled ? `Filled on ${name}. Check it there and submit.` : [system, auto ? 'auto-fill' : null].filter(Boolean).join(', ')
+  const lines = [answersLine(counts, words), fillLine, sent ? movedText : 'Not yet']
+  const titles = ['Answers', 'Fill the form', 'Applied']
+
+  let next: { label: string; run: () => void; busy?: boolean } | null = null
+  if (step === 1) next = { label: 'Continue', run: () => setChosen(2) }
+  else if (step === 2 && auto) next = { label: 'Fill the form', run: () => void fill(), busy: filling }
+  else if (step === 2 && apply) next = { label: 'Fill the form', run: openSite }
+  else if (step === 2) next = { label: 'Continue', run: () => setChosen(3) }
+  else if (applied && !sent) next = { label: 'Applied', run: () => onAction('applied') }
+
+  const showOpen = apply && !sent && (step === 3 || (step === 2 && auto))
+  const showFillAgain = step === 3 && auto && !sent
+  const showSearch = step >= 2 && !sent && apply?.search
 
   return (
-    <ol className="dh-steps" aria-label="Steps">
-      <Step n={1} state={state(0)} title="Answers">
-        {words ? (
-          <p className="dh-step-text">{words.text}</p>
-        ) : counts === null ? (
-          <p className="dh-step-text">Loading…</p>
-        ) : (
-          <>
-            {counts.answers > 0 && (
-              <button className="dh-link" onClick={() => onJump('answers')}>{noun(counts.answers, 'answer', 'answers')}</button>
-            )}
-            {counts.assumptions > 0 ? (
-              <button className="dh-link" onClick={() => onJump('assumptions')}>
-                {noun(counts.assumptions, 'assumption', 'assumptions')} to check
-              </button>
-            ) : (
-              <p className="dh-step-text">Assumptions confirmed</p>
-            )}
-          </>
-        )}
-      </Step>
-      <Step n={2} state={state(1)} title="Fill the form">
-        {auto && (
-          <>
-            {filled && <p className="dh-step-text">Filled on {name}. Check it there and submit.</p>}
-            <div className="dh-step-buttons">
-              <button className={filled ? undefined : 'primary'} onClick={() => void fill()} disabled={filling}>
-                {filled ? 'Fill again' : `Auto-fill on ${name}`}
-              </button>
+    <>
+      <ol className="app-steps" aria-label="Steps">
+        {titles.map((title, i) => (
+          <li key={title} className={step === i + 1 ? 'now' : undefined} aria-current={step === i + 1 ? 'step' : undefined}>
+            <span className="app-step-n" aria-hidden="true">{i + 1}</span>
+            <div>
+              <b>{title}</b>
+              {lines[i] && <small>{lines[i]}</small>}
+              {i === 1 && fillError && <small role="alert">{fillError}</small>}
             </div>
-            {fillError && <p className="dh-step-text" role="alert">{fillError}</p>}
-          </>
-        )}
-        {apply && (
-          <div className="dh-step-buttons">
-            <button
-              className={auto || state(1) === 'done' ? 'dh-link' : state(1) === 'current' ? 'primary' : undefined}
-              onClick={() => onAction('apply')}
-            >
-              {apply.label} ↗
-            </button>
-          </div>
-        )}
-        {apply?.via && <Via action={apply} onLocate={onLocate} />}
-        {extension === null && <p className="dh-step-text">Install the Sifty extension to fill it for you.</p>}
-        {extension && !auto && <p className="dh-step-text">Then press the Sifty extension's button on that page.</p>}
-      </Step>
-      <Step n={3} state={state(2)} title="Applied">
-        {sent ? (
-          <p className="dh-step-text">{movedText}</p>
-        ) : (
-          <>
-            <p className="dh-step-text">Tell Sifty when you have sent it.</p>
-            {applied && (
-              <div className="dh-step-buttons">
-                <button className={state(2) === 'current' ? 'primary' : undefined} onClick={() => onAction('applied')}>{applied.label}</button>
-              </div>
-            )}
-          </>
-        )}
-      </Step>
-    </ol>
+          </li>
+        ))}
+      </ol>
+      {next && <button className="app-next" disabled={next.busy} onClick={next.run}>{next.label}</button>}
+      {step === 2 && extension === null && <p className="app-next-hint">Install the Sifty extension to fill it for you.</p>}
+      {(showOpen || showFillAgain || showSearch) && (
+        <div className="app-step-links">
+          {showFillAgain && <button className="app-link" disabled={filling} onClick={() => void fill()}>Fill the form again</button>}
+          {showOpen && <button className="app-link" onClick={openSite}>{apply.label} ↗</button>}
+          {showSearch && <button className="app-link" disabled={locating} onClick={() => void locate()}>{apply.via}</button>}
+        </div>
+      )}
+    </>
   )
 }

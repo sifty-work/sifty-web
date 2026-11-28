@@ -58,10 +58,14 @@ export function VacancyPage({ view, sessionDecision, onAction, employerOpened, r
 
   if (canApply && applyingId === view.id) {
     return (
-      <div className="overview-stack">
-        <button className="ov-crumb" onClick={() => setApplyingId(null)}>← {view.title} · {view.company}</button>
-        <ApplicationSection key={view.id} vacancy={view} employerOpened={employerOpened} onAction={onAction} onLocate={onLocate} />
-      </div>
+      <ApplicationSection
+        key={view.id}
+        vacancy={view}
+        employerOpened={employerOpened}
+        onAction={onAction}
+        onLocate={onLocate}
+        onBack={() => setApplyingId(null)}
+      />
     )
   }
 

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ApplicationField } from '../api/client.ts'
-import { Icon } from './Icon.tsx'
 import { announce, failure } from '../state/messages.ts'
 import { Refusal } from './Refusal.tsx'
 
@@ -34,9 +33,7 @@ export async function copy(f: ApplicationField) {
 
 export function EditButton({ onClick }: { onClick: () => void }) {
   return (
-    <button className="app-edit-button" aria-label="Edit answer" onClick={onClick}>
-      <Icon name="pencil" size={14} />
-    </button>
+    <button className="app-edit-button" aria-label="Edit answer" onClick={onClick}>✎</button>
   )
 }
 
@@ -119,8 +116,8 @@ export function FieldEditor({ field, onSave, onClose }: Props) {
         />
       )}
       <div className="app-field-actions">
-        <button className="primary" disabled={busy} onClick={() => void save()}>Save</button>
-        <button disabled={busy} onClick={onClose}>Cancel</button>
+        <button className="app-small dark" disabled={busy} onClick={() => void save()}>Save</button>
+        <button className="app-small" disabled={busy} onClick={onClose}>Cancel</button>
       </div>
       {refused && <Refusal note={failure(refused)} />}
     </div>

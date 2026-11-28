@@ -83,12 +83,6 @@
 .filter-popover .fp-seg button[aria-pressed=true]{background:#fff!important;color:#111!important;font-weight:600}
 .filter-popover .filter-summary{margin-top:14px;padding-top:4px}
 
-.overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:20px;margin-top:20px;align-items:start}
-.panel-head{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
-.panel-head h2{margin:0;font-size:15px;font-weight:600}
-.panel-sub{font-size:12px;color:var(--ink-3,#71717a)}
-.panel-head button{margin-left:auto;font-size:12px;font-weight:600;padding:6px 11px;border-radius:8px;background:var(--well,#efeff1);color:var(--ink,#18181b)}
-.panel-head button:hover{background:var(--well-2,#e4e4e7)}
 .listing-text{font-size:15px;line-height:1.65;color:var(--ink,#18181b);overflow-wrap:anywhere}
 .listing-text p{margin:0 0 12px}
 .listing-text ul{margin:0 0 14px;padding-left:20px}
@@ -102,7 +96,6 @@
 .listing-text em{font-style:italic}
 .listing-missing{margin:0;padding:14px 16px;border-radius:10px;background:var(--well,#efeff1);color:var(--ink-3,#71717a)}
 
-@media(max-width:1100px){.overview{grid-template-columns:minmax(0,1fr)}}
 .state-expired{font-weight:600;color:#9b2c19;background:#fde8e4;border-radius:999px;padding:0 9px}
 
 .score.previous{color:var(--ink-3,#71717a)}
@@ -232,7 +225,6 @@ html .profile-screen,html .settings-page>.settings-main,html .workspace>.detail{
 
 
 
-.overview-stack{display:grid;gap:12px;min-width:0;margin-top:14px}
 
 :root{--ok-bg:#e3f2df;--ok-ink:#1f5a17;--warn-bg:#f6edcf;--warn-ink:#7a5c00;--vc-ns-bg:#dfdfe3;--vc-ns-ink:#3f3f46}
 
