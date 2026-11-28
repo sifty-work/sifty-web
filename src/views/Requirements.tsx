@@ -138,7 +138,7 @@ interface LevelPickerProps {
 
 function LevelPicker({ entry, name, checked, onPick }: LevelPickerProps) {
   const skill = entry.skills.find((s) => s.name === name)
-  const have = skill?.assumed ? '' : skill?.have ?? ''
+  const have = skill?.have ?? ''
   const levels = [...(useReference()?.options.skillLevels ?? []), { value: 'No', label: 'No' }]
 
   return (
@@ -147,7 +147,7 @@ function LevelPicker({ entry, name, checked, onPick }: LevelPickerProps) {
       <q>{entry.line}</q>
       <span className="skill-picker-facts">
         {demanded(entry) && <span>They ask: {demanded(entry)}</span>}
-        <span>You: {skill?.assumed ? `${skill.have}, assumed from ${skill.from}` : have || 'not set'}</span>
+        <span>You: {skill?.assumed ? `${have}, assumed from ${skill.from}` : have || 'not set'}</span>
         {entry.skills.length > 1 && <span>Any one of {joinNames(entry.skills.map((s) => s.name))} is enough</span>}
         {coveredBy(entry, name) && <span>{coveredBy(entry, name)}</span>}
       </span>
