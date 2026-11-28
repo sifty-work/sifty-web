@@ -449,7 +449,7 @@ export interface paths {
         delete: operations["deleteApiSaidId"];
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["patchApiSaidId"];
         trace?: never;
     };
     "/api/secrets": {
@@ -1355,10 +1355,15 @@ export interface components {
             /** Format: int64 */
             id: number;
             question: string;
+            state: string;
             text: string;
         };
         SaidListResp: {
             items: components["schemas"]["SaidItem"][];
+        };
+        SaidPatchReq: {
+            state?: string | null;
+            text?: string | null;
         };
         SetActiveReq: {
             /** Format: int64 */
@@ -2587,6 +2592,29 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    patchApiSaidId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaidPatchReq"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {

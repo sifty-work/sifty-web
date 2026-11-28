@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  deleteSaid, getApplication, getModels, getSaid, markApplicationReady, OfflineError, patchApplicationField, patchModels, pickApplicationVersion,
+  deleteSaid, getApplication, getModels, getSaid, markApplicationReady, OfflineError, patchApplicationField, patchModels, patchSaid, pickApplicationVersion,
   retryApplication, reviseApplicationField, ServerError,
-  type ApplicationField, type ApplicationView, type ProviderView, type ReviseRequest, type ReviseResponse, type SaidItem,
+  type ApplicationField, type ApplicationView, type ProviderView, type ReviseRequest, type ReviseResponse, type SaidItem, type SaidPatch,
 } from '../api/client.ts'
 import { announce, describe, failure, retract } from './messages.ts'
 
@@ -119,7 +119,7 @@ export function useFacts(id: number) {
   useEffect(() => {
     let current = true
     setLoaded(false)
-    getSaid(id)
+    getSaid('proposed,kept', id)
       .then((r) => { if (current) { setItems(r.items); setLoaded(true) } })
       .catch((err) => { if (current) { setRefusal(errorText(err, 'Could not load the facts')); setLoaded(true) } })
     return () => { current = false }
@@ -140,7 +140,21 @@ export function useFacts(id: number) {
     }
   }, [])
 
-  return { items, loaded, refusal, add, remove }
+  const change = useCallback(async (said: number, patch: SaidPatch) => {
+    try {
+      await patchSaid(said, patch)
+      setItems((prev) => prev
+        .filter((p) => p.id !== said || patch.state !== 'dismissed')
+        .map((p) => (p.id === said ? { ...p, state: patch.state ?? p.state, text: patch.text ?? p.text } : p)))
+      setRefusal(null)
+      return true
+    } catch (err) {
+      setRefusal(errorText(err, 'Could not save'))
+      return false
+    }
+  }, [])
+
+  return { items, loaded, refusal, add, remove, change }
 }
 
 export interface Rewriting {

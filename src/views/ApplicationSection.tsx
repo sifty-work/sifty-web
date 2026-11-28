@@ -175,7 +175,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate
           onAction={onAction}
           onLocate={onLocate}
         />
-        <FactsPanel items={facts.items} refusal={facts.refusal} onDelete={(said) => void facts.remove(said)} />
+        <FactsPanel items={facts.items} refusal={facts.refusal} onDelete={(said) => void facts.remove(said)} onChange={facts.change} />
       </aside>
     </div>
   )

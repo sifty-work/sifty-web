@@ -195,7 +195,7 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
             <div>
               {asking && <span className="app-kicker">Sifty asks</span>}
               <span className={error ? 'app-say-text failed' : 'app-say-text'}>{line}</span>
-              {saved > 0 && !thinking && !error && <small>{plural(saved, 'new fact', 'new facts')} saved to your profile</small>}
+              {saved > 0 && !thinking && !error && <small>{plural(saved, 'new fact', 'new facts')} to review under New facts about you</small>}
             </div>
           </div>
           <div className="app-chips">

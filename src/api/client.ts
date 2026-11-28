@@ -17,6 +17,7 @@ export type QAItem = components['schemas']['QAItem']
 export type QAListResp = components['schemas']['QAListResp']
 export type SaidItem = components['schemas']['SaidItem']
 export type SaidList = components['schemas']['SaidListResp']
+export type SaidPatch = components['schemas']['SaidPatchReq']
 export type Skill = components['schemas']['Skill']
 export type AbsentSkill = components['schemas']['AbsentSkill']
 export type ConfirmedFact = components['schemas']['ConfirmedFact']
@@ -390,8 +391,11 @@ export function deleteQA(id: number): Promise<void> {
   return request<void>('DELETE', '/api/qa', { id })
 }
 
-export function getSaid(vacancy?: number): Promise<SaidList> {
-  return request<SaidList>('GET', vacancy === undefined ? '/api/said' : `/api/said?vacancy=${vacancy}`, undefined, { items: [] })
+export function getSaid(states: string, vacancy?: number): Promise<SaidList> {
+  return request<SaidList>('GET', `/api/said?state=${states}${vacancy === undefined ? '' : `&vacancy=${vacancy}`}`, undefined, { items: [] })
+}
+export function patchSaid(id: number, patch: SaidPatch): Promise<void> {
+  return request<void>('PATCH', `/api/said/${id}`, patch)
 }
 export function deleteSaid(id: number): Promise<void> {
   return request<void>('DELETE', `/api/said/${id}`)

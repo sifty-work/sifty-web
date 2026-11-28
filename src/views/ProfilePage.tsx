@@ -449,7 +449,7 @@ function SaidPanel() {
   const [busy, setBusy] = useState<Record<number, boolean>>({})
 
   useEffect(() => {
-    void getSaid().then((r) => { setItems(r.items); setLoading(false) }).catch((e) => {
+    void getSaid('kept').then((r) => { setItems(r.items); setLoading(false) }).catch((e) => {
       setLoadNote(failure(`What you told Sifty could not be loaded. ${describe(e, '')}`.trim()))
       setLoading(false)
     })
@@ -464,10 +464,10 @@ function SaidPanel() {
 
   return <>
     <p className="profile-col-heading">What you told Sifty</p>
-    <p className="profile-hint">Your own words from the answer conversation on the Application page. Drafting uses them; delete an entry to stop it being used.</p>
+    <p className="profile-hint">Facts you kept from your comments on the Application page. Drafting uses them; delete an entry to stop it being used.</p>
     {loading ? <p>Loading…</p> : null}
     <Refusal note={loadNote}/>
-    {!loading && !loadNote && !items.length ? <p className="profile-hint">Nothing yet. What you tell Sifty while discussing answers appears here.</p> : null}
+    {!loading && !loadNote && !items.length ? <p className="profile-hint">Nothing yet. Facts you keep from your comments on answers appear here.</p> : null}
     {items.map((item) => <article key={item.id} className="profile-qa-entry">
       <p className="profile-qa-answer">{item.text}</p>
       <p className="profile-hint">{localTime(item.createdAt)}{item.company ? ` · ${item.company}` : ''}</p>
