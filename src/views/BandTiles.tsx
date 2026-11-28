@@ -49,8 +49,16 @@ function markOf(tile: Tile): MarkKind | undefined {
 
 const DATE_LABEL = /^(Published|Source date) (.*)$/
 
-export function FitFacts({ tiles, published }: { tiles: Tile[], published: string }) {
+const DAY_MS = 86_400_000
+
+function ageClass(publishedAt?: string): string {
+  const days = publishedAt ? (Date.now() - Date.parse(publishedAt)) / DAY_MS : 0
+  return days > 30 ? 'ov-age stale' : days > 14 ? 'ov-age old' : 'ov-age'
+}
+
+export function FitFacts({ tiles, published, publishedAt }: { tiles: Tile[], published: string, publishedAt?: string }) {
   const [, dateName, date] = DATE_LABEL.exec(published) ?? []
+  const [day, age] = (date ?? '').split(' · ')
   return (
     <dl className="ov-facts">
       {tiles.filter((tile) => KEY.includes(tile.name)).map((tile) => {
@@ -70,7 +78,7 @@ export function FitFacts({ tiles, published }: { tiles: Tile[], published: strin
       {date && (
         <div>
           <dt>{dateName}</dt>
-          <dd>{date}</dd>
+          <dd><span>{day}{age && <> · <span className={ageClass(publishedAt)}>{age}</span></>}</span></dd>
         </div>
       )}
     </dl>

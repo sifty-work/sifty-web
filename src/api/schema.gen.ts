@@ -1326,6 +1326,7 @@ export interface components {
             location: string;
             locationFull?: string;
             published: string;
+            publishedAt?: string;
             reason?: string;
             /** @enum {string} */
             stage: "inbox" | "shortlist" | "applied" | "dismissed";
@@ -1447,6 +1448,7 @@ export interface components {
             locationFull?: string;
             original: string;
             published: string;
+            publishedAt?: string;
             reason?: string;
             sources: components["schemas"]["VacancySource"][];
             /** @enum {string} */

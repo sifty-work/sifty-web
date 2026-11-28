@@ -14,6 +14,8 @@ html .workspace>.detail:has(.overview-grid){background:#fff!important}
 .ov-mark.ok{color:var(--ov-ok)}
 .ov-mark.low{color:var(--ov-low)}
 .ov-mark.no{color:var(--danger-solid)}
+.ov-age.old{color:var(--ov-low)}
+.ov-age.stale{color:var(--danger-solid)}
 .ov-mark.none,.ov-mark.unknown{color:var(--ov-mute);font-size:14px;font-weight:600;line-height:16px}
 .ov-muted{color:var(--ov-mute)}
 .ov-pair{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:40px}

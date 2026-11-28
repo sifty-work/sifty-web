@@ -1,7 +1,7 @@
 import { Band } from '../api/client.ts'
 import { FitFacts, FitScore } from './BandTiles.tsx'
 
-export function FitBand({ band, published }: { band: Band, published: string }) {
+export function FitBand({ band, published, publishedAt }: { band: Band, published: string, publishedAt?: string }) {
   const never = band.tiles.filter((tile) => tile.bucket === 'never')
   const requirements = band.requirementsText && band.requirementsText !== band.text ? band.requirementsText : ''
   const reasons = [band.score === null ? band.text : '', requirements].filter(Boolean)
@@ -20,7 +20,7 @@ export function FitBand({ band, published }: { band: Band, published: string }) 
       )}
       {band.score !== null && <FitScore score={band.score} />}
       {reasons.map((text) => <p key={text} className="ov-reason">{text}</p>)}
-      <FitFacts tiles={band.tiles} published={published} />
+      <FitFacts tiles={band.tiles} published={published} publishedAt={publishedAt} />
     </section>
   )
 }

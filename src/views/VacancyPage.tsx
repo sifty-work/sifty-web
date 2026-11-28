@@ -97,7 +97,7 @@ export function VacancyPage({ view, sessionDecision, onAction, employerOpened, r
       </div>
 
       <aside className="overview-side">
-        <FitBand band={view.band} published={shortPublished(view.published)} />
+        <FitBand band={view.band} published={shortPublished(view.published)} publishedAt={view.publishedAt} />
         {sessionDecision ? (
           <SessionDecisionActions decision={sessionDecision} onUndo={onUndoDecision} />
         ) : view.stage === 'shortlist' ? (
