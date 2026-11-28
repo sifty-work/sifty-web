@@ -338,6 +338,7 @@
 .profile-menu-rename .primary{padding:7px 11px;font-size:13px;background:#ececee;color:#111}
 
 .profile-qa-panel{display:grid;gap:16px;align-content:start;max-width:720px}
+.profile-confirmed{margin-bottom:32px}
 .profile-qa-entry{background:var(--card,#fff);border-radius:10px;padding:14px 16px;display:grid;gap:8px}
 .profile-qa-question{margin:0;font-weight:600;font-size:14px;color:var(--ink,#111)}
 .profile-qa-answer{margin:0;font-size:14px;color:var(--ink-2,#444);white-space:pre-wrap}

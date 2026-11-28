@@ -86,19 +86,12 @@ function SkillsSection({ data }: { data: ProfilePageData }) {
     catch (e) { announce(failure(e, 'Could not remove the skill'), 'skills') }
   }
 
-  async function removeConfirmed(i: number) {
-    const next = (me?.confirmedFacts ?? []).filter((_, j) => j !== i)
-    try { await data.saveMe({ confirmedFacts: next.length ? next : null } as MePatchReq); retract('skills') }
-    catch (e) { announce(failure(e, 'Could not remove the fact'), 'skills') }
-  }
-
   function addSkill() { setSkills((s) => [...s, { name: '' }]) }
   function removeSkill(i: number) { setSkills((s) => s.filter((_, j) => j !== i)) }
   function updateSkill(i: number, sk: Skill) { setSkills((s) => s.map((x, j) => j === i ? sk : x)) }
 
   const displaySkills = me?.skills ?? []
   const absentSkills = me?.absentSkills ?? []
-  const confirmedFacts = me?.confirmedFacts ?? []
 
   return <SectionShell title="Skills" {...editor}>
     {editor.editing ? <>
@@ -140,13 +133,6 @@ function SkillsSection({ data }: { data: ProfilePageData }) {
         <p className="profile-absent-note">Marked from vacancies with the cross. A requirement for one of these counts as not met, and it is not offered again.</p>
         <div className="profile-skill-chips">{absentSkills.map((sk, i) => <span key={i} className="profile-skill absent">
           {sk.name}<button type="button" className="profile-skill-remove" aria-label={`Remove ${sk.name}`} onClick={() => void removeAbsent(i)}>×</button>
-        </span>)}</div>
-      </div> : null}
-      {confirmedFacts.length ? <div className="profile-absent-skills">
-        <h4>Confirmed by you</h4>
-        <p className="profile-absent-note">Marked from vacancies. These requirements are decided ✓ or ✕ by code without asking the model, and are listed here so you can remove them.</p>
-        <div className="profile-skill-chips">{confirmedFacts.map((f, i) => <span key={i} className={`profile-skill ${f.have ? 'confirmed-have' : 'absent'}`}>
-          {f.have ? '✓ ' : '✕ '}{f.text}<button type="button" className="profile-skill-remove" aria-label={`Remove ${f.text}`} onClick={() => void removeConfirmed(i)}>×</button>
         </span>)}</div>
       </div> : null}
     </>}

@@ -191,7 +191,7 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
       {tray && (
         <div className="app-tray">
           <div className={asking ? 'app-say ask' : 'app-say'} aria-live="polite">
-            <i aria-hidden="true">✦</i>
+            <i aria-hidden="true">✦ AI</i>
             <div>
               {asking && <span className="app-kicker">Sifty asks</span>}
               <span className={error ? 'app-say-text failed' : 'app-say-text'}>{line}</span>

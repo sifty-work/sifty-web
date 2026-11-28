@@ -102,7 +102,7 @@ export function FieldEditor({ field, onSave, onClose }: Props) {
         <textarea
           value={draft}
           autoFocus
-          rows={5}
+          rows={9}
           onChange={(e) => setDraft(e.target.value)}
           aria-label={field.label}
         />

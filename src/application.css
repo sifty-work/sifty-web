@@ -65,7 +65,7 @@
 .app-ctx-facts li{padding:3px 9px;border-radius:999px;background:#fff;color:var(--ink-2);font-size:12px}
 
 .app-say{display:flex;gap:10px;max-width:720px;margin-top:22px;font-size:15px;line-height:23px;color:var(--ai-ink)}
-.app-say i{font-style:normal;font-weight:600}
+.app-say i{flex:none;align-self:flex-start;margin-top:2px;border-radius:6px;padding:0 6px;background:var(--ai-ink);color:#fff;font-size:11px;font-style:normal;font-weight:600;line-height:19px}
 .app-say small{display:block;margin-top:2px;font-size:13px;opacity:.75}
 .app-kicker{display:block;font-size:13px;font-weight:600}
 .app-say.ask .app-say-text{font-weight:600}

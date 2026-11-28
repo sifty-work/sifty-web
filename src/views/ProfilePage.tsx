@@ -338,6 +338,24 @@ function ProfileHeader({ me, profile, onClose, onReload }: {
   </header>
 }
 
+function ConfirmedPanel({ me, saveMe }: { me: MeData; saveMe: ProfilePageData['saveMe'] }) {
+  const facts = me.confirmedFacts ?? []
+
+  async function remove(i: number) {
+    const next = facts.filter((_, j) => j !== i)
+    try { await saveMe({ confirmedFacts: next.length ? next : null } as MePatchReq); retract('confirmed') }
+    catch (e) { announce(failure(e, 'Could not remove the fact'), 'confirmed') }
+  }
+
+  return facts.length ? <div className="profile-qa-panel profile-confirmed">
+    <p className="profile-col-heading">Confirmed by you</p>
+    <p className="profile-hint">Marked from vacancies. These requirements are decided ✓ or ✕ by code without asking the model, and are listed here so you can remove them.</p>
+    <div className="profile-skill-chips">{facts.map((f, i) => <span key={i} className={`profile-skill ${f.have ? 'confirmed-have' : 'absent'}`}>
+      {f.have ? '✓ ' : '✕ '}{f.text}<button type="button" className="profile-skill-remove" aria-label={`Remove ${f.text}`} onClick={() => void remove(i)}>×</button>
+    </span>)}</div>
+  </div> : null
+}
+
 function QAPanel() {
   const [items, setItems] = useState<QAItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -385,7 +403,7 @@ function QAPanel() {
 
   return <div className="profile-qa-panel">
     <p className="profile-col-heading">Questions &amp; Answers</p>
-    <p className="profile-hint">Answers you approve or edit from the Application tab are saved here and offered again on future applications. They are shared across all your profiles.</p>
+    <p className="profile-hint">Answers you approve or edit on the Application page are saved here and offered again on future applications. They are shared across all your profiles.</p>
     {loading ? <p>Loading…</p> : null}
     <Refusal note={loadNote}/>
     {!loading && !loadNote && !items.length ? <p className="profile-hint">No saved answers yet.</p> : null}
@@ -446,7 +464,7 @@ function SaidPanel() {
 
   return <>
     <p className="profile-col-heading">What you told Sifty</p>
-    <p className="profile-hint">Your own words from the answer conversation on the Application tab. Drafting uses them; delete an entry to stop it being used.</p>
+    <p className="profile-hint">Your own words from the answer conversation on the Application page. Drafting uses them; delete an entry to stop it being used.</p>
     {loading ? <p>Loading…</p> : null}
     <Refusal note={loadNote}/>
     {!loading && !loadNote && !items.length ? <p className="profile-hint">Nothing yet. What you tell Sifty while discussing answers appears here.</p> : null}
@@ -566,7 +584,7 @@ export function ProfilePage({ profileId, onClose, onOpenSettings, profileTab: Pr
           <div className="profile-tabs-seg">
             <button type="button" aria-pressed={tab === 'files'} onClick={() => setTab('files')}>Files{proposals.count ? <span className="profile-tab-badge">{proposals.count}</span> : null}</button>
             <button type="button" aria-pressed={tab === 'profile'} onClick={() => setTab('profile')}>Profile</button>
-            <button type="button" aria-pressed={tab === 'qa'} onClick={() => setTab('qa')}>Questions &amp; Answers</button>
+            <button type="button" aria-pressed={tab === 'qa'} onClick={() => setTab('qa')}>Facts, Questions &amp; Answers</button>
           </div>
         </div>
 
@@ -575,7 +593,7 @@ export function ProfilePage({ profileId, onClose, onOpenSettings, profileTab: Pr
         {tab === 'profile' && ProfileTab ? <ProfileTab {...data}/> : null}
         {tab === 'profile' && !ProfileTab ? <p className="profile-hint">Profile sections loading…</p> : null}
 
-        {tab === 'qa' ? <QAPanel/> : null}
+        {tab === 'qa' ? <><ConfirmedPanel me={me} saveMe={data.saveMe}/><QAPanel/></> : null}
       </> : null}
     </div>
   </section>
