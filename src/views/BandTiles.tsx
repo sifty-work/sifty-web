@@ -74,7 +74,7 @@ export function KeyFacts({ tiles }: { tiles: Tile[] }) {
   const rest = tiles.filter((tile) => !KEY.includes(tile.name))
   const facts = [...rest.filter((tile) => !FACTS.includes(tile.name)), ...rest.filter((tile) => FACTS.includes(tile.name))]
   const matching = facts.filter(isMatch)
-  const toCheck = facts.filter((tile) => !isMatch(tile)).sort(lineOrder)
+  const toCheck = facts.filter((tile) => isStated(tile) && !isMatch(tile)).sort(lineOrder)
   if (facts.length === 0) return null
 
   return (
@@ -100,14 +100,9 @@ export function KeyFacts({ tiles }: { tiles: Tile[] }) {
           <ul className="ov-lines">
             {toCheck.map((tile) => (
               <li key={tile.name}>
-                <Mark kind={isStated(tile) && tile.verdict === '✕' ? 'no' : undefined} />
+                <Mark kind={tile.verdict === '✕' ? 'no' : undefined} />
                 <span className="ov-line-text">
-                  {isPlaceOfWork(tile) ? `Work authorization in ${tile.value}` : (
-                    <>
-                      {tile.name}{' '}
-                      {isStated(tile) ? <b>{capitalised(tile.value)}</b> : <span className="ov-muted">{tile.value.trim() ? tile.value.toLowerCase() : 'not stated'}</span>}
-                    </>
-                  )}
+                  {isPlaceOfWork(tile) ? `Work authorization in ${tile.value}` : <>{tile.name} <b>{capitalised(tile.value)}</b></>}
                 </span>
               </li>
             ))}
