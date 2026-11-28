@@ -78,7 +78,7 @@ export function FitFacts({ tiles, published, publishedAt }: { tiles: Tile[], pub
       {date && (
         <div>
           <dt>{dateName}</dt>
-          <dd><span>{day}{age && <> · <span className={ageClass(publishedAt)}>{age}</span></>}</span></dd>
+          <dd><span>{age ? <>{day} · <span className={ageClass(publishedAt)}>{age}</span></> : <span className={ageClass(publishedAt)}>{day}</span>}</span></dd>
         </div>
       )}
     </dl>
