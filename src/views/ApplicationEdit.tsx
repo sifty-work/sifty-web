@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ApplicationField } from '../api/client.ts'
 import { announce, failure } from '../state/messages.ts'
 import { Refusal } from './Refusal.tsx'
+import { Icon } from './Icon.tsx'
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 export const answerText = (f: ApplicationField) => f.values.join(', ')
@@ -33,7 +34,7 @@ export async function copy(f: ApplicationField) {
 
 export function EditButton({ onClick }: { onClick: () => void }) {
   return (
-    <button className="app-edit-button" aria-label="Edit answer" onClick={onClick}>✎</button>
+    <button className="app-edit-button" aria-label="Edit answer" onClick={onClick}><Icon name="pencil" size={14} /></button>
   )
 }
 

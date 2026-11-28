@@ -19,7 +19,7 @@ export function Mark({ kind }: { kind?: MarkKind }) {
 
 const KEY = ['Money', 'Location', 'Work mode', 'Contract']
 const FACTS = ['Experience', 'Seniority', 'Company stage', 'Domain', 'Apply by', 'Contract length', 'Citizenship or clearance', 'Relocation', 'Visa']
-const NAME_AFTER_VALUE: Record<string, string> = { Seniority: 'level' }
+const NAME_AFTER_VALUE: Record<string, string> = { Seniority: 'level', Money: 'pay', Contract: 'engagement' }
 
 const NOT_VALUES = ['Not stated', 'Not checked']
 const SHOWN_WHEN_STATED = ['Languages', 'Work authorization']
@@ -84,9 +84,9 @@ function lineOrder(a: Tile, b: Tile): number {
 export function KeyFacts({ tiles }: { tiles: Tile[] }) {
   const rest = tiles.filter((tile) => !KEY.includes(tile.name))
   const facts = [...rest.filter((tile) => !FACTS.includes(tile.name)), ...rest.filter((tile) => FACTS.includes(tile.name))]
-  const matching = facts.filter(isMatch)
+  const matching = [...tiles.filter((tile) => KEY.includes(tile.name)), ...facts].filter(isMatch)
   const toCheck = facts.filter((tile) => !isMatch(tile) && (isStated(tile) || !SHOWN_WHEN_STATED.includes(tile.name))).sort(lineOrder)
-  if (facts.length === 0) return null
+  if (matching.length + toCheck.length === 0) return null
 
   return (
     <div className="ov-pair">
