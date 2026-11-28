@@ -5,9 +5,11 @@ import { useSources } from '../state/sources.ts'
 import { type UseRemoteResult } from '../state/work.ts'
 import { announce, failure, retract, type Note } from '../state/messages.ts'
 import { Refusal } from './Refusal.tsx'
+import { Icon } from './Icon.tsx'
 import { LogsPanel } from './LogsPanel.tsx'
 import { ModelsPanel } from './ModelsPanel.tsx'
 import { OfflineNotice } from './OfflineNotice.tsx'
+import { VacancyPagePanel } from './VacancyPagePanel.tsx'
 import { WorkPanel } from './WorkPanel.tsx'
 
 interface Props {
@@ -136,6 +138,13 @@ export function SourcesPage({ startPanel, opened, status, applyStatus, statusTex
       icon: MODELS_ICON,
       panels: [
         { id: 'models', label: 'Models', body: <ModelsPanel /> },
+      ],
+    },
+    {
+      title: 'Vacancy page',
+      icon: <Icon name="target" size={24} />,
+      panels: [
+        { id: 'vacancy-page', label: 'Facts', body: <VacancyPagePanel /> },
       ],
     },
     {

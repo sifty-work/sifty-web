@@ -22,7 +22,6 @@ const FACTS = ['Experience', 'Seniority', 'Company stage', 'Domain', 'Apply by',
 const NAME_AFTER_VALUE: Record<string, string> = { Seniority: 'level', Money: 'pay', Contract: 'engagement' }
 
 const NOT_VALUES = ['Not stated', 'Not checked']
-const SHOWN_WHEN_STATED = ['Languages', 'Work authorization']
 
 function isStated(tile: Tile): boolean {
   return tile.value.trim() !== '' && !NOT_VALUES.includes(tile.value)
@@ -93,7 +92,7 @@ export function KeyFacts({ tiles }: { tiles: Tile[] }) {
   const rest = tiles.filter((tile) => !KEY.includes(tile.name))
   const facts = [...rest.filter((tile) => !FACTS.includes(tile.name)), ...rest.filter((tile) => FACTS.includes(tile.name))]
   const matching = [...tiles.filter((tile) => KEY.includes(tile.name)), ...facts].filter(isMatch)
-  const toCheck = facts.filter((tile) => !isMatch(tile) && (isStated(tile) || !SHOWN_WHEN_STATED.includes(tile.name))).sort(lineOrder)
+  const toCheck = facts.filter((tile) => !isMatch(tile)).sort(lineOrder)
   if (matching.length + toCheck.length === 0) return null
 
   return (

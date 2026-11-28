@@ -67,6 +67,8 @@ export type SkillEntry = components['schemas']['SkillEntry']
 export type SkillsDecisionResp = components['schemas']['SkillsDecisionResp']
 export type ModelsResponse = components['schemas']['modelsResp']
 export type ModelsPatch = components['schemas']['modelsPatch']
+export type FactSetting = components['schemas']['factSetting']
+export type VacancyPageResponse = components['schemas']['vacancyPageResp']
 export type ProviderView = components['schemas']['providerView']
 export type WorkView = components['schemas']['workView']
 export type SecretsResponse = components['schemas']['secretsResp']
@@ -410,6 +412,10 @@ export function getModels(): Promise<ModelsResponse> {
 export function patchModels(patch: ModelsPatch): Promise<ModelsResponse> {
   return request<ModelsResponse>('PATCH', '/api/models', patch)
 }
+
+export const getVacancyPage = (): Promise<VacancyPageResponse> => request('GET', '/api/vacancy-page')
+
+export const patchVacancyPage = (setting: FactSetting): Promise<VacancyPageResponse> => request('PATCH', '/api/vacancy-page', setting)
 
 export function getSecrets(): Promise<SecretsResponse> {
   return request<SecretsResponse>('GET', '/api/secrets')
