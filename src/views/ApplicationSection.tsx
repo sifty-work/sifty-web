@@ -129,10 +129,10 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate
       )}
       {view && view.fields.length > 0 ? (
         <div className="app-split">
+          {open.length > 0 && <h3 className="app-group">Questions that need you</h3>}
           <div className="app-main">
             {open.length > 0 && (
               <div ref={cards} className="app-main">
-                <h3 className="app-group">Questions that need you</h3>
                 <ul className="app-cards">
                   {open.map((f) => (
                     <AnswerCard
