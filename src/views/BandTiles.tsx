@@ -1,12 +1,13 @@
 import { Tile } from '../api/client.ts'
 
-export type MarkKind = 'ok' | 'low' | 'no'
+export type MarkKind = 'ok' | 'low' | 'no' | 'none' | 'unknown'
 
 const CHECK_PATH = 'M3.5 8.5l3 3 6-7'
 const CROSS_PATH = 'M4.5 4.5l7 7M11.5 4.5l-7 7'
 
 export function Mark({ kind }: { kind?: MarkKind }) {
   if (!kind) return <span className="ov-mark" />
+  if (kind === 'none' || kind === 'unknown') return <span className={`ov-mark ${kind}`} aria-hidden="true">{kind === 'none' ? '–' : '?'}</span>
   return (
     <span className={`ov-mark ${kind}`} aria-hidden="true">
       <svg viewBox="0 0 16 16">
@@ -46,7 +47,10 @@ function markOf(tile: Tile): MarkKind | undefined {
   return tile.verdict === '✓' ? 'ok' : undefined
 }
 
-export function FitFacts({ tiles }: { tiles: Tile[] }) {
+const DATE_LABEL = /^(Published|Source date) (.*)$/
+
+export function FitFacts({ tiles, published }: { tiles: Tile[], published: string }) {
+  const [, dateName, date] = DATE_LABEL.exec(published) ?? []
   return (
     <dl className="ov-facts">
       {tiles.filter((tile) => KEY.includes(tile.name)).map((tile) => {
@@ -63,6 +67,12 @@ export function FitFacts({ tiles }: { tiles: Tile[] }) {
           </div>
         )
       })}
+      {date && (
+        <div>
+          <dt>{dateName}</dt>
+          <dd>{date}</dd>
+        </div>
+      )}
     </dl>
   )
 }
@@ -101,7 +111,7 @@ export function KeyFacts({ tiles }: { tiles: Tile[] }) {
           <ul className="ov-lines">
             {toCheck.map((tile) => (
               <li key={tile.name}>
-                <Mark kind={tile.verdict === '✕' ? 'no' : undefined} />
+                <Mark kind={tile.verdict === '✕' ? 'no' : isStated(tile) && tile.verdict === '–' ? 'none' : 'unknown'} />
                 <span className="ov-line-text">
                   {isPlaceOfWork(tile) ? `Work authorization in ${tile.value}` : <>{tile.name} {isStated(tile) ? <b>{capitalised(tile.value)}</b> : <span className="ov-muted">not stated</span>}</>}
                 </span>

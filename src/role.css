@@ -6,15 +6,15 @@ html .workspace>.detail:has(.overview-grid){background:#fff!important}
 .ov-eyebrow{font-size:14px;font-weight:500;color:var(--ink-3);overflow-wrap:anywhere}
 .ov-head h1{margin:6px 0 8px;font-size:36px;font-weight:600;line-height:44px;letter-spacing:-.01em}
 .ov-meta{font-size:14px;color:var(--ink-3)}
-.ov-meta a,.ov-applied{margin-left:12px}
+.ov-meta>*+*{margin-left:12px}
 .ov-meta a{white-space:nowrap}
-.ov-meta .state-expired{margin-right:12px}
 .ov-status{margin:6px 0 0;font-size:13px}
 .ov-mark{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px}
 .ov-mark svg{width:16px;height:16px}
 .ov-mark.ok{color:var(--ov-ok)}
 .ov-mark.low{color:var(--ov-low)}
 .ov-mark.no{color:var(--danger-solid)}
+.ov-mark.none,.ov-mark.unknown{color:var(--ov-mute);font-size:14px;font-weight:600;line-height:16px}
 .ov-muted{color:var(--ov-mute)}
 .ov-pair{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:40px}
 .ov-pair>div{min-width:0}

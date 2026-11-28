@@ -79,8 +79,6 @@ export function VacancyPage({ view, sessionDecision, onAction, employerOpened, r
           <h1>{view.title}</h1>
           <div className="ov-meta">
             {view.expired && <span className="state-expired">Listing expired</span>}
-            <span>{shortPublished(view.published)}</span>
-            {view.location && <span title={view.locationFull}> · {view.location}</span>}
             {view.original && (
               <a href={view.original} target="_blank" rel="noreferrer">
                 Original listing ↗
@@ -99,7 +97,7 @@ export function VacancyPage({ view, sessionDecision, onAction, employerOpened, r
       </div>
 
       <aside className="overview-side">
-        <FitBand band={view.band} />
+        <FitBand band={view.band} published={shortPublished(view.published)} />
         {sessionDecision ? (
           <SessionDecisionActions decision={sessionDecision} onUndo={onUndoDecision} />
         ) : view.stage === 'shortlist' ? (
