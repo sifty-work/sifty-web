@@ -1,125 +1,51 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { ApplicationField } from '../api/client.ts'
-import { DIRECT_ACTION, RETRY_ACTION, useApplication } from '../state/application.ts'
-import { announce, failure } from '../state/messages.ts'
-import { ApplicationChat, type Discussion } from './ApplicationChat.tsx'
+import { DIRECT_ACTION, RETRY_ACTION, useApplication, useFacts, useRewriting } from '../state/application.ts'
+import { failure } from '../state/messages.ts'
+import { AnswerCard } from './AnswerCard.tsx'
+import { answerText, canEdit, EditButton, FieldEditor, isLong, useEditing } from './ApplicationEdit.tsx'
+import { FactsPanel } from './FactsPanel.tsx'
 import { Refusal } from './Refusal.tsx'
 
-const SOURCES: Record<string, string> = { my_data: 'My data', qa: 'Q&A', drafted: 'drafted', user: 'you' }
-const NO_EDIT = new Set(['file'])
+const SOURCES: Record<string, string> = { my_data: 'Your data', qa: 'Q&A', drafted: 'Drafted', user: 'Yours' }
 
-const answerText = (f: ApplicationField) => f.values.join(', ')
-const isMulti = (f: ApplicationField) => /multi/i.test(f.kind)
+const isCard = (f: ApplicationField) => isLong(f) && canEdit(f)
+const isPending = (f: ApplicationField) => f.source === 'drafted' && !isLong(f) && !f.ready
 
-function draftOf(f: ApplicationField, values = f.values): string {
-  return isMulti(f) ? values.join('\n') : values.join(', ')
-}
-
-interface Applied {
-  key: string
-  values: string[]
-  nonce: number
-}
-
-function valuesOf(f: ApplicationField, draft: string): string[] {
-  if (isMulti(f)) return draft.split('\n').map((v) => v.trim()).filter(Boolean)
-  return draft.trim() ? [draft.trim()] : []
-}
-
-function quote(f: ApplicationField): string {
-  const answer = answerText(f)
-  const lines = answer ? answer.split(/\r?\n/).map((line, i) => `> ${i === 0 ? 'A: ' : ''}${line}`.trimEnd()) : []
-  return [`> Q: ${f.label}`, ...lines].join('\n') + '\n\n'
-}
-
-async function copy(f: ApplicationField) {
-  try {
-    await navigator.clipboard.writeText(answerText(f))
-    announce({ kind: 'report', text: 'Copied' }, 'application-copy')
-  } catch (err) {
-    announce(failure(err, 'Could not copy'), 'application-copy')
-  }
-}
-
-interface FieldProps {
+interface RowProps {
   field: ApplicationField
-  discussing: boolean
-  applied: Applied | undefined
   onSave: (values: string[], revision: number) => Promise<string | null>
-  onDiscuss: () => void
-  onEditing: (values: string[] | null) => void
 }
 
-function FieldRow({ field, discussing, applied, onSave, onDiscuss, onEditing }: FieldProps) {
-  const [draft, setDraft] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [refused, setRefused] = useState<string | null>(null)
-  const [revision, setRevision] = useState(field.revision)
-  if (revision !== field.revision) {
-    setRevision(field.revision)
-    setDraft(null)
-  }
-  const [appliedNonce, setAppliedNonce] = useState(0)
-  if (applied && applied.nonce !== appliedNonce) {
-    setAppliedNonce(applied.nonce)
-    setRefused(null)
-    setDraft(draftOf(field, applied.values))
-  }
-  useEffect(() => {
-    onEditing(draft === null ? null : valuesOf(field, draft))
-  }, [draft])
-  useEffect(() => () => onEditing(null), [])
-  const choice = field.options.length > 0 && !isMulti(field)
-
-  async function save() {
-    if (draft === null) return
-    setBusy(true)
-    const message = await onSave(valuesOf(field, draft), field.revision)
-    setBusy(false)
-    setRefused(message)
-    if (message === null) setDraft(null)
-  }
+function FilledRow({ field, onSave }: RowProps) {
+  const [editing, setEditing] = useEditing(field.revision)
+  const text = answerText(field)
+  const editable = canEdit(field)
 
   return (
-    <li className={discussing ? 'app-field app-discussed' : 'app-field'}>
-      <div className="app-field-head">
-        <span className="app-label">{field.label}{field.required && <span className="app-req" title="Required"> *</span>}</span>
-        {field.source && <span className="app-source">{SOURCES[field.source] ?? field.source}</span>}
-      </div>
-      {draft === null ? (
-        <>
-          {field.values.length > 0 && <p className="app-answer">{answerText(field)}</p>}
-          {field.note && <p className="app-note">{field.note}</p>}
-          <div className="app-field-actions">
-            {field.values.length > 0 && <button onClick={() => void copy(field)}>Copy</button>}
-            {!NO_EDIT.has(field.kind) && field.note !== 'Your consent' && (
-              <button onClick={() => { setRefused(null); setDraft(draftOf(field)) }}>Edit</button>
-            )}
-            <button onClick={onDiscuss}>Discuss</button>
-          </div>
-        </>
-      ) : (
-        <div className="app-edit">
-          {choice ? (
-            <select value={draft} onChange={(e) => setDraft(e.target.value)} aria-label={field.label}>
-              <option value="" />
-              {field.options.map((o) => <option key={o} value={o}>{o}</option>)}
-            </select>
-          ) : (
-            <textarea
-              value={draft}
-              rows={isMulti(field) || field.kind.includes('long') ? 5 : 2}
-              onChange={(e) => setDraft(e.target.value)}
-              aria-label={field.label}
-            />
-          )}
-          <div className="app-field-actions">
-            <button className="primary" disabled={busy} onClick={() => void save()}>Save</button>
-            <button disabled={busy} onClick={() => setDraft(null)}>Cancel</button>
-          </div>
+    <li className="app-row">
+      <span className="app-row-label">{field.label}{field.required && <span className="app-req" title="Required"> *</span>}</span>
+      {!editing && (
+        <div className="app-row-main">
+          <span
+            className={text ? 'app-row-value' : 'app-row-value empty'}
+            role={editable ? 'button' : undefined}
+            tabIndex={editable ? 0 : undefined}
+            onClick={() => { if (editable) setEditing(true) }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && editable) setEditing(true) }}
+          >
+            {text || '—'}
+          </span>
+          {field.note && <p className="app-row-note"><b>?</b> {field.note}</p>}
         </div>
       )}
-      {refused && <Refusal note={failure(refused)} />}
+      <span className="app-row-source">{field.source ? SOURCES[field.source] ?? field.source : ''}</span>
+      {editable && !editing && <EditButton onClick={() => setEditing(true)} />}
+      {editing && (
+        <div className="app-row-wide">
+          <FieldEditor field={field} onSave={onSave} onClose={() => setEditing(false)} />
+        </div>
+      )}
     </li>
   )
 }
@@ -130,16 +56,33 @@ interface Props {
 }
 
 export function ApplicationSection({ id, onApplyDirectly }: Props) {
-  const { state, retry, save } = useApplication(id)
-  const [discussing, setDiscussing] = useState<Discussion | null>(null)
-  const [applied, setApplied] = useState<Applied | null>(null)
-  const counter = useRef(0)
-  const editing = useRef(new Map<string, string[]>())
+  const { state, retry, save, pick, mark, revise } = useApplication(id)
+  const facts = useFacts(id)
+  const { rewriting, choose } = useRewriting()
   const view = state.status === 'ok' ? state.view : null
   const action = view?.action ?? ''
+  const open = view?.fields.filter(isCard) ?? []
+  const filled = view?.fields.filter((f) => !isCard(f)) ?? []
+  const pending = filled.filter(isPending)
+  const [confirming, setConfirming] = useState(false)
+  const [confirmError, setConfirmError] = useState<string | null>(null)
+
+  async function confirmAll() {
+    setConfirming(true)
+    setConfirmError(null)
+    for (const f of pending) {
+      const message = await mark(f.key, true, f.revision)
+      if (message) {
+        setConfirmError(message)
+        break
+      }
+    }
+    setConfirming(false)
+  }
+  const extension = <p className="muted app-extension">Fill the form on the employer's page with the Sifty extension.</p>
 
   return (
-    <section className="listing-panel application-panel">
+    <section className="application-panel">
       <header className="panel-head">
         <h2>Application</h2>
         {view?.system && <span className="panel-sub">{view.system}</span>}
@@ -156,37 +99,48 @@ export function ApplicationSection({ id, onApplyDirectly }: Props) {
       )}
       {view && view.fields.length > 0 ? (
         <div className="app-split">
-          <div className="app-left">
-            <ul className="app-fields">
-              {view.fields.map((f) => (
-                <FieldRow
-                  key={f.key}
-                  field={f}
-                  discussing={discussing?.key === f.key}
-                  applied={applied?.key === f.key ? applied : undefined}
-                  onSave={(values, revision) => save(f.key, values, revision)}
-                  onEditing={(values) => {
-                    if (values) editing.current.set(f.key, values)
-                    else editing.current.delete(f.key)
-                  }}
-                  onDiscuss={() => setDiscussing({ key: f.key, text: quote(f), nonce: ++counter.current })}
-                />
-              ))}
-            </ul>
-            <p className="muted app-extension">Fill the form on the employer's page with the Sifty extension.</p>
+          <div className="app-main">
+            {open.length > 0 && (
+              <>
+                <h3 className="app-group">Questions that need you</h3>
+                <ul className="app-cards">
+                  {open.map((f) => (
+                    <AnswerCard
+                      key={f.key}
+                      field={f}
+                      onSave={(values, revision) => save(f.key, values, revision)}
+                      onPick={(version, revision) => pick(f.key, version, revision)}
+                      onRevise={(req) => revise(f.key, req)}
+                      onFacts={facts.add}
+                      rewriting={rewriting}
+                      onChoose={choose}
+                    />
+                  ))}
+                </ul>
+              </>
+            )}
+            {filled.length > 0 && (
+              <section className="app-rows-card">
+                <header className="app-rows-head">
+                  <div>
+                    <h3>Sifty's assumptions</h3>
+                    <p>Answered from your data. Check them.</p>
+                  </div>
+                  {pending.length > 0 && <button disabled={confirming} onClick={() => void confirmAll()}>Confirm all</button>}
+                </header>
+                {confirmError && <Refusal note={failure(confirmError)} />}
+                <ul className="app-rows">
+                  {filled.map((f) => (
+                    <FilledRow key={f.key} field={f} onSave={(values, revision) => save(f.key, values, revision)} />
+                  ))}
+                </ul>
+              </section>
+            )}
+            {extension}
           </div>
-          <ApplicationChat
-            id={id}
-            fields={view.fields}
-            discussing={discussing}
-            valuesOf={(key) => editing.current.get(key) ?? view.fields.find((f) => f.key === key)?.values ?? []}
-            onClear={() => setDiscussing(null)}
-            onUse={(key, values) => setApplied({ key, values, nonce: ++counter.current })}
-          />
+          <FactsPanel items={facts.items} refusal={facts.refusal} onDelete={(said) => void facts.remove(said)} />
         </div>
-      ) : (
-        <p className="muted app-extension">Fill the form on the employer's page with the Sifty extension.</p>
-      )}
+      ) : extension}
     </section>
   )
 }

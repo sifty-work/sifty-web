@@ -580,22 +580,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/vacancies/{id}/application/chat": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getApiVacanciesIdApplicationChat"];
-        put?: never;
-        post: operations["postApiVacanciesIdApplicationChat"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/vacancies/{id}/application/fields/{field}": {
         parameters: {
             query?: never;
@@ -610,6 +594,54 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["patchApiVacanciesIdApplicationFieldsField"];
+        trace?: never;
+    };
+    "/api/vacancies/{id}/application/fields/{field}/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["postApiVacanciesIdApplicationFieldsFieldReady"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vacancies/{id}/application/fields/{field}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["postApiVacanciesIdApplicationFieldsFieldRevise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vacancies/{id}/application/fields/{field}/version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["postApiVacanciesIdApplicationFieldsFieldVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/vacancies/{id}/application/retry": {
@@ -788,15 +820,6 @@ export interface components {
             preferred?: string[];
             unwanted?: string[];
         };
-        ChatMessage: {
-            created_at: string;
-            field: string;
-            /** Format: int64 */
-            position: number;
-            proposal: string[];
-            role: string;
-            text: string;
-        };
         CheckAnswer: {
             excerpt: string;
             /** Format: int64 */
@@ -935,17 +958,25 @@ export interface components {
             title: string;
         };
         Field: {
-            evidence: string;
+            asks: string[];
+            generic: string[];
             key: string;
             kind: string;
             label: string;
+            /** Format: int64 */
+            limit?: number;
             note: string;
             options: string[];
+            ready: boolean;
             required: boolean;
             /** Format: int64 */
             revision: number;
             source: string;
+            sources: string[];
             values: string[];
+            /** Format: int64 */
+            version: number;
+            versions: components["schemas"]["Version"][];
         };
         FillAnswer: {
             key: string;
@@ -1294,6 +1325,7 @@ export interface components {
             createdAt: string;
             /** Format: int64 */
             id: number;
+            question: string;
             text: string;
         };
         SaidListResp: {
@@ -1408,6 +1440,12 @@ export interface components {
             title: string;
             unread: boolean;
         };
+        Version: {
+            asks: string[];
+            source: string;
+            sources: string[];
+            values: string[];
+        };
         VersionResp: {
             api: string;
             version: string;
@@ -1419,14 +1457,6 @@ export interface components {
         addSourceReq: {
             name: string;
             url: string;
-        };
-        chatPost: {
-            field: string;
-            message: string;
-            values: string[];
-        };
-        chatView: {
-            messages: components["schemas"]["ChatMessage"][];
         };
         checkResp: {
             state: string;
@@ -1480,8 +1510,26 @@ export interface components {
             name: string;
             state: string;
         };
+        readyMark: {
+            ready: boolean;
+            /** Format: int64 */
+            revision: number;
+        };
         removeSourceReq: {
             key: string;
+        };
+        reviseBody: {
+            asked: string;
+            message: string;
+            /** Format: int64 */
+            revision: number;
+            values: string[];
+        };
+        reviseView: {
+            facts: components["schemas"]["SaidItem"][];
+            field: components["schemas"]["Field"];
+            note: string;
+            question: string;
         };
         scheduleReq: {
             auto: boolean;
@@ -1504,6 +1552,12 @@ export interface components {
         toggleSourceReq: {
             enabled: boolean;
             key: string;
+        };
+        versionPick: {
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            version: number;
         };
         workFailed: {
             at: string;
@@ -2812,52 +2866,6 @@ export interface operations {
             "4XX": components["responses"]["Error"];
         };
     };
-    getApiVacanciesIdApplicationChat: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["chatView"];
-                };
-            };
-            "4XX": components["responses"]["Error"];
-        };
-    };
-    postApiVacanciesIdApplicationChat: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["chatPost"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["chatView"];
-                };
-            };
-            "4XX": components["responses"]["Error"];
-        };
-    };
     patchApiVacanciesIdApplicationFieldsField: {
         parameters: {
             query?: never;
@@ -2868,6 +2876,81 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["fieldEdit"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationView"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    postApiVacanciesIdApplicationFieldsFieldReady: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["readyMark"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationView"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    postApiVacanciesIdApplicationFieldsFieldRevise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["reviseBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["reviseView"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    postApiVacanciesIdApplicationFieldsFieldVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["versionPick"];
             };
         };
         responses: {

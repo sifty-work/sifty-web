@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  getApplication, getApplicationChat, OfflineError, patchApplicationField, retryApplication, sendApplicationChat,
-  ServerError, type ApplicationView, type ChatMessage, type ChatSend,
+  deleteSaid, getApplication, getModels, getSaid, markApplicationReady, OfflineError, patchApplicationField, patchModels, pickApplicationVersion,
+  retryApplication, reviseApplicationField, ServerError,
+  type ApplicationField, type ApplicationView, type ProviderView, type ReviseRequest, type ReviseResponse, type SaidItem,
 } from '../api/client.ts'
 import { announce, describe, failure, retract } from './messages.ts'
 
@@ -61,9 +62,9 @@ export function useApplication(id: number) {
     }
   }, [id])
 
-  const save = useCallback(async (field: string, values: string[], revision: number): Promise<string | null> => {
+  const commit = useCallback(async (call: () => Promise<ApplicationView>, fallback: string): Promise<string | null> => {
     try {
-      const view = await patchApplicationField(id, field, values, revision)
+      const view = await call()
       latest.current++
       setState({ status: 'ok', view })
       return null
@@ -72,64 +73,106 @@ export function useApplication(id: number) {
         void reload()
         return err.message
       }
-      return err instanceof OfflineError ? OFFLINE_MESSAGE : describe(err, 'Could not save')
+      return errorText(err, fallback)
+    }
+  }, [reload])
+
+  const save = useCallback((field: string, values: string[], revision: number) =>
+    commit(() => patchApplicationField(id, field, values, revision), 'Could not save'), [id, commit])
+
+  const pick = useCallback((field: string, version: number, revision: number) =>
+    commit(() => pickApplicationVersion(id, field, version, revision), 'Could not switch the version'), [id, commit])
+
+  const mark = useCallback((field: string, ready: boolean, revision: number) =>
+    commit(() => markApplicationReady(id, field, ready, revision), 'Could not mark the answer'), [id, commit])
+
+  const revise = useCallback(async (field: string, req: ReviseRequest): Promise<ReviseResponse | string> => {
+    try {
+      const reply = await reviseApplicationField(id, field, req)
+      latest.current++
+      setState((prev) => prev.status === 'ok' ? { status: 'ok', view: withField(prev.view, reply.field) } : prev)
+      return reply
+    } catch (err) {
+      if (err instanceof ServerError) {
+        void reload()
+        return err.message
+      }
+      return errorText(err, 'The model could not answer')
     }
   }, [id, reload])
 
-  return { state, retry, save }
+  return { state, retry, save, pick, mark, revise }
 }
 
 const errorText = (err: unknown, fallback: string) =>
   err instanceof OfflineError ? OFFLINE_MESSAGE : describe(err, fallback)
 
-export function useApplicationChat(id: number) {
-  const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [pending, setPending] = useState<ChatSend | null>(null)
-  const [unsent, setUnsent] = useState<ChatSend | null>(null)
-  const [refusal, setRefusal] = useState<string | null>(null)
-  const latest = useRef(0)
-  const count = useRef(0)
+function withField(view: ApplicationView, field: ApplicationField): ApplicationView {
+  return { ...view, fields: view.fields.map((f) => (f.key === field.key ? field : f)) }
+}
 
-  const load = useCallback(async (): Promise<ChatMessage[] | null> => {
-    const mine = ++latest.current
-    try {
-      const chat = await getApplicationChat(id)
-      if (mine !== latest.current) return null
-      count.current = chat.messages.length
-      setMessages(chat.messages)
-      return chat.messages
-    } catch (err) {
-      if (mine === latest.current) setRefusal(errorText(err, 'Could not load the conversation'))
-      return null
-    }
-  }, [id])
+export function useFacts(id: number) {
+  const [items, setItems] = useState<SaidItem[]>([])
+  const [loaded, setLoaded] = useState(false)
+  const [refusal, setRefusal] = useState<string | null>(null)
 
   useEffect(() => {
-    void load()
-    return () => { latest.current++ }
-  }, [load])
+    let current = true
+    setLoaded(false)
+    getSaid(id)
+      .then((r) => { if (current) { setItems(r.items); setLoaded(true) } })
+      .catch((err) => { if (current) { setRefusal(errorText(err, 'Could not load the facts')); setLoaded(true) } })
+    return () => { current = false }
+  }, [id])
 
-  const send = useCallback(async (item: ChatSend): Promise<boolean> => {
-    const before = count.current
-    setPending(item)
-    setUnsent(null)
-    setRefusal(null)
+  const add = useCallback((more: SaidItem[]) => {
+    if (more.length === 0) return
+    setItems((prev) => [...more, ...prev.filter((p) => !more.some((m) => m.id === p.id))])
+  }, [])
+
+  const remove = useCallback(async (said: number) => {
     try {
-      const chat = await sendApplicationChat(id, item)
-      latest.current++
-      count.current = chat.messages.length
-      setMessages(chat.messages)
-      setPending(null)
-      return true
+      await deleteSaid(said)
+      setItems((prev) => prev.filter((p) => p.id !== said))
+      setRefusal(null)
     } catch (err) {
-      setRefusal(errorText(err, 'The model could not answer'))
-      setUnsent(item)
-      setPending(null)
-      const after = await load()
-      if (after && after.length > before) setUnsent(null)
-      return false
+      setRefusal(errorText(err, 'Could not delete'))
     }
-  }, [id, load])
+  }, [])
 
-  return { messages, pending, unsent, refusal, send }
+  return { items, loaded, refusal, add, remove }
+}
+
+export interface Rewriting {
+  provider: string
+  choices: ProviderView[]
+}
+
+export function useRewriting() {
+  const [rewriting, setRewriting] = useState<Rewriting | null>(null)
+
+  const apply = useCallback((models: Awaited<ReturnType<typeof getModels>>) => {
+    const work = models.work.find((w) => w.kind === 'rewriting')
+    setRewriting(work ? {
+      provider: work.provider,
+      choices: work.choices.flatMap((name) => models.providers.filter((p) => p.name === name)),
+    } : null)
+  }, [])
+
+  useEffect(() => {
+    let current = true
+    getModels().then((models) => { if (current) apply(models) }, () => { if (current) setRewriting(null) })
+    return () => { current = false }
+  }, [apply])
+
+  const choose = useCallback(async (name: string): Promise<string | null> => {
+    try {
+      apply(await patchModels({ work: { rewriting: name } }))
+      return null
+    } catch (err) {
+      return errorText(err, 'Could not change the model')
+    }
+  }, [apply])
+
+  return { rewriting, choose }
 }

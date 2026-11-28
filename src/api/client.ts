@@ -38,9 +38,8 @@ export type VacancySource = components['schemas']['VacancySource']
 export type VacancyView = components['schemas']['VacancyView']
 export type ApplicationView = components['schemas']['ApplicationView']
 export type ApplicationField = components['schemas']['Field']
-export type ChatMessage = components['schemas']['ChatMessage']
-export type ApplicationChatView = components['schemas']['chatView']
-export type ChatSend = components['schemas']['chatPost']
+export type ReviseRequest = components['schemas']['reviseBody']
+export type ReviseResponse = components['schemas']['reviseView']
 export type CheckView = components['schemas']['CheckView']
 export type CheckAnswer = components['schemas']['CheckAnswer']
 export type SourceStatus = components['schemas']['SourceStatus']
@@ -247,16 +246,23 @@ export function retryApplication(id: number): Promise<ApplicationView> {
   return request<ApplicationView>('POST', `/api/vacancies/${id}/application/retry`)
 }
 
-export function getApplicationChat(id: number): Promise<ApplicationChatView> {
-  return request<ApplicationChatView>('GET', `/api/vacancies/${id}/application/chat`, undefined, { messages: [] })
-}
-
-export function sendApplicationChat(id: number, send: ChatSend): Promise<ApplicationChatView> {
-  return request<ApplicationChatView>('POST', `/api/vacancies/${id}/application/chat`, send)
-}
+const fieldUrl = (id: number, field: string, action = '') =>
+  `/api/vacancies/${id}/application/fields/${encodeURIComponent(field)}${action}`
 
 export function patchApplicationField(id: number, field: string, values: string[], revision: number): Promise<ApplicationView> {
-  return request<ApplicationView>('PATCH', `/api/vacancies/${id}/application/fields/${encodeURIComponent(field)}`, { values, revision })
+  return request<ApplicationView>('PATCH', fieldUrl(id, field), { values, revision })
+}
+
+export function reviseApplicationField(id: number, field: string, req: ReviseRequest): Promise<ReviseResponse> {
+  return request<ReviseResponse>('POST', fieldUrl(id, field, '/revise'), req)
+}
+
+export function pickApplicationVersion(id: number, field: string, version: number, revision: number): Promise<ApplicationView> {
+  return request<ApplicationView>('POST', fieldUrl(id, field, '/version'), { version, revision })
+}
+
+export function markApplicationReady(id: number, field: string, ready: boolean, revision: number): Promise<ApplicationView> {
+  return request<ApplicationView>('POST', fieldUrl(id, field, '/ready'), { ready, revision })
 }
 
 export function postLocate(id: number, profile: number): Promise<VacancyView> {
@@ -381,8 +387,8 @@ export function deleteQA(id: number): Promise<void> {
   return request<void>('DELETE', '/api/qa', { id })
 }
 
-export function getSaid(): Promise<SaidList> {
-  return request<SaidList>('GET', '/api/said', undefined, { items: [] })
+export function getSaid(vacancy?: number): Promise<SaidList> {
+  return request<SaidList>('GET', vacancy === undefined ? '/api/said' : `/api/said?vacancy=${vacancy}`, undefined, { items: [] })
 }
 export function deleteSaid(id: number): Promise<void> {
   return request<void>('DELETE', `/api/said/${id}`)
