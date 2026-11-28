@@ -849,6 +849,23 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        CompanyDecision: {
+            date: string;
+            decision: string;
+            /** Format: int64 */
+            id: number;
+            reason?: string;
+            title: string;
+        };
+        CompanyRole: {
+            fit: number | null;
+            /** Format: int64 */
+            id: number;
+            location: string;
+            /** @enum {string} */
+            stage: "inbox" | "shortlist" | "applied" | "dismissed";
+            title: string;
+        };
         Compensation: {
             cashMin: number | null;
             cashTarget: number | null;
@@ -1415,12 +1432,14 @@ export interface components {
         };
         VacancyView: {
             actions: components["schemas"]["Action"][];
+            also_open: components["schemas"]["CompanyRole"][];
             applied?: string;
             band: components["schemas"]["Band"];
             check: components["schemas"]["CheckView"] | null;
             company: string;
             expired?: boolean;
             fit: components["schemas"]["FitMark"];
+            history: components["schemas"]["CompanyDecision"][];
             /** Format: int64 */
             id: number;
             listing: components["schemas"]["ListingView"];

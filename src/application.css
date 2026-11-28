@@ -1,7 +1,4 @@
-.review-actions:has(.dh-actions) { flex-wrap: nowrap; }
-.dh-actions { display: flex; align-items: center; gap: 8px; }
 .dh-menu-wrap { position: relative; }
-.dh-more-button { width: 40px; padding: 0 !important; justify-content: center; font-size: 16px !important; }
 .dh-menu {
   position: absolute;
   top: calc(100% + 6px);
@@ -26,7 +23,6 @@
   white-space: normal;
 }
 .detail .dh-menu button:hover:not(:disabled) { background: #303035; }
-.detail .dh-menu button.danger { color: #f08a76; }
 
 .dh-steps {
   display: grid;
@@ -97,7 +93,6 @@
 .app-checks { display: grid; gap: 4px; }
 .app-checks label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .app-row .refusal, .app-edit .refusal { margin: 6px 0 0; font-size: 13px; }
-.app-extension { margin: 18px 0 0; font-size: 13px; }
 :root { --ai-bg: #eef0fb; --ai-ink: #2e3a8c; }
 .app-split { display: grid; gap: 12px 20px; }
 .app-main { display: grid; gap: 12px; min-width: 0; align-content: start; }

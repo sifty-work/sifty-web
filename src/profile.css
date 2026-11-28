@@ -1,6 +1,6 @@
 .profile-screen{min-height:0;overflow-y:auto;background:#f4f4f5;color:var(--ink);color-scheme:light;scrollbar-width:thin}
 .profile-inner{max-width:none;padding:24px 32px 56px}
-.profile-screen :is(.muted,.company){color:var(--ink-3)}
+.profile-screen .muted{color:var(--ink-3)}
 .profile-screen :is(.danger){color:#b23a22}
 .profile-screen button{background:var(--well);color:var(--ink)}
 .profile-screen button:hover:not(:disabled){background:var(--well-2)}

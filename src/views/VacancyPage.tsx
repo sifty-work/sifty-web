@@ -1,20 +1,39 @@
-import { useEffect, useState } from 'react'
-import { SkillAnswer, VacancyAction, VacancyView } from '../api/client.ts'
+import { useEffect, useMemo, useState } from 'react'
+import { CompanyRole, SkillAnswer, VacancyAction, VacancyView } from '../api/client.ts'
 import { SessionDecision } from '../state/decisions.ts'
 import { ApplicationSection } from './ApplicationSection.tsx'
+import { CompanyBlock } from './CompanyBlock.tsx'
 import { ShortlistActions } from './ShortlistActions.tsx'
 import { FitBand } from './FitBand.tsx'
-import { CheckLine, OtherRequirements } from './Requirements.tsx'
+import { KeyFacts } from './BandTiles.tsx'
+import { CheckLine, OtherRequirements, Skills } from './Requirements.tsx'
 
-interface ActionStyle { lead?: string; code?: string; cls?: string }
+interface ActionStyle { lead?: string; code: string }
 
 export const ACTIONS: Record<string, ActionStyle> = {
-  block: {},
-  dismiss: { lead: '✕', code: 'KeyN', cls: 'no-button' },
-  select: { lead: '✓', code: 'KeyY', cls: 'primary' },
-  inbox: {},
-  undo: {},
-  restore: {},
+  dismiss: { code: 'KeyN' },
+  select: { lead: '✓', code: 'KeyY' },
+}
+
+const FIRST_SLOT = 'select'
+const COMPANY_BLOCK_ACTIONS = ['block', 'delete']
+const PREVIEW_CHARS = 400
+
+function shortPublished(text: string): string {
+  const year = String(new Date().getFullYear())
+  return text.replace(` ${year}`, '').replace(/(\d+ (?:day|week|month|year)s?)$/, '$1 ago')
+}
+
+function previewOf(html: string): string | null {
+  const blocks = Array.from(new DOMParser().parseFromString(html, 'text/html').body.children)
+  let length = 0
+  let shown = 0
+  while (shown < blocks.length && length < PREVIEW_CHARS) {
+    length += blocks[shown].textContent?.length ?? 0
+    shown++
+  }
+  if (shown >= blocks.length) return null
+  return blocks.slice(0, shown).map((block) => block.outerHTML).join('')
 }
 
 interface Props {
@@ -28,140 +47,139 @@ interface Props {
   onSkillDecision: (answer: SkillAnswer) => Promise<void>
   onCheckRetry: () => Promise<void>
   onLocate: () => Promise<void>
+  onOpenRole: (id: number, stage: CompanyRole['stage']) => void
 }
 
-export function VacancyPage({ view, sessionDecision, onAction, employerOpened, reasonsOpen, onReasonsOpen, onUndoDecision, onSkillDecision, onCheckRetry, onLocate }: Props) {
-  const actions = view.actions ?? []
-  const showTabs = view.stage === 'shortlist' || view.stage === 'applied'
-  const [chosenTab, setActiveTab] = useState<'overview' | 'application'>('overview')
-  const activeTab = showTabs ? chosenTab : 'overview'
+export function VacancyPage({ view, sessionDecision, onAction, employerOpened, reasonsOpen, onReasonsOpen, onUndoDecision, onSkillDecision, onCheckRetry, onLocate, onOpenRole }: Props) {
+  const [applyingId, setApplyingId] = useState<number | null>(null)
+  const canApply = view.stage === 'shortlist' || view.stage === 'applied'
 
   useEffect(() => { onReasonsOpen(false) }, [view.id, onReasonsOpen])
 
+  if (canApply && applyingId === view.id) {
+    return (
+      <div className="overview-stack">
+        <button className="ov-crumb" onClick={() => setApplyingId(null)}>← {view.title} · {view.company}</button>
+        <ApplicationSection key={view.id} vacancy={view} employerOpened={employerOpened} onAction={onAction} onLocate={onLocate} />
+      </div>
+    )
+  }
+
+  const actions = view.actions ?? []
+
   return (
-    <>
-      <div className="detail-top">
-        <div className="role-heading">
-          <p className="company">
-            {view.company}
-          </p>
+    <div className="overview-grid">
+      <div>
+        <div className="ov-head">
+          <div className="ov-eyebrow">{view.company}</div>
           <h1>{view.title}</h1>
-          <div className="role-meta">
+          <div className="ov-meta">
             {view.expired && <span className="state-expired">Listing expired</span>}
-            <span>{view.published}</span>
-            {view.sources.map((s) =>
-              s.url ? (
-                <a key={s.name} className="source-link" href={s.url} target="_blank" rel="noreferrer" title={`Found on ${s.name}`}>
-                  {s.name}
-                </a>
-              ) : (
-                <span key={s.name} className="source-link" title={`Found on ${s.name}`}>{s.name}</span>
-              ),
-            )}
+            <span>{shortPublished(view.published)}</span>
+            {view.location && <span title={view.locationFull}> · {view.location}</span>}
             {view.original && (
               <a href={view.original} target="_blank" rel="noreferrer">
                 Original listing ↗
               </a>
             )}
-            {view.applied && <span>{view.applied}</span>}
+            {view.applied && <span className="ov-applied">{view.applied}</span>}
           </div>
-          {view.status && view.status !== view.applied && <p className="muted" style={{ fontSize: 13, marginTop: 6 }}>{view.status}</p>}
+          {view.status && view.status !== view.applied && <p className="muted ov-status">{view.status}</p>}
         </div>
 
-        <div className="review-actions">
-          {sessionDecision ? (
-            <SessionDecisionActions
-              decision={sessionDecision}
-              onUndo={onUndoDecision}
-            />
-          ) : (
-            showTabs ? (
-              <ShortlistActions
-                actions={actions}
-                preparing={view.stage === 'shortlist' && activeTab === 'overview'}
-                onPrepare={() => setActiveTab('application')}
-                onAction={onAction}
-                reasonsOpen={reasonsOpen}
-                onReasonsOpen={onReasonsOpen}
-              />
-            ) : (
-              actions.map((a) => <ActionButton key={a.key} action={a} onAction={onAction} />)
-            )
-          )}
-        </div>
+        <KeyFacts tiles={view.band.tiles} />
+        <Skills band={view.band} check={view.check} onDecision={onSkillDecision} />
+        {view.check && <CheckLine check={view.check} onRetry={onCheckRetry} />}
+        <OtherRequirements band={view.band} check={view.check} onDecision={onSkillDecision} />
+        <ListingText key={view.id} listing={view.listing} />
       </div>
 
-      {showTabs && <div className="detail-tabs-row">
-        <div className="detail-tabs" role="tablist">
-          <button
-            role="tab"
-            className={activeTab === 'overview' ? 'active' : undefined}
-            aria-selected={activeTab === 'overview'}
-            onClick={() => setActiveTab('overview')}
-          >
-            Overview
-          </button>
-          <button
-            role="tab"
-            className={activeTab === 'application' ? 'active' : undefined}
-            aria-selected={activeTab === 'application'}
-            onClick={() => setActiveTab('application')}
-          >
-            Application
-          </button>
-        </div>
-      </div>}
+      <aside className="overview-side">
+        <FitBand band={view.band} />
+        {sessionDecision ? (
+          <SessionDecisionActions decision={sessionDecision} onUndo={onUndoDecision} />
+        ) : view.stage === 'shortlist' ? (
+          <ShortlistActions
+            actions={actions}
+            onApply={() => setApplyingId(view.id)}
+            onAction={onAction}
+            reasonsOpen={reasonsOpen}
+            onReasonsOpen={onReasonsOpen}
+          />
+        ) : (
+          <StageButtons actions={actions} onAction={onAction} />
+        )}
+        <CompanyBlock
+          company={view.company}
+          block={actions.find((a) => a.key === 'block')}
+          alsoOpen={view.also_open}
+          history={view.history}
+          onBlock={() => onAction('block')}
+          onOpenRole={onOpenRole}
+        />
+      </aside>
+    </div>
+  )
+}
 
-      {activeTab === 'application' && (
-        <div className="overview-stack">
-          <ApplicationSection key={view.id} vacancy={view} employerOpened={employerOpened} onAction={onAction} onLocate={onLocate} />
-        </div>
-      )}
+interface ListingTextProps {
+  listing: VacancyView['listing']
+}
 
-      {activeTab === 'overview' && (
+function ListingText({ listing }: ListingTextProps) {
+  const [full, setFull] = useState(false)
+  const preview = useMemo(() => (listing.html ? previewOf(listing.html) : null), [listing.html])
+
+  return (
+    <section className="ov-section ov-listing">
+      <div className="ov-h-row">
+        <h2>Listing text</h2>
+        {listing.state && <span>{listing.state}</span>}
+      </div>
+      {listing.html ? (
         <>
-          <FitBand band={view.band} check={view.check} onDecision={onSkillDecision} />
-
-          {view.check && <CheckLine check={view.check} onRetry={onCheckRetry} />}
-
-          <OtherRequirements band={view.band} check={view.check} onDecision={onSkillDecision} />
-
-          <div className="overview-stack">
-            <section className="listing-panel">
-              <header className="panel-head">
-                <h2>Listing text</h2>
-                {view.listing.state && <span className="panel-sub">{view.listing.state}</span>}
-              </header>
-              {view.listing.html ? (
-                <div
-                  className="listing-text"
-                  dangerouslySetInnerHTML={{ __html: view.listing.html }}
-                />
-              ) : (
-                <p className="listing-missing">{view.listing.empty}</p>
-              )}
-            </section>
-          </div>
+          <div
+            className="listing-text"
+            dangerouslySetInnerHTML={{ __html: full || preview === null ? listing.html : preview }}
+          />
+          {preview !== null && !full && <button className="ov-link" onClick={() => setFull(true)}>Show full text ↓</button>}
         </>
+      ) : (
+        <p className="listing-missing">{listing.empty}</p>
       )}
-    </>
+    </section>
+  )
+}
+
+interface StageButtonsProps {
+  actions: VacancyAction[]
+  onAction: (key: string) => void
+}
+
+function StageButtons({ actions, onAction }: StageButtonsProps) {
+  const shown = actions
+    .filter((a) => !COMPANY_BLOCK_ACTIONS.includes(a.key))
+    .sort((a, b) => Number(b.key === FIRST_SLOT) - Number(a.key === FIRST_SLOT))
+    .slice(0, 2)
+
+  return (
+    <div className="ov-btns">
+      {shown.map((a, i) => <ActionButton key={a.key} action={a} first={i === 0} onAction={onAction} />)}
+    </div>
   )
 }
 
 interface ActionButtonProps {
   action: VacancyAction
+  first: boolean
   onAction: (key: string) => void
 }
 
-function ActionButton({ action, onAction }: ActionButtonProps) {
-  const { lead, code, cls } = ACTIONS[action.key] ?? {}
-  const text = `${lead ? `${lead} ` : ''}${action.label}`
+function ActionButton({ action, first, onAction }: ActionButtonProps) {
+  const { lead, code } = ACTIONS[action.key] ?? {}
   return (
-    <button
-      className={cls}
-      onClick={() => onAction(action.key)}
-    >
-      {text}{code && <kbd>{code.replace('Key', '')}</kbd>}
+    <button className={first ? 'ov-btn primary' : 'ov-btn'} onClick={() => onAction(action.key)}>
+      {lead ? `${lead} ` : ''}{action.label}{code && <kbd className={first ? undefined : 'light'}>{code.replace('Key', '')}</kbd>}
     </button>
   )
 }
@@ -180,9 +198,9 @@ function SessionDecisionActions({ decision, onUndo }: SessionDecisionActionsProp
         : 'Dismissed — hidden after this session'
 
   return (
-    <>
+    <div className="ov-btns">
       <span className={decision.to === 'dismissed' ? 'danger' : 'muted'}>{text}</span>
-      <button onClick={onUndo}>Undo</button>
-    </>
+      <button className="ov-btn" onClick={onUndo}>Undo</button>
+    </div>
   )
 }

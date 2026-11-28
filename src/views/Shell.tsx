@@ -27,6 +27,7 @@ export function Shell() {
   const [mainTab, setMainTab] = useState<MainTab>('inbox')
   const [archiveTab, setArchiveTab] = useState<ArchiveTab>('applied')
   const [counts, setCounts] = useState<VacancyCounts | null>(null)
+  const [wantedId, setWantedId] = useState<number | null>(null)
   const [settingsPanel, setSettingsPanel] = useState<{ id?: string; opened: number }>({ opened: 0 })
 
   function openSettings(panel?: string) {
@@ -48,6 +49,16 @@ export function Shell() {
     }
     prevStatusRef.current = statusState.status
   }, [statusState.status])
+
+  function openRole(id: number, roleStage: string) {
+    if (roleStage === 'applied' || roleStage === 'dismissed') {
+      setMainTab('archive')
+      setArchiveTab(roleStage)
+    } else {
+      setMainTab(roleStage as MainTab)
+    }
+    setWantedId(id)
+  }
 
   function switchMainTab(tab: MainTab) {
     setMainTab(tab)
@@ -133,6 +144,9 @@ export function Shell() {
             archiveTab={archiveTab}
             onArchiveTab={(t) => setArchiveTab(t as ArchiveTab)}
             profile={activeProfileId}
+            wantedId={wantedId}
+            onOpenRole={openRole}
+            onWantedHandled={() => setWantedId(null)}
           />
         ) : (
           <SourcesPage

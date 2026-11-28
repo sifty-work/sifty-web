@@ -1,10 +1,12 @@
-import { ReactNode, useState } from 'react'
+import { useState } from 'react'
 import { Band, CheckAnswer, CheckView, RequirementLine, SkillAnswer, SkillEntry } from '../api/client.ts'
 import { useDismiss } from '../dismiss.ts'
 import { useReference } from '../state/profile.ts'
+import { Mark, MarkKind } from './BandTiles.tsx'
 
 const VERDICT_RANK: Record<string, number> = { '✕': 0, '?': 1, '≈': 2, '✓': 3 }
 const VERDICT_CLASS: Record<string, string> = { '✕': 'no', '≈': 'near', '?': 'unknown', '✓': 'ok' }
+const CHIP_MARKS: Record<string, MarkKind> = { ok: 'ok', near: 'low', no: 'no' }
 
 function demanded(entry: SkillEntry): string {
   return entry.demand === 'Any' ? '' : entry.demand
@@ -34,17 +36,14 @@ function entryKey(entry: SkillEntry): string {
   return entry.line + '|' + entry.skills.map((s) => s.name).join()
 }
 
-export function skillsToAnswer(band: Band): number | null {
-  const entries = band.groups.flatMap((g) => g.skills)
-  if (entries.length === 0) return null
-  return entries.filter((e) => e.verdict === '?').length
-}
-
 interface SkillsProps {
   band: Band
   check?: CheckView | null
   onDecision: (answer: SkillAnswer) => Promise<void>
-  action?: ReactNode
+}
+
+function capitalised(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 function shownOnce(entries: SkillEntry[], seen: Set<string>): { entry: SkillEntry; skills: SkillEntry['skills'] }[] {
@@ -53,7 +52,7 @@ function shownOnce(entries: SkillEntry[], seen: Set<string>): { entry: SkillEntr
     .filter((row) => row.skills.length > 0)
 }
 
-export function Skills({ band, check, onDecision, action }: SkillsProps) {
+export function Skills({ band, check, onDecision }: SkillsProps) {
   const seen = new Set<string>()
   const columns = band.groups.map((g) => ({ label: g.label, skills: g.skills, rows: shownOnce(g.skills, seen) })).filter((g) => g.rows.length > 0)
   const [open, setOpen] = useState<{ label: string; key: string } | null>(null)
@@ -62,31 +61,28 @@ export function Skills({ band, check, onDecision, action }: SkillsProps) {
   if (columns.length === 0) return null
 
   return (
-    <div className="skills">
-      <div className="skill-cols">
-        {columns.map((group, i) => (
-          <SkillColumn
-            action={i === 0 ? action : undefined}
-            key={group.label}
-            label={group.label}
-            skills={group.skills}
-            rows={group.rows}
-            check={check}
-            open={open?.label === group.label ? open.key : null}
-            onOpen={(key) => setOpen(key === null ? null : { label: group.label, key })}
-            onPick={async (skill, level) => {
-              close()
-              await onDecision({ skill, level })
-            }}
-          />
-        ))}
-      </div>
-    </div>
+    <section className="ov-section">
+      <h2>Skills</h2>
+      {columns.map((group) => (
+        <SkillColumn
+          key={group.label}
+          label={group.label}
+          skills={group.skills}
+          rows={group.rows}
+          check={check}
+          open={open?.label === group.label ? open.key : null}
+          onOpen={(key) => setOpen(key === null ? null : { label: group.label, key })}
+          onPick={async (skill, level) => {
+            close()
+            await onDecision({ skill, level })
+          }}
+        />
+      ))}
+    </section>
   )
 }
 
 interface SkillColumnProps {
-  action?: ReactNode
   label: string
   skills: SkillEntry[]
   rows: { entry: SkillEntry; skills: SkillEntry['skills'] }[]
@@ -96,27 +92,23 @@ interface SkillColumnProps {
   onPick: (skill: string, level: string) => Promise<void>
 }
 
-function SkillColumn({ label, skills, rows, check, open, onOpen, onPick, action }: SkillColumnProps) {
+function SkillColumn({ label, skills, rows, check, open, onOpen, onPick }: SkillColumnProps) {
   const current = skills.find((e) => open?.startsWith(entryKey(e) + '#'))
   const currentName = current && open ? open.slice(entryKey(current).length + 1) : ''
   return (
-    <div className="skill-col">
-      <div className="skill-head">
-        <h4>Skills {label}</h4>
-      </div>
-      <div className="skill-row">
-      {action}
+    <div className="ov-srow">
+      <span className="ov-slab">{capitalised(label)}</span>
       <ul className="skill-list">
         {rows.map(({ entry, skills: shown }) => (
           <li key={entryKey(entry)} className="skill-group">
             {shown.map((skill) => {
               const key = entryKey(entry) + '#' + skill.name
+              const kind = CHIP_MARKS[skillClass(entry, skill.have)]
               return (
-                <span key={skill.name} className={`skill ${skillClass(entry, skill.have)}${open === key ? ' open' : ''}`}>
+                <span key={skill.name} className={`skill${open === key ? ' open' : ''}`}>
                   <button type="button" className="skill-chip" aria-expanded={open === key} title={skill.assumed ? `Assumed from ${skill.from}` : coveredBy(entry, skill.name) || entry.line} onClick={() => onOpen(open === key ? null : key)}>
-                    {skill.have === 'No' && <span className="skill-x" aria-hidden="true">✕</span>}
+                    {kind && <Mark kind={kind} />}
                     {skill.name}
-                    {skill.have && skill.have !== 'No' && <small>{skill.assumed ? `~${skill.have}` : skill.have}</small>}
                   </button>
                 </span>
               )
@@ -124,7 +116,6 @@ function SkillColumn({ label, skills, rows, check, open, onOpen, onPick, action 
           </li>
         ))}
       </ul>
-      </div>
       {current && (
         <LevelPicker
           key={open}
@@ -199,24 +190,21 @@ interface OtherProps {
 
 export function OtherRequirements({ band, check, onDecision }: OtherProps) {
   const rows = band.groups.flatMap((g) => g.items)
-  const [open, setOpen] = useState(false)
   if (rows.length === 0) return null
   const answers = new Map((check?.answers ?? []).map((a) => [a.index, a]))
+  const answered = rows.filter((item) => item.verdict !== '?').length
 
   return (
-    <section className="other-requirements">
-      <button type="button" className="other-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <strong>Other requirements</strong>
-        <span>({rows.length})</span>
-        <span aria-hidden="true">{open ? '▴' : '▾'}</span>
-      </button>
-      {open && (
-        <ul className="ask-list">
-          {rows.map((item) => (
-            <AskRow key={item.index} item={item} checked={answers.get(item.index)} onDecision={onDecision} />
-          ))}
-        </ul>
-      )}
+    <section className="ov-section">
+      <div className="ov-h-row">
+        <h2>Other requirements</h2>
+        <span>{answered} of {rows.length} answered</span>
+      </div>
+      <ul className="ask-list">
+        {rows.map((item) => (
+          <AskRow key={item.index} item={item} checked={answers.get(item.index)} onDecision={onDecision} />
+        ))}
+      </ul>
     </section>
   )
 }
@@ -243,13 +231,12 @@ function AskRow({ item, checked, onDecision }: AskRowProps) {
     finally { setBusy(null) }
   }
 
-  const mark = item.verdict === '✓' ? '✓' : item.verdict === '✕' ? '✕' : '?'
-  const rowCls = item.verdict === '✓' ? 'match' : item.verdict === '✕' ? 'no' : 'unknown'
+  const mark: MarkKind | undefined = item.verdict === '✓' ? 'ok' : item.verdict === '✕' ? 'no' : undefined
   const shown = isUnknown ? checked : undefined
 
   return (
-    <li className={`ask-row ${rowCls}${shown ? ' checked' : ''}${busy ? ' pending' : ''}`}>
-      <span className="ask-mark" aria-hidden="true">{busy ? '…' : mark}</span>
+    <li className={`ask-row${busy ? ' pending' : ''}`}>
+      <Mark kind={mark} />
       <span className="ask-text">
         {item.text}
         {item.alts && item.alts.length > 0 && (
@@ -258,16 +245,18 @@ function AskRow({ item, checked, onDecision }: AskRowProps) {
           </span>
         )}
       </span>
-      {item.evidence && <span className="ask-evidence">{item.evidence}</span>}
-      {isUnknown && (
-        <div className="ask-actions">
-          {(['have', 'not'] as const).map((kind) => (
-            <button key={kind} className={kind} disabled={!!busy} onClick={() => void answer(kind)}>
-              {busy === kind ? '…' : ANSWERS[kind]}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="ask-side">
+        {item.evidence && <span className="ask-evidence">{item.evidence}</span>}
+        {isUnknown && (
+          <div className="ask-actions">
+            {(['have', 'not'] as const).map((kind) => (
+              <button key={kind} className={kind} disabled={!!busy} onClick={() => void answer(kind)}>
+                {busy === kind ? '…' : ANSWERS[kind]}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       {shown && (
         <div className="ask-check">
           <span className={`check-mark ${shown.verdict === '✓' ? 'match' : 'no'}`} title="The model's verdict">{shown.verdict}</span>

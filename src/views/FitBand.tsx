@@ -1,24 +1,13 @@
-import { Band, CheckView, SkillAnswer } from '../api/client.ts'
-import { BandTiles, FitScore } from './BandTiles.tsx'
-import { Skills, skillsToAnswer } from './Requirements.tsx'
+import { Band } from '../api/client.ts'
+import { FitFacts, FitScore } from './BandTiles.tsx'
 
-interface Props {
-  band: Band
-  check?: CheckView | null
-  onDecision: (answer: SkillAnswer) => Promise<void>
-}
-
-
-function answerFirstSkill(event: React.MouseEvent<HTMLButtonElement>) {
-  event.currentTarget.closest('.fit-band')?.querySelector<HTMLButtonElement>('.skill.unknown .skill-chip')?.click()
-}
-
-export function FitBand({ band, check, onDecision }: Props) {
+export function FitBand({ band }: { band: Band }) {
   const never = band.tiles.filter((tile) => tile.bucket === 'never')
-  const line = band.requirementsText ?? ''
-  const open = band.requirementsText ? 0 : skillsToAnswer(band)
+  const requirements = band.requirementsText && band.requirementsText !== band.text ? band.requirementsText : ''
+  const reasons = [band.score === null ? band.text : '', requirements].filter(Boolean)
+
   return (
-    <div className="band-wrap">
+    <section aria-label="Fit">
       {never.length > 0 && (
         <div className="band-never" role="alert">
           <strong>Never</strong>
@@ -29,26 +18,9 @@ export function FitBand({ band, check, onDecision }: Props) {
           </ul>
         </div>
       )}
-      <section className="fit-band" aria-label="Fit">
-        <div className="band-score">
-          <span className="band-score-label">Fit</span>
-          <FitScore score={band.score} bucket={band.bucket} />
-          {band.score === null && <span className="band-score-reason">{band.text}</span>}
-          {line && line !== band.text && <span className="band-score-reason band-req">{line}</span>}
-        </div>
-        <BandTiles tiles={band.tiles}>
-          <Skills
-            band={band}
-            check={check}
-            onDecision={onDecision}
-            action={!!open && (
-              <button type="button" className="band-answer" onClick={answerFirstSkill}>
-                Mark your skills →
-              </button>
-            )}
-          />
-        </BandTiles>
-      </section>
-    </div>
+      {band.score !== null && <FitScore score={band.score} />}
+      {reasons.map((text) => <p key={text} className="ov-reason">{text}</p>)}
+      <FitFacts tiles={band.tiles} />
+    </section>
   )
 }

@@ -63,6 +63,9 @@ interface Props {
   archiveTab?: string
   onArchiveTab?: (tab: string) => void
   profile?: number | null
+  wantedId?: number | null
+  onOpenRole?: (id: number, stage: string) => void
+  onWantedHandled?: () => void
 }
 
 export function InboxList({
@@ -74,6 +77,9 @@ export function InboxList({
   archiveTab,
   onArchiveTab,
   profile: profileProp,
+  wantedId,
+  onOpenRole,
+  onWantedHandled,
 }: Props) {
   const [blockCount, setBlockCount] = useState(0)
   const {
@@ -215,8 +221,11 @@ export function InboxList({
   )
   useViewRefresh(pageView, reloadOpen)
 
+  const openedByIdRef = useRef<number | null>(null)
+
   const selectRow = useCallback(
     (id: number) => {
+      openedByIdRef.current = null
       const row = rows.find((r) => r.id === id)
       const isUnread = row ? row.unread && !seenInSession.has(id) : false
       if (isUnread) {
@@ -242,7 +251,7 @@ export function InboxList({
 
   useEffect(() => {
     if (loading || listNote) return
-    if (selectedId !== null && displayRows.some((r) => r.id === selectedId)) return
+    if (selectedId !== null && (displayRows.some((r) => r.id === selectedId) || selectedId === openedByIdRef.current)) return
     const first = displayRows.find((r) => !goneRef.current.has(r.id))
     if (first) {
       openRow(first.id)
@@ -251,6 +260,17 @@ export function InboxList({
       setPageView(null)
     }
   }, [loading, listNote, selectedId, displayRows, openRow])
+
+  useEffect(() => {
+    if (wantedId == null || loading || listNote) return
+    if (displayRows.some((r) => r.id === wantedId)) {
+      selectRow(wantedId)
+    } else {
+      openRow(wantedId)
+      openedByIdRef.current = wantedId
+    }
+    onWantedHandled?.()
+  }, [wantedId, loading, listNote, displayRows, selectRow, openRow, onWantedHandled])
 
   const selectAfterRemoval = useCallback(
     (gone: (row: VacancyRowData) => boolean) => {
@@ -605,6 +625,7 @@ export function InboxList({
               onSkillDecision={handleSkillDecision}
               onCheckRetry={handleCheckRetry}
               onLocate={handleLocate}
+              onOpenRole={(id, roleStage) => onOpenRole?.(id, roleStage)}
             />
           ) : loading || listNote ? null : (
             <div className="empty">
