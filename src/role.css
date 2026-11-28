@@ -1,6 +1,6 @@
 .detail-inner:has(.overview-grid){max-width:none;margin:0;padding:48px clamp(24px,4.5vw,64px) 80px;container-type:inline-size}
 html .workspace>.detail:has(.overview-grid){background:#fff!important}
-.overview-grid{--ov-mute:#8e8e95;--ov-ok:#2b8a1c;--ov-low:#a3670c;display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;gap:clamp(32px,5.5vw,80px);max-width:1240px}
+.overview-grid{--ov-mute:#8e8e95;--ov-ok:#2b8a1c;--ov-low:#a3670c;display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;gap:clamp(32px,5.5vw,80px);max-width:1240px;margin:0 auto}
 .overview-grid h2{margin:0;font-size:18px;font-weight:600;line-height:26px}
 .overview-side{position:sticky;top:0}
 .ov-eyebrow{font-size:14px;font-weight:500;color:var(--ink-3);overflow-wrap:anywhere}
