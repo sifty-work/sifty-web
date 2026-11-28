@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { triggerCollect, VacancyCounts } from '../api/client.ts'
+import { ExtensionIdContext } from '../state/extension.ts'
 import { silent } from '../state/messages.ts'
 import { useStatus } from '../state/status.ts'
 import { useWork } from '../state/work.ts'
@@ -36,7 +37,7 @@ export function Shell() {
   const stage = mainTab === 'archive' ? archiveTab : mainTab
 
   const handleCatalogueChange = useCallback(() => setReloadCount((n) => n + 1), [])
-  const { state: statusState, recovered, applyStatus } = useStatus(handleCatalogueChange)
+  const { state: statusState, recovered, extensionId, applyStatus } = useStatus(handleCatalogueChange)
   const status = statusState.status === 'ok' ? statusState.data : null
   const work = useWork()
 
@@ -64,87 +65,89 @@ export function Shell() {
     (status?.lastRun?.state === 'failed' ? status.lastRun.message : null)
 
   return (
-    <div className="sift-app">
-      <header className="app-header">
-        <nav className="stages">
-          {(['inbox', 'shortlist', 'archive'] as MainTab[]).map((t) => (
+    <ExtensionIdContext.Provider value={extensionId}>
+      <div className="sift-app">
+        <header className="app-header">
+          <nav className="stages">
+            {(['inbox', 'shortlist', 'archive'] as MainTab[]).map((t) => (
+              <button
+                key={t}
+                className={mainTab === t && page === 'inbox' ? 'active' : undefined}
+                onClick={() => { switchMainTab(t); setPage('inbox') }}
+              >
+                {t === 'inbox' ? 'Inbox' : t === 'shortlist' ? 'Shortlist' : 'Archive'}
+                <span>
+                  {counts
+                    ? (t === 'inbox'
+                        ? counts.inbox
+                        : t === 'shortlist'
+                          ? counts.shortlist
+                          : counts.archive)
+                    : ''}
+                </span>
+              </button>
+            ))}
+          </nav>
+
+          <Brand busy={collecting ? 'Collecting jobs…' : modelJob ? `${modelJob.label}…` : null} />
+
+          <div className="header-actions">
+            <ProfileSwitcher
+              profileOpen={page === 'profile'}
+              onOpenProfile={(id) => { setProfileId(id); setPage('profile') }}
+              onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }}
+            />
             <button
-              key={t}
-              className={mainTab === t && page === 'inbox' ? 'active' : undefined}
-              onClick={() => { switchMainTab(t); setPage('inbox') }}
+              className={page === 'settings' ? 'settings-button active' : 'settings-button'}
+              onClick={() => (page === 'settings' ? setPage('inbox') : openSettings())}
             >
-              {t === 'inbox' ? 'Inbox' : t === 'shortlist' ? 'Shortlist' : 'Archive'}
-              <span>
-                {counts
-                  ? (t === 'inbox'
-                      ? counts.inbox
-                      : t === 'shortlist'
-                        ? counts.shortlist
-                        : counts.archive)
-                  : ''}
-              </span>
+              <Icon name="settings" size={16} /> Settings
             </button>
-          ))}
-        </nav>
+          </div>
+        </header>
 
-        <Brand busy={collecting ? 'Collecting jobs…' : modelJob ? `${modelJob.label}…` : null} />
+        {recovered.length > 0 && (
+          <div className="app-recovered">
+            {recovered.map((f) => (
+              <p key={f.file}>{f.text}</p>
+            ))}
+          </div>
+        )}
 
-        <div className="header-actions">
-          <ProfileSwitcher
-            profileOpen={page === 'profile'}
-            onOpenProfile={(id) => { setProfileId(id); setPage('profile') }}
-            onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }}
+        {page === 'profile' && profileId !== null ? (
+          <ProfilePage
+            profileId={profileId}
+            onClose={() => setPage('inbox')}
+            onOpenSettings={() => openSettings('models')}
+            profileTab={ProfileTab}
+            filesTab={FilesTab}
           />
-          <button
-            className={page === 'settings' ? 'settings-button active' : 'settings-button'}
-            onClick={() => (page === 'settings' ? setPage('inbox') : openSettings())}
-          >
-            <Icon name="settings" size={16} /> Settings
-          </button>
-        </div>
-      </header>
+        ) : page === 'inbox' ? (
+          <InboxList
+            key={stage}
+            stage={stage}
+            reloadTrigger={reloadCount}
+            onCounts={setCounts}
+            settingsOpen={false}
+            mainTab={mainTab}
+            archiveTab={archiveTab}
+            onArchiveTab={(t) => setArchiveTab(t as ArchiveTab)}
+            profile={activeProfileId}
+          />
+        ) : (
+          <SourcesPage
+            startPanel={settingsPanel.id}
+            opened={settingsPanel.opened}
+            status={status}
+            applyStatus={applyStatus}
+            statusText={collectText}
+            work={work}
+          />
+        )}
 
-      {recovered.length > 0 && (
-        <div className="app-recovered">
-          {recovered.map((f) => (
-            <p key={f.file}>{f.text}</p>
-          ))}
-        </div>
-      )}
-
-      {page === 'profile' && profileId !== null ? (
-        <ProfilePage
-          profileId={profileId}
-          onClose={() => setPage('inbox')}
-          onOpenSettings={() => openSettings('models')}
-          profileTab={ProfileTab}
-          filesTab={FilesTab}
-        />
-      ) : page === 'inbox' ? (
-        <InboxList
-          key={stage}
-          stage={stage}
-          reloadTrigger={reloadCount}
-          onCounts={setCounts}
-          settingsOpen={false}
-          mainTab={mainTab}
-          archiveTab={archiveTab}
-          onArchiveTab={(t) => setArchiveTab(t as ArchiveTab)}
-          profile={activeProfileId}
-        />
-      ) : (
-        <SourcesPage
-          startPanel={settingsPanel.id}
-          opened={settingsPanel.opened}
-          status={status}
-          applyStatus={applyStatus}
-          statusText={collectText}
-          work={work}
-        />
-      )}
-
-      <StatusBar key={`status-${page}`} status={statusState} work={work.state} newToday={counts?.newToday ?? null} onOpen={openSettings} />
-      <Toasts />
-    </div>
+        <StatusBar key={`status-${page}`} status={statusState} work={work.state} newToday={counts?.newToday ?? null} onOpen={openSettings} />
+        <Toasts />
+      </div>
+    </ExtensionIdContext.Provider>
   )
 }

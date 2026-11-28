@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { VacancyAction } from '../api/client.ts'
+import { fillForm, hostMatches, useExtension, filledUrls } from '../state/extension.ts'
 
 export interface StepCounts {
   answers: number
@@ -16,6 +17,7 @@ export type Jump = 'answers' | 'assumptions'
 interface Props {
   counts: StepCounts | null
   words: FormWords | null
+  system?: string
   apply?: VacancyAction
   applied?: VacancyAction
   movedText: string | null
@@ -55,10 +57,25 @@ function Via({ action, onLocate }: { action: VacancyAction; onLocate: () => Prom
   )
 }
 
-export function ApplicationSteps({ counts, words, apply, applied, movedText, employerOpened, onAction, onLocate, onJump }: Props) {
+export function ApplicationSteps({ counts, words, system, apply, applied, movedText, employerOpened, onAction, onLocate, onJump }: Props) {
+  const extension = useExtension()
+  const url = apply?.url ?? ''
+  const auto = extension && hostMatches(extension.hosts, url) ? extension : null
+  const filled = filledUrls.has(url)
+  const [filling, setFilling] = useState(false)
+  const [fillError, setFillError] = useState<string | null>(null)
+  const name = system || 'the form'
+  async function fill() {
+    if (!auto || filling) return
+    setFilling(true)
+    setFillError(null)
+    const message = await fillForm(auto, url)
+    setFillError(message)
+    setFilling(false)
+  }
   const sent = movedText !== null
   const confirmed = words ? words.done : counts !== null && counts.assumptions === 0
-  const done = [confirmed, sent || employerOpened, sent]
+  const done = [confirmed, sent || employerOpened || filled, sent]
   const first = done.indexOf(false)
   const state = (i: number): StepState => (done[i] ? 'done' : i === first ? 'current' : 'next')
 
@@ -85,10 +102,21 @@ export function ApplicationSteps({ counts, words, apply, applied, movedText, emp
         )}
       </Step>
       <Step n={2} state={state(1)} title="Fill the form">
+        {auto && (
+          <>
+            {filled && <p className="dh-step-text">Filled on {name}. Check it there and submit.</p>}
+            <div className="dh-step-buttons">
+              <button className={filled ? undefined : 'primary'} onClick={() => void fill()} disabled={filling}>
+                {filled ? 'Fill again' : `Auto-fill on ${name}`}
+              </button>
+            </div>
+            {fillError && <p className="dh-step-text" role="alert">{fillError}</p>}
+          </>
+        )}
         {apply && (
           <div className="dh-step-buttons">
             <button
-              className={state(1) === 'current' ? 'primary' : state(1) === 'done' ? 'dh-link' : undefined}
+              className={auto || state(1) === 'done' ? 'dh-link' : state(1) === 'current' ? 'primary' : undefined}
               onClick={() => onAction('apply')}
             >
               {apply.label} ↗
@@ -96,7 +124,8 @@ export function ApplicationSteps({ counts, words, apply, applied, movedText, emp
           </div>
         )}
         {apply?.via && <Via action={apply} onLocate={onLocate} />}
-        <p className="dh-step-text">Then press the Sifty extension's button on that page.</p>
+        {extension === null && <p className="dh-step-text">Install the Sifty extension to fill it for you.</p>}
+        {extension && !auto && <p className="dh-step-text">Then press the Sifty extension's button on that page.</p>}
       </Step>
       <Step n={3} state={state(2)} title="Applied">
         {sent ? (

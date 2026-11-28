@@ -100,6 +100,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate
     <ApplicationSteps
       counts={ready ? { answers: open.length, assumptions: pending.length } : null}
       words={view && !ready ? { text: view.text || 'No questions to answer', done: view.state === 'empty' } : null}
+      system={view?.system}
       apply={actions.find((a) => a.key === 'apply')}
       applied={actions.find((a) => a.key === 'applied')}
       movedText={vacancy.stage === 'applied' ? movedText(vacancy.applied) : null}

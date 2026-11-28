@@ -10,6 +10,7 @@ export type StatusState =
 export interface UseStatusResult {
   state: StatusState
   recovered: RecoveredFile[]
+  extensionId: string | undefined
 
   applyStatus: (data: StatusExtra) => void
 }
@@ -17,6 +18,7 @@ export interface UseStatusResult {
 export function useStatus(onCatalogueChange: () => void): UseStatusResult {
   const [state, setState] = useState<StatusState>({ status: 'unknown' })
   const [recovered, setRecovered] = useState<RecoveredFile[]>([])
+  const [extensionId, setExtensionId] = useState<string>()
   const callbackRef = useRef(onCatalogueChange)
   const prevCatalogueRef = useRef<number | null>(null)
 
@@ -36,11 +38,12 @@ export function useStatus(onCatalogueChange: () => void): UseStatusResult {
     try {
       const data = await getStatus()
       setRecovered(data.recovered)
+      setExtensionId(data.extension_id)
       applyStatus(data)
     } catch {
       setState({ status: 'offline' })
     }
   }, 5000)
 
-  return { state, recovered, applyStatus }
+  return { state, recovered, extensionId, applyStatus }
 }

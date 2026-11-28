@@ -1393,6 +1393,7 @@ export interface components {
             catalogue: number;
             collecting: components["schemas"]["CollectProgress"] | null;
             debug: boolean;
+            extension_id: string;
             lastRun: components["schemas"]["LastRun"] | null;
             models?: components["schemas"]["ModelsStatus"] | null;
             offline: boolean;
