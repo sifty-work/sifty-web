@@ -31,7 +31,7 @@ function isPlaceOfWork(tile: Tile): boolean {
 }
 
 function isMatch(tile: Tile): boolean {
-  return isStated(tile) && (tile.verdict === '✓' || tile.verdict === '–')
+  return isStated(tile) && tile.verdict === '✓'
 }
 
 function capitalised(text: string): string {

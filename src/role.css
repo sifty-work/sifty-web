@@ -42,7 +42,7 @@ html .workspace>.detail:has(.overview-grid){background:#fff!important}
 .ask-row.pending{opacity:.6}
 .ask-text{max-width:640px;font-size:15px;line-height:24px;color:var(--ink-2)}
 .ask-side{display:flex;align-items:flex-start;gap:12px}
-.ask-evidence{padding-top:2px;font-size:13px;color:var(--ov-mute);white-space:nowrap}
+.ask-evidence{padding-top:5px;font-size:13px;color:var(--ov-mute);white-space:nowrap}
 .ask-actions{display:flex;gap:4px;padding-top:2px}
 .detail .ask-actions button{padding:3px 8px;border-radius:0;background:none;color:var(--ov-mute);font-size:13px;font-weight:400}
 .detail .ask-actions button:hover:not(:disabled){background:none;color:var(--ink)}
