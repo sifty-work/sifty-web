@@ -151,7 +151,7 @@ function LevelPicker({ entry, name, checked, onPick }: LevelPickerProps) {
         {entry.skills.length > 1 && <span>Any one of {joinNames(entry.skills.map((s) => s.name))} is enough</span>}
         {coveredBy(entry, name) && <span>{coveredBy(entry, name)}</span>}
       </span>
-      {checked && <span className="skill-picker-check">{checked.reason}</span>}
+      {checked?.excerpt && <q className="skill-picker-check">{checked.excerpt}</q>}
       <span className="skill-picker-levels" role="radiogroup" aria-label={`Your level in ${name}`}>
         {levels.map(({ value, label }) => (
           <button key={value} type="button" role="radio" aria-checked={have === value} autoFocus={have === value} className={have === value ? 'on' : ''} onClick={() => void onPick(name, value)}>
@@ -231,8 +231,9 @@ function AskRow({ item, checked, onDecision }: AskRowProps) {
     finally { setBusy(null) }
   }
 
-  const mark: MarkKind | undefined = item.verdict === '✓' ? 'ok' : item.verdict === '✕' ? 'no' : undefined
   const shown = isUnknown ? checked : undefined
+  const verdict = shown ? shown.verdict : item.verdict
+  const mark: MarkKind | undefined = verdict === '✓' ? 'ok' : verdict === '✕' ? 'no' : undefined
 
   return (
     <li className={`ask-row${busy ? ' pending' : ''}`}>
@@ -257,11 +258,9 @@ function AskRow({ item, checked, onDecision }: AskRowProps) {
           </div>
         )}
       </div>
-      {shown && (
+      {shown?.excerpt && (
         <div className="ask-check">
-          <span className={`check-mark ${shown.verdict === '✓' ? 'match' : 'no'}`} title="The model's verdict">{shown.verdict}</span>
-          <span className="check-reason">{shown.reason}</span>
-          {shown.excerpt && <q className="check-excerpt">{shown.excerpt}</q>}
+          <q className="check-excerpt">{shown.excerpt}</q>
         </div>
       )}
     </li>
