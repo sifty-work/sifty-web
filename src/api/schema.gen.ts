@@ -765,11 +765,11 @@ export interface components {
         };
         Action: {
             /** @enum {string} */
-            confirm?: "outcome" | "delete";
+            confirm?: "delete";
             key: string;
             label: string;
             message?: string;
-            outcomes?: components["schemas"]["Outcome"][];
+            reasons?: components["schemas"]["ReasonChoice"][];
             search?: boolean;
             /** @enum {string} */
             to?: "inbox" | "shortlist" | "applied" | "dismissed";
@@ -886,7 +886,6 @@ export interface components {
             target: number | null;
         };
         DecisionReq: {
-            confirmed: boolean;
             /** @enum {string} */
             from: "inbox" | "shortlist" | "applied" | "dismissed";
             /** Format: int64 */
@@ -1128,14 +1127,6 @@ export interface components {
             label: string;
             value: string;
         };
-        Outcome: {
-            confirmed?: boolean;
-            key: string;
-            label: string;
-            reason?: string;
-            /** @enum {string} */
-            to?: "inbox" | "shortlist" | "applied" | "dismissed";
-        };
         PlaceBuckets: {
             never?: components["schemas"]["Location"][];
             possible?: components["schemas"]["Location"][];
@@ -1243,6 +1234,10 @@ export interface components {
             /** Format: int64 */
             id: number;
             question?: string | null;
+        };
+        ReasonChoice: {
+            label: string;
+            reason: string;
         };
         RecoveredFile: {
             file: string;

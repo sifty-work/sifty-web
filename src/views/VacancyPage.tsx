@@ -1,21 +1,18 @@
-import { Fragment, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { SkillAnswer, VacancyAction, VacancyView } from '../api/client.ts'
 import { SessionDecision } from '../state/decisions.ts'
 import { ApplicationSection } from './ApplicationSection.tsx'
+import { ShortlistActions } from './ShortlistActions.tsx'
 import { FitBand } from './FitBand.tsx'
 import { CheckLine, OtherRequirements } from './Requirements.tsx'
 
-type Place = 'main' | 'links' | 'segment'
-interface ActionStyle { lead?: string; trail?: string; code?: string; cls?: string; place?: Place }
+interface ActionStyle { lead?: string; code?: string; cls?: string }
 
 export const ACTIONS: Record<string, ActionStyle> = {
   block: {},
   dismiss: { lead: '✕', code: 'KeyN', cls: 'no-button' },
   select: { lead: '✓', code: 'KeyY', cls: 'primary' },
   inbox: {},
-  apply: { trail: '↗', code: 'KeyA', cls: 'apply-seg-active', place: 'segment' },
-  confirm: { lead: '✓', cls: 'link-button', place: 'links' },
-  delete: { lead: '×', cls: 'link-button split-delete', place: 'links' },
   undo: {},
   restore: {},
 }
@@ -23,26 +20,23 @@ export const ACTIONS: Record<string, ActionStyle> = {
 interface Props {
   view: VacancyView
   sessionDecision?: SessionDecision | null
-  onAction: (key: string) => void
+  onAction: (key: string, reason?: string) => void
+  employerOpened: boolean
+  reasonsOpen: boolean
+  onReasonsOpen: (open: boolean) => void
   onUndoDecision: () => void
   onSkillDecision: (answer: SkillAnswer) => Promise<void>
   onCheckRetry: () => Promise<void>
   onLocate: () => Promise<void>
 }
 
-export function VacancyPage({ view, sessionDecision, onAction, onUndoDecision, onSkillDecision, onCheckRetry, onLocate }: Props) {
-  const placed = (place: Place) =>
-    (view.actions ?? []).filter((a) => (ACTIONS[a.key]?.place ?? 'main') === place)
-  const buttons = (list: VacancyAction[]) =>
-    list.map((a) => <ActionButton key={a.key} action={a} onAction={onAction} />)
-  const mainRow = buttons(placed('main'))
-  const segment = placed('segment')
-  const links = placed('links')
-
-  const showTabs = view.stage === 'shortlist'
+export function VacancyPage({ view, sessionDecision, onAction, employerOpened, reasonsOpen, onReasonsOpen, onUndoDecision, onSkillDecision, onCheckRetry, onLocate }: Props) {
+  const actions = view.actions ?? []
+  const showTabs = view.stage === 'shortlist' || view.stage === 'applied'
   const [chosenTab, setActiveTab] = useState<'overview' | 'application'>('overview')
   const activeTab = showTabs ? chosenTab : 'overview'
-  const apply = (view.actions ?? []).find((a) => a.key === 'apply')
+
+  useEffect(() => { onReasonsOpen(false) }, [view.id, onReasonsOpen])
 
   return (
     <>
@@ -71,7 +65,7 @@ export function VacancyPage({ view, sessionDecision, onAction, onUndoDecision, o
             )}
             {view.applied && <span>{view.applied}</span>}
           </div>
-          {view.status && <p className="muted" style={{ fontSize: 13, marginTop: 6 }}>{view.status}</p>}
+          {view.status && view.status !== view.applied && <p className="muted" style={{ fontSize: 13, marginTop: 6 }}>{view.status}</p>}
         </div>
 
         <div className="review-actions">
@@ -81,27 +75,18 @@ export function VacancyPage({ view, sessionDecision, onAction, onUndoDecision, o
               onUndo={onUndoDecision}
             />
           ) : (
-            <>
-              {segment.length > 0 ? (
-                <>
-                  <div className="shortlist-top">
-                    {mainRow}
-                    <div className="apply-seg">{buttons(segment)}</div>
-                  </div>
-                  {apply?.via && <ApplyVia action={apply} onLocate={onLocate} />}
-                </>
-              ) : mainRow}
-              {links.length > 0 && (
-                <div className="action-links-row">
-                  {links.map((action, i) => (
-                    <Fragment key={action.key}>
-                      {i > 0 && <span className="action-links-sep" aria-hidden="true">|</span>}
-                      <ActionButton action={action} onAction={onAction} />
-                    </Fragment>
-                  ))}
-                </div>
-              )}
-            </>
+            showTabs ? (
+              <ShortlistActions
+                actions={actions}
+                preparing={view.stage === 'shortlist' && activeTab === 'overview'}
+                onPrepare={() => setActiveTab('application')}
+                onAction={onAction}
+                reasonsOpen={reasonsOpen}
+                onReasonsOpen={onReasonsOpen}
+              />
+            ) : (
+              actions.map((a) => <ActionButton key={a.key} action={a} onAction={onAction} />)
+            )
           )}
         </div>
       </div>
@@ -129,7 +114,7 @@ export function VacancyPage({ view, sessionDecision, onAction, onUndoDecision, o
 
       {activeTab === 'application' && (
         <div className="overview-stack">
-          <ApplicationSection key={view.id} id={view.id} onApplyDirectly={() => onAction('apply')} />
+          <ApplicationSection key={view.id} vacancy={view} employerOpened={employerOpened} onAction={onAction} onLocate={onLocate} />
         </div>
       )}
 
@@ -169,8 +154,8 @@ interface ActionButtonProps {
 }
 
 function ActionButton({ action, onAction }: ActionButtonProps) {
-  const { lead, trail, code, cls } = ACTIONS[action.key] ?? {}
-  const text = `${lead ? `${lead} ` : ''}${action.label}${trail ? ` ${trail} ` : ''}`
+  const { lead, code, cls } = ACTIONS[action.key] ?? {}
+  const text = `${lead ? `${lead} ` : ''}${action.label}`
   return (
     <button
       className={cls}
@@ -178,19 +163,6 @@ function ActionButton({ action, onAction }: ActionButtonProps) {
     >
       {text}{code && <kbd>{code.replace('Key', '')}</kbd>}
     </button>
-  )
-}
-
-function ApplyVia({ action, onLocate }: { action: VacancyAction; onLocate: () => Promise<void> }) {
-  const [busy, setBusy] = useState(false)
-  async function locate() {
-    setBusy(true)
-    try { await onLocate() } finally { setBusy(false) }
-  }
-  return action.search ? (
-    <button className="link-button apply-via" disabled={busy} onClick={() => void locate()}>{action.via}</button>
-  ) : (
-    <span className="apply-via">{action.via}</span>
   )
 }
 

@@ -1,13 +1,19 @@
-import { useState } from 'react'
-import type { ApplicationField } from '../api/client.ts'
+import { useRef, useState } from 'react'
+import type { ApplicationField, VacancyView } from '../api/client.ts'
 import { DIRECT_ACTION, RETRY_ACTION, useApplication, useFacts, useRewriting } from '../state/application.ts'
 import { failure } from '../state/messages.ts'
+import { ApplicationSteps, type Jump } from './ApplicationSteps.tsx'
 import { AnswerCard } from './AnswerCard.tsx'
 import { answerText, canEdit, EditButton, FieldEditor, isLong, useEditing } from './ApplicationEdit.tsx'
 import { FactsPanel } from './FactsPanel.tsx'
 import { Refusal } from './Refusal.tsx'
 
 const SOURCES: Record<string, string> = { my_data: 'Your data', qa: 'Q&A', drafted: 'Drafted', user: 'Yours' }
+
+const movedText = (applied?: string) => {
+  const date = applied?.match(/Applied\s+(.+?)(?:\s+from\b.*)?$/)?.[1]
+  return date ? `Moved to Applied on ${date}.` : 'Moved to Applied.'
+}
 
 const isCard = (f: ApplicationField) => isLong(f) && canEdit(f)
 const isPending = (f: ApplicationField) => f.source === 'drafted' && !isLong(f) && !f.ready
@@ -51,11 +57,14 @@ function FilledRow({ field, onSave }: RowProps) {
 }
 
 interface Props {
-  id: number
-  onApplyDirectly: () => void
+  vacancy: VacancyView
+  employerOpened: boolean
+  onAction: (key: string) => void
+  onLocate: () => Promise<void>
 }
 
-export function ApplicationSection({ id, onApplyDirectly }: Props) {
+export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate }: Props) {
+  const id = vacancy.id
   const { state, retry, save, pick, mark, revise } = useApplication(id)
   const facts = useFacts(id)
   const { rewriting, choose } = useRewriting()
@@ -64,6 +73,8 @@ export function ApplicationSection({ id, onApplyDirectly }: Props) {
   const open = view?.fields.filter(isCard) ?? []
   const filled = view?.fields.filter((f) => !isCard(f)) ?? []
   const pending = filled.filter(isPending)
+  const cards = useRef<HTMLDivElement>(null)
+  const assumptions = useRef<HTMLElement>(null)
   const [confirming, setConfirming] = useState(false)
   const [confirmError, setConfirmError] = useState<string | null>(null)
 
@@ -79,7 +90,25 @@ export function ApplicationSection({ id, onApplyDirectly }: Props) {
     }
     setConfirming(false)
   }
-  const extension = <p className="muted app-extension">Fill the form on the employer's page with the Sifty extension.</p>
+  const actions = vacancy.actions ?? []
+  const ready = view?.state === 'ready'
+  const hasApply = actions.some((a) => a.key === 'apply')
+  const direct = action === DIRECT_ACTION && !hasApply
+  const controls = action === RETRY_ACTION || direct || (action !== '' && action !== DIRECT_ACTION)
+  const jump = (to: Jump) => (to === 'answers' ? cards : assumptions).current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const steps = (
+    <ApplicationSteps
+      counts={ready ? { answers: open.length, assumptions: pending.length } : null}
+      words={view && !ready ? { text: view.text || 'No questions to answer', done: view.state === 'empty' } : null}
+      apply={actions.find((a) => a.key === 'apply')}
+      applied={actions.find((a) => a.key === 'applied')}
+      movedText={vacancy.stage === 'applied' ? movedText(vacancy.applied) : null}
+      employerOpened={employerOpened}
+      onAction={onAction}
+      onLocate={onLocate}
+      onJump={jump}
+    />
+  )
 
   return (
     <section className="application-panel">
@@ -87,21 +116,21 @@ export function ApplicationSection({ id, onApplyDirectly }: Props) {
         <h2>Application</h2>
         {view?.system && <span className="panel-sub">{view.system}</span>}
       </header>
+      {steps}
       {state.status === 'loading' && <p className="muted">Loading…</p>}
       {state.status === 'error' && <Refusal note={failure(state.message)} />}
-      {view && (view.text || action) && (
+      {view && controls && (
         <p className="check-line">
-          {view.text && <span>{view.text}</span>}
           {action === RETRY_ACTION && <button onClick={() => void retry()}>{action}</button>}
-          {action === DIRECT_ACTION && <button onClick={onApplyDirectly}>{action}</button>}
-          {action !== '' && action !== RETRY_ACTION && action !== DIRECT_ACTION && <span>{action} (coming)</span>}
+          {direct && <button onClick={() => onAction('apply')}>{action}</button>}
+          {action !== RETRY_ACTION && action !== DIRECT_ACTION && <span>{action} (coming)</span>}
         </p>
       )}
       {view && view.fields.length > 0 ? (
         <div className="app-split">
           <div className="app-main">
             {open.length > 0 && (
-              <>
+              <div ref={cards} className="app-main">
                 <h3 className="app-group">Questions that need you</h3>
                 <ul className="app-cards">
                   {open.map((f) => (
@@ -117,10 +146,10 @@ export function ApplicationSection({ id, onApplyDirectly }: Props) {
                     />
                   ))}
                 </ul>
-              </>
+              </div>
             )}
             {filled.length > 0 && (
-              <section className="app-rows-card">
+              <section className="app-rows-card" ref={assumptions}>
                 <header className="app-rows-head">
                   <div>
                     <h3>Sifty's assumptions</h3>
@@ -136,11 +165,10 @@ export function ApplicationSection({ id, onApplyDirectly }: Props) {
                 </ul>
               </section>
             )}
-            {extension}
           </div>
           <FactsPanel items={facts.items} refusal={facts.refusal} onDelete={(said) => void facts.remove(said)} />
         </div>
-      ) : extension}
+      ) : null}
     </section>
   )
 }

@@ -7,7 +7,6 @@ import {
   listSources,
   markSeen,
   OfflineError,
-  Outcome,
   postDecision,
   postLocate,
   postShortlistCheckRetry,
@@ -22,7 +21,7 @@ import { installActionShortcuts, installNavShortcuts } from '../keyboard.ts'
 import { ReturnedRow, SessionDecision } from '../state/decisions.ts'
 import { announce, failure, retract, type Note, silent } from '../state/messages.ts'
 import { useViewRefresh, useVacancies } from '../state/vacancies.ts'
-import { ApplyOutcomeDialog, DeleteConfirmDialog } from './Dialogs.tsx'
+import { DeleteConfirmDialog } from './Dialogs.tsx'
 import { FilterPanel } from './FilterPanel.tsx'
 import { Icon } from './Icon.tsx'
 import { ListResizer, useListWidth } from './ListResizer.tsx'
@@ -36,7 +35,6 @@ const SERVER_DOWN_NOTE: Note = { kind: 'failure', text: SERVER_DOWN }
 
 type ActiveDialog =
   | { kind: 'none' }
-  | { kind: 'apply'; title: string; company: string; note: string | null; outcomes: Outcome[] }
   | { kind: 'delete'; title: string; company: string }
 
 function findNextUndecided(
@@ -100,8 +98,8 @@ export function InboxList({
   const [returnedRows, setReturnedRows] = useState<Map<number, ReturnedRow>>(new Map())
   const [rowFitUpdates, setRowFitUpdates] = useState<Map<number, FitMark>>(new Map())
   const [activeDialog, setActiveDialog] = useState<ActiveDialog>({ kind: 'none' })
-  const [applyDialogSaving, setApplyDialogSaving] = useState(false)
-  const [applyDialogNote, setApplyDialogNote] = useState<Note | null>(null)
+  const [reasonsOpen, setReasonsOpen] = useState(false)
+  const [openedIds, setOpenedIds] = useState<Set<number>>(new Set())
   const [deleteDialogSaving, setDeleteDialogSaving] = useState(false)
   const [deleteDialogNote, setDeleteDialogNote] = useState<Note | null>(null)
 
@@ -288,7 +286,6 @@ export function InboxList({
         from: decision.to,
         to: back?.to ?? decision.from,
         reason: '',
-        confirmed: false,
       })
       onCounts?.(newCounts)
       if (!rows.some((r) => r.id === id)) {
@@ -305,7 +302,7 @@ export function InboxList({
     }
   }
 
-  async function handleAction(key: string) {
+  async function handleAction(key: string, reason?: string) {
     if (!pageView || profile === null) return
     retract('vacancy-action')
 
@@ -324,25 +321,22 @@ export function InboxList({
     if (!action) return
 
     if (key === 'apply') {
-      let note: string | null = null
       if (!action.url) {
-        note = action.message ?? 'No valid employer or original listing URL is available. The role stays in Shortlist.'
+        announce(failure(action.message ?? 'No valid employer or original listing URL is available.'), 'vacancy-action')
       } else {
-        const opened = window.open(action.url, '_blank', 'noopener')
-        if (!opened) {
-          note = 'The application page was blocked. Allow popups and try Apply again. The role stays in Shortlist.'
+        const opened = window.open(action.url, '_blank')
+        if (opened) {
+          opened.opener = null
+          setOpenedIds((prev) => new Set(prev).add(pageView.id))
+        } else {
+          announce(failure('The application page was blocked. Allow popups and try again.'), 'vacancy-action')
         }
       }
-      setApplyDialogSaving(false)
-      setApplyDialogNote(null)
-      setActiveDialog({ kind: 'apply', title: pageView.title, company: pageView.company, note, outcomes: action.outcomes ?? [] })
       return
     }
 
-    if (action.confirm === 'outcome') {
-      setApplyDialogSaving(false)
-      setApplyDialogNote(null)
-      setActiveDialog({ kind: 'apply', title: pageView.title, company: pageView.company, note: null, outcomes: action.outcomes ?? [] })
+    if (action.reasons?.length && reason === undefined) {
+      setReasonsOpen(true)
       return
     }
 
@@ -353,12 +347,12 @@ export function InboxList({
       return
     }
 
-    if (!action.to) return
-    const from = pageView.stage
     const to = action.to
+    if (!to) return
+    const from = pageView.stage
 
     try {
-      const { counts: newCounts } = await postDecision(pageView.id, { profile, from, to, reason: '', confirmed: false })
+      const { counts: newCounts } = await postDecision(pageView.id, { profile, from, to, reason: reason ?? '' })
       onCounts?.(newCounts)
 
       if (pageView.stage === 'inbox' && (to === 'shortlist' || to === 'dismissed')) {
@@ -401,32 +395,6 @@ export function InboxList({
       }
     } catch (err) {
       announce(failure(err instanceof ServerError ? err : null, 'Could not save decision'), 'vacancy-action')
-    }
-  }
-
-  async function handleApplyOutcome(outcome: Outcome) {
-    if (!pageView || profile === null) return
-    if (!outcome.to) {
-      setActiveDialog({ kind: 'none' })
-      return
-    }
-    setApplyDialogSaving(true)
-    setApplyDialogNote(null)
-    try {
-      const { counts: newCounts } = await postDecision(pageView.id, {
-        profile,
-        from: pageView.stage,
-        to: outcome.to,
-        reason: outcome.reason ?? '',
-        confirmed: outcome.confirmed ?? false,
-      })
-      onCounts?.(newCounts)
-      setActiveDialog({ kind: 'none' })
-      setBlockCount((n) => n + 1)
-      selectAfterRemoval((r) => r.id === pageView.id)
-    } catch (err) {
-      setApplyDialogSaving(false)
-      setApplyDialogNote(failure(err instanceof ServerError ? err : null, 'Could not save outcome'))
     }
   }
 
@@ -629,7 +597,10 @@ export function InboxList({
             <VacancyPage
               view={pageView}
               sessionDecision={sessionDecisions.get(pageView.id) ?? null}
-              onAction={(key) => void handleAction(key)}
+              onAction={(key, reason) => void handleAction(key, reason)}
+              employerOpened={openedIds.has(pageView.id)}
+              reasonsOpen={reasonsOpen}
+              onReasonsOpen={setReasonsOpen}
               onUndoDecision={() => void handleUndoDecision()}
               onSkillDecision={handleSkillDecision}
               onCheckRetry={handleCheckRetry}
@@ -644,17 +615,6 @@ export function InboxList({
         </div>
       </main>
 
-      {activeDialog.kind === 'apply' && (
-        <ApplyOutcomeDialog
-          title={activeDialog.title}
-          company={activeDialog.company}
-          note={activeDialog.note}
-          outcomes={activeDialog.outcomes}
-          saving={applyDialogSaving}
-          message={applyDialogNote}
-          onDecide={(outcome) => void handleApplyOutcome(outcome)}
-        />
-      )}
       {activeDialog.kind === 'delete' && (
         <DeleteConfirmDialog
           title={activeDialog.title}

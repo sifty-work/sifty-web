@@ -1,142 +1,73 @@
-.application-confirmation {
-  border: 0;
-  border-radius: 12px;
-  background: #17171a;
-  color: #ececee;
-  padding: 28px;
-  width: min(520px, calc(100vw - 32px));
-  box-shadow: 0 16px 40px #0009;
-}
-.application-confirmation::backdrop {
-  background: #0009;
-}
-.application-confirmation h2 {
-  font-size: 24px;
-  line-height: 1.25;
-}
-.application-confirmation p {
-  font-size: 14px;
-}
-.confirmation-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 24px;
-}
-.application-confirmation .confirmation-actions {
-  flex-wrap: wrap;
-}
-.application-confirmation .confirmation-actions button {
-  flex: 1 1 calc(50% - 5px);
-}
-
-.review-actions:has(.shortlist-top) {
-  flex-direction: column;
-  align-items: stretch;
-}
-.shortlist-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  justify-content: space-between;
-}
-.review-actions:has(.shortlist-top) .action-links-row {
-  align-self: flex-end;
-}
-
-.apply-seg {
-  display: inline-flex;
-  align-items: stretch;
+.review-actions:has(.dh-actions) { flex-wrap: nowrap; }
+.dh-actions { display: flex; align-items: center; gap: 8px; }
+.dh-menu-wrap { position: relative; }
+.dh-more-button { width: 40px; padding: 0 !important; justify-content: center; font-size: 16px !important; }
+.dh-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  display: grid;
   gap: 2px;
-  padding: 3px;
-  border-radius: 11px;
-  background: var(--well);
-  flex-shrink: 0;
-  align-self: stretch;
+  width: 200px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #26262b;
 }
-
-.detail .apply-seg button { height: auto; }
-.detail .apply-seg-active {
-  background: var(--card);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 8px;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.detail .apply-seg-active:hover:not(:disabled) { background: var(--card); color: var(--ink); }
-
-.action-links-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  font-size: 12px;
-}
-.action-links-row button {
-  height: auto !important;
-  padding: 0 !important;
-  background: transparent !important;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-3);
-  text-decoration: underline;
-  text-decoration-color: transparent;
-}
-.detail .action-links-row button:hover:not(:disabled) {
-  color: var(--ink) !important;
-  background: transparent !important;
-  text-decoration-color: currentColor;
-}
-.detail .action-links-row button:disabled {
-  opacity: 0.55;
-  cursor: default;
-  background: transparent !important;
-}
-.action-links-sep {
-  color: var(--ink-4);
-  user-select: none;
-  font-size: 12px;
-}
-
-.split-delete {
-  font-size: 12px !important;
-  height: auto !important;
-  padding: 0 !important;
-  background: transparent !important;
-  color: var(--ink-3) !important;
-  font-weight: 500;
-  text-decoration: underline;
-  text-decoration-color: transparent;
-}
-.detail .split-delete:hover:not(:disabled) {
-  color: var(--ink) !important;
-  background: transparent !important;
-  text-decoration-color: currentColor;
-}
-.detail .split-delete:disabled {
-  opacity: 0.55;
-  cursor: default;
-  background: transparent !important;
-}
-
-.apply-via {
-  align-self: flex-end;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-3);
-}
-.detail button.apply-via {
+.detail .dh-menu button {
   height: auto;
-  padding: 0;
-  font-weight: 500;
-  color: var(--ink-3);
+  padding: 8px 10px;
+  border-radius: 8px;
   background: transparent;
+  color: #f4f4f5;
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
 }
-.detail button.apply-via:hover:not(:disabled) { color: var(--ink); background: transparent; }
+.detail .dh-menu button:hover:not(:disabled) { background: #303035; }
+.detail .dh-menu button.danger { color: #f08a76; }
+
+.dh-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0 0 14px;
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--card);
+  list-style: none;
+}
+@media (max-width: 767px) { .dh-steps { grid-template-columns: minmax(0, 1fr); } }
+.dh-step { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: start; gap: 12px; }
+.dh-step-n {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--well);
+  color: var(--ink-3);
+  font: 600 13px/1 'IBM Plex Mono', monospace;
+}
+.dh-step.current .dh-step-n { background: var(--ink); color: #fff; }
+.dh-step.done .dh-step-n { background: var(--ok-bg); color: var(--ok-ink); }
+.dh-step-body { display: grid; justify-items: start; gap: 4px; }
+.dh-step-title { color: var(--ink); font-size: 15px; font-weight: 600; line-height: 20px; }
+.dh-step.next .dh-step-title { color: var(--ink-3); }
+.dh-step-text { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 18px; }
+.dh-step-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.detail .dh-step-body button.dh-link {
+  padding: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.detail .dh-step-body button.dh-link:hover:not(:disabled) { background: transparent; color: var(--ink); }
 
 .application-panel .check-line { margin-bottom: 14px; }
 .application-panel .panel-head { margin-bottom: 18px; }
