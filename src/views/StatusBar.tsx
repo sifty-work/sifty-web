@@ -66,6 +66,7 @@ function problemsOf(state: StatusState, work: RemoteState<WorkResponse>, paused:
   if (status.lastRun?.state === 'failed') {
     out.push({ tone: 'amber', text: `Last collection failed — ${status.lastRun.message}`, panel: 'monitor' })
   }
+  if (work.status === 'ok' && work.data.webSearch) out.push({ tone: 'amber', text: work.data.webSearch, panel: 'web-search' })
   if (work.status === 'error') out.push({ tone: 'amber', text: 'Background work could not be loaded', panel: 'monitor' })
   if (status.attention) out.push({ tone: 'amber', text: status.attention.text, panel: 'sources' })
   return out

@@ -817,6 +817,7 @@ export interface components {
             key: string;
             label: string;
             message?: string;
+            note?: string;
             reasons?: components["schemas"]["ReasonChoice"][];
             search?: boolean;
             /** @enum {string} */
@@ -1679,6 +1680,7 @@ export interface components {
             load: number | null;
             running: components["schemas"]["workRunning"][];
             waiting: components["schemas"]["workWaiting"][];
+            webSearch: string;
         };
         workRunning: {
             /** Format: int64 */

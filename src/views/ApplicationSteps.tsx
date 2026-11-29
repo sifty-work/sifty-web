@@ -77,6 +77,7 @@ export function ApplicationSteps({ counts, words, system, apply, applied, movedT
   const showOpen = apply && !sent && (step === 3 || (step === 2 && auto))
   const showFillAgain = step === 3 && auto && !sent
   const showSearch = step >= 2 && !sent && apply?.search
+  const note = step >= 2 && !sent ? apply?.note : undefined
 
   return (
     <>
@@ -94,6 +95,7 @@ export function ApplicationSteps({ counts, words, system, apply, applied, movedT
       </ol>
       {next && <button className="app-next" disabled={next.busy} onClick={next.run}>{next.label}</button>}
       {step === 2 && extension === null && <p className="app-next-hint">Install the Sifty extension to fill it for you.</p>}
+      {note && <p className="app-next-hint" role="status">{note}</p>}
       {(showOpen || showFillAgain || showSearch) && (
         <div className="app-step-links">
           {showFillAgain && <button className="app-link" disabled={filling} onClick={() => void fill()}>Fill the form again</button>}
