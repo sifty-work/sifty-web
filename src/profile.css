@@ -360,7 +360,7 @@
 .ans-actions button{width:18px;height:18px;padding:0!important;background:none!important;color:var(--ink-4)!important}
 .ans-actions button:hover:not(:disabled){color:var(--ink)!important}
 
-.facts-sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 240px;gap:64px;background:#fff;border-radius:14px;padding:32px 40px 0;height:calc(100vh - 320px);min-height:460px;overflow:hidden}
+.facts-sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 240px;gap:64px;padding:32px 0 0;height:calc(100vh - 320px);min-height:460px;overflow:hidden}
 .facts-col{display:flex;flex-direction:column;min-height:0}
 .facts-colh{flex:none;padding-bottom:12px}
 .facts-sh{display:flex;align-items:baseline;gap:12px}
@@ -395,7 +395,7 @@
 .facts-side p+p{margin-top:12px}
 
 @media(max-width:1050px){
-  .facts-sheet{grid-template-columns:minmax(0,1fr);gap:32px;height:auto;overflow:visible;padding:24px 20px}
+  .facts-sheet{grid-template-columns:minmax(0,1fr);gap:32px;height:auto;overflow:visible;padding:24px 0 0}
   .facts-scroll{overflow:visible;margin-right:0;padding-right:0}
   .profile-inner{padding:22px 18px 42px}
   .profile-identity-actions{justify-content:flex-start}
