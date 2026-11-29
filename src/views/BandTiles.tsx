@@ -21,10 +21,8 @@ const KEY = ['Money', 'Location', 'Work mode', 'Contract']
 const FACTS = ['Experience', 'Seniority', 'Company stage', 'Domain', 'Apply by', 'Contract length', 'Citizenship or clearance', 'Relocation', 'Visa']
 const NAME_AFTER_VALUE: Record<string, string> = { Seniority: 'level', Money: 'pay', Contract: 'engagement' }
 
-const NOT_VALUES = ['Not stated', 'Not checked']
-
 function isStated(tile: Tile): boolean {
-  return tile.value.trim() !== '' && !NOT_VALUES.includes(tile.value)
+  return tile.value.trim() !== '' && tile.value !== 'Not stated'
 }
 
 function isPlaceOfWork(tile: Tile): boolean {

@@ -1133,6 +1133,7 @@ export interface components {
             note: string;
             options: string[];
             ready: boolean;
+            removed?: boolean;
             required: boolean;
             /** Format: int64 */
             revision: number;

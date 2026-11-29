@@ -131,7 +131,7 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
   return (
     <li className={thinking ? 'app-card thinking' : 'app-card'}>
       <div className="app-q-head">
-        <h3 className="app-q-label">{field.label}</h3>
+        <h3 className="app-q-label">{field.label}{field.removed && <span className="app-removed">removed</span>}</h3>
         {canEdit(field) && !editing && (
           <EditButton onClick={() => { setRefused(null); setEditing(true) }} />
         )}

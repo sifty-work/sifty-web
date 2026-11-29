@@ -35,7 +35,7 @@ function FilledRow({ field, onSave }: RowProps) {
   const text = answerText(field)
   const editable = canEdit(field)
   const label = (
-    <td className="app-asm-q">{field.label}</td>
+    <td className="app-asm-q">{field.label}{field.removed && <span className="app-removed">removed</span>}</td>
   )
 
   if (editing) {
