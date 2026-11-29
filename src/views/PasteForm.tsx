@@ -5,11 +5,12 @@ import { failure } from '../state/messages.ts'
 import { Refusal } from './Refusal.tsx'
 
 interface Props {
+  employerUrl?: string
   onFind: (text: string) => Promise<PastedQuestion[] | string>
   onUse: (questions: PastedQuestion[]) => Promise<string | null>
 }
 
-export function PasteForm({ onFind, onUse }: Props) {
+export function PasteForm({ employerUrl, onFind, onUse }: Props) {
   const extension = useExtension()
   const [text, setText] = useState('')
   const [questions, setQuestions] = useState<PastedQuestion[] | null>(null)
@@ -37,6 +38,9 @@ export function PasteForm({ onFind, onUse }: Props) {
       <p className="muted">
         Paste the text of the form copied from the employer’s page.
         {extension && ' With the extension, Fill with Sifty reads such a form directly on the open page.'}
+        {employerUrl && (
+          <a className="app-small" href={employerUrl} target="_blank" rel="noopener noreferrer">Open the employer’s page ↗</a>
+        )}
       </p>
       <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} placeholder="Why do you want to join? *" />
       <div className="app-field-actions">

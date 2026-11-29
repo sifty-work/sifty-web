@@ -282,7 +282,7 @@ function BackgroundWork({ models, onSave }: BackgroundWorkProps) {
         Pause all background work (collection, analysis and models; the Sifty switch in the status bar)
       </label>
       <label className="s-switch-row" style={{ marginTop: 12 }}>
-        Daily limit of background model calls
+        Daily limit of background calls (models and web searches)
         <input
           type="number"
           min={0}

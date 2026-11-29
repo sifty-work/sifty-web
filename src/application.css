@@ -32,6 +32,7 @@
 .app-page button:disabled{cursor:default;opacity:.4}
 .app-page .refusal{margin:12px 0 0;font-size:13px}
 .app-page .app-small{padding:6px 12px;border-radius:8px;background:var(--app-tag);color:var(--ink);font-size:13px;font-weight:400}
+.app-page a.app-small{display:block;width:fit-content;margin-top:8px}
 .app-page .app-small:hover:not(:disabled){background:var(--soft)}
 .app-page .app-small.dark{background:#141416;color:#f4f4f5}
 .app-page .app-small.dark:hover:not(:disabled){background:#000}

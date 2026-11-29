@@ -137,7 +137,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate
             {direct && <button onClick={() => onAction('apply')}>{action}</button>}
           </p>
         )}
-        {view && action === PASTE_ACTION && <PasteForm onFind={find} onUse={accept} />}
+        {view && action === PASTE_ACTION && <PasteForm employerUrl={actions.find((a) => a.key === 'apply')?.url} onFind={find} onUse={accept} />}
         {view && typing && <EmailAddress key={view.email} address={view.email} onSave={keepEmail} />}
         {open.length > 0 && (
           <ul className="app-cards">
