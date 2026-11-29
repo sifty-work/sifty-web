@@ -393,6 +393,9 @@ export function deleteQA(id: number): Promise<void> {
   return request<void>('DELETE', '/api/qa', { id })
 }
 
+export function getFactSources(): Promise<Record<string, string>> {
+  return request<Record<string, string>>('GET', '/api/facts/sources')
+}
 export function getSaid(states: string, vacancy?: number): Promise<SaidList> {
   return request<SaidList>('GET', `/api/said?state=${states}${vacancy === undefined ? '' : `&vacancy=${vacancy}`}`, undefined, { items: [] })
 }

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import {
-  checkPhoto, createQA, deleteQA, deleteSaid, getMe, getProfile, getProfiles, getQA, getSaid, patchMe, patchProfile,
+  checkPhoto, createQA, deleteQA, deleteSaid, getFactSources, getMe, getProfile, getProfiles, getQA, getSaid, patchMe, patchProfile, patchSaid,
   PHOTO_URL, removePhoto, updateQA, uploadPhoto,
-  type MeData, type ProfileDetailResp, type ProfileListItem, type ProfilePatchReq, type MePatchReq,
+  type ConfirmedFact, type MeData, type ProfileDetailResp, type ProfileListItem, type ProfilePatchReq, type MePatchReq,
   type QAItem, type ReferenceResp, type SaidItem,
 } from '../api/client.ts'
 import { announce, describe, failure, retract, type Note } from '../state/messages.ts'
@@ -10,7 +10,6 @@ import { useProposals, type UseProposalsResult } from '../state/proposals.ts'
 import { useReference } from '../state/profile.ts'
 import { Icon } from './Icon.tsx'
 import { Refusal } from './Refusal.tsx'
-import { localTime } from './WorkTable.tsx'
 
 export function NotSet() { return <span className="profile-not-set">Not set</span> }
 
@@ -338,22 +337,108 @@ function ProfileHeader({ me, profile, onClose, onReload }: {
   </header>
 }
 
-function ConfirmedPanel({ me, saveMe }: { me: MeData; saveMe: ProfilePageData['saveMe'] }) {
-  const facts = me.confirmedFacts ?? []
+type FactFilter = 'all' | 'have' | 'dont' | 'comment'
+const FACT_FILTERS: [FactFilter, string][] = [['all', 'All'], ['have', 'You have'], ['dont', 'You don’t'], ['comment', 'From comments']]
+const MARKS = {
+  have: <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>,
+  dont: <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>,
+}
 
-  async function remove(i: number) {
-    const next = facts.filter((_, j) => j !== i)
-    try { await saveMe({ confirmedFacts: next.length ? next : null } as MePatchReq); retract('confirmed') }
-    catch (e) { announce(failure(e, 'Could not remove the fact'), 'confirmed') }
+type FactRow = { key: string; text: string; have: boolean; source: string; index?: number; id?: number }
+
+function FactLine({ row, onFlip, onEdit, onRemove }: {
+  row: FactRow; onFlip: () => void; onEdit: (text: string) => Promise<boolean>; onRemove: () => void
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const mark = <svg viewBox="0 0 16 16" aria-hidden="true">{row.have ? MARKS.have : MARKS.dont}</svg>
+
+  async function save() {
+    const text = (draft ?? '').trim()
+    if (text && (text === row.text || (await onEdit(text)))) setDraft(null)
   }
 
-  return facts.length ? <div className="profile-qa-panel profile-confirmed">
-    <p className="profile-col-heading">Confirmed by you</p>
-    <p className="profile-hint">Marked from vacancies. These requirements are decided ✓ or ✕ by code without asking the model, and are listed here so you can remove them.</p>
-    <div className="profile-skill-chips">{facts.map((f, i) => <span key={i} className={`profile-skill ${f.have ? 'confirmed-have' : 'absent'}`}>
-      {f.have ? '✓ ' : '✕ '}{f.text}<button type="button" className="profile-skill-remove" aria-label={`Remove ${f.text}`} onClick={() => void remove(i)}>×</button>
-    </span>)}</div>
-  </div> : null
+  return <li className="facts-item">
+    {row.id === undefined
+      ? <button type="button" className={`facts-mark ${row.have ? 'ok' : 'no'}`} aria-label={row.have ? 'You have this. Switch to you don’t' : 'You don’t have this. Switch to you have'} onClick={onFlip}>{mark}</button>
+      : <span className="facts-mark ok">{mark}</span>}
+    <span className="facts-text">
+      {draft === null
+        ? <span role="button" tabIndex={0} className="facts-words" title="Click to edit" onClick={() => setDraft(row.text)} onKeyDown={(e) => { if (e.key === 'Enter') setDraft(row.text) }}>{row.text}</span>
+        : <input value={draft} autoFocus aria-label="Fact" onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Escape') setDraft(null); else if (e.key === 'Enter' && !e.nativeEvent.isComposing) void save() }}/>}
+      {row.source ? <small>{row.source}</small> : null}
+    </span>
+    <button type="button" className="facts-remove" aria-label={`Remove ${row.text}`} onClick={onRemove}><Icon name="trash" size={16}/></button>
+  </li>
+}
+
+function FactsColumn({ me, saveMe }: { me: MeData; saveMe: ProfilePageData['saveMe'] }) {
+  const [comments, setComments] = useState<SaidItem[]>([])
+  const [sources, setSources] = useState<Record<string, string>>({})
+  const [filter, setFilter] = useState<FactFilter>('all')
+  const [query, setQuery] = useState('')
+  const [loadNote, setLoadNote] = useState<Note | null>(null)
+  const confirmed = me.confirmedFacts ?? []
+
+  useEffect(() => {
+    void Promise.all([getSaid('kept'), getFactSources()]).then(([said, found]) => { setComments(said.items); setSources(found) })
+      .catch((e) => setLoadNote(failure(`Facts could not be loaded. ${describe(e, '')}`.trim())))
+  }, [])
+
+  async function change(run: () => Promise<unknown>, fallback: string) {
+    retract('facts')
+    try { await run(); return true } catch (e) { announce(failure(e, fallback), 'facts'); return false }
+  }
+  const saveFacts = (next: ConfirmedFact[], fallback: string) =>
+    change(() => saveMe({ confirmedFacts: next.length ? next : null } as MePatchReq), fallback)
+
+  const rows: FactRow[] = [
+    ...confirmed.map((f, index) => ({ key: `c${index}`, index, text: f.wording || f.text, have: f.have, source: sources[f.text] ?? '' })).reverse(),
+    ...comments.map((c) => ({ key: `s${c.id}`, id: c.id, text: c.text, have: true, source: ['Your comment', [c.title, c.company].filter(Boolean).join(', ')].filter(Boolean).join(' · ') })),
+  ]
+  const needle = query.trim().toLowerCase()
+  const shown = rows.filter((r) => (filter === 'all' || (filter === 'comment' ? r.id !== undefined : filter === 'have' ? r.have : !r.have))
+    && (!needle || `${r.text} ${r.source}`.toLowerCase().includes(needle)))
+
+  function edit(row: FactRow) {
+    return (text: string) => row.id !== undefined
+      ? change(async () => { await patchSaid(row.id!, { text }); setComments((p) => p.map((c) => c.id === row.id ? { ...c, text } : c)) }, 'Could not save the fact')
+      : saveFacts(confirmed.map((f, i) => i === row.index ? { ...f, wording: text === f.text ? undefined : text } : f), 'Could not save the fact')
+  }
+  function remove(row: FactRow) {
+    if (row.id === undefined) return void saveFacts(confirmed.filter((_, i) => i !== row.index), 'Could not remove the fact')
+    void change(async () => { await deleteSaid(row.id!); setComments((p) => p.filter((c) => c.id !== row.id)) }, 'Could not remove the fact')
+  }
+
+  return <section className="facts-col" aria-label="Facts about you">
+    <div className="facts-colh">
+      <div className="facts-sh"><h2>Facts about you</h2><span>{rows.length}</span></div>
+      <input className="facts-search" placeholder="Search facts" aria-label="Search facts" value={query} onChange={(e) => setQuery(e.target.value)}/>
+      <div className="facts-seg" role="group" aria-label="Show">
+        {FACT_FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}
+      </div>
+    </div>
+    <div className="facts-scroll">
+      <Refusal note={loadNote}/>
+      <ul className="facts-list">
+        {shown.map((row) => <FactLine key={row.key} row={row} onEdit={edit(row)} onRemove={() => remove(row)}
+          onFlip={() => void saveFacts(confirmed.map((f, i) => i === row.index ? { ...f, have: !f.have } : f), 'Could not change the fact')}/>)}
+      </ul>
+      {!shown.length && !loadNote ? <p className="facts-empty">{rows.length ? 'Nothing found' : 'No facts yet. Mark requirements on a vacancy, or keep facts from your comments.'}</p> : null}
+    </div>
+  </section>
+}
+
+function FactsNotes({ profiles }: { profiles: ProfileListItem[] }) {
+  return <aside className="facts-side">
+    <div className="facts-cap">How facts get here</div>
+    <p>When you answer “I have it” or “I don’t” on a vacancy, and when you tell Sifty something about you while it writes an answer.</p>
+    <p>Click ✓ or ✕ to switch a fact. Remove one and Sifty will ask again next time.</p>
+    <div className="facts-cap far">Answers</div>
+    <p>Answers you approved or edited on Application pages. Sifty offers them again when a new form asks the same thing.</p>
+    <div className="facts-cap far">Shared</div>
+    <p>Facts and answers are shared across all your profiles: {profiles.map((p) => p.name).join(', ')}.</p>
+  </aside>
 }
 
 function QAPanel() {
@@ -367,6 +452,7 @@ function QAPanel() {
   const [addSaving, setAddSaving] = useState(false)
   const [err, setErr] = useState<Record<number, Note | null>>({})
   const [addNote, setAddNote] = useState<Note | null>(null)
+  const [query, setQuery] = useState('')
 
   useEffect(() => {
     void getQA().then((r) => { setItems(r.items); setLoading(false) }).catch((e) => {
@@ -401,13 +487,20 @@ function QAPanel() {
     finally { setSaving((p) => ({ ...p, [id]: false })) }
   }
 
-  return <div className="profile-qa-panel">
-    <p className="profile-col-heading">Questions &amp; Answers</p>
-    <p className="profile-hint">Answers you approve or edit on the Application page are saved here and offered again on future applications. They are shared across all your profiles.</p>
+  const needle = query.trim().toLowerCase()
+  const shown = items.filter((item) => !needle || `${item.question} ${item.answer}`.toLowerCase().includes(needle))
+
+  return <section className="facts-col" aria-label="Answers">
+    <div className="facts-colh">
+      <div className="facts-sh"><h2>Answers</h2><span>{items.length}</span></div>
+      <input className="facts-search" placeholder="Search answers" aria-label="Search answers" value={query} onChange={(e) => setQuery(e.target.value)}/>
+    </div>
+    <div className="facts-scroll profile-qa-panel">
     {loading ? <p>Loading…</p> : null}
     <Refusal note={loadNote}/>
     {!loading && !loadNote && !items.length ? <p className="profile-hint">No saved answers yet.</p> : null}
-    {items.map((item) => <article key={item.id} className="profile-qa-entry">
+    {!loading && items.length > 0 && !shown.length ? <p className="facts-empty">Nothing found</p> : null}
+    {shown.map((item) => <article key={item.id} className="profile-qa-entry">
       {editId === item.id ? <>
         <div className="profile-fields">
           <Field label="Question"><input value={editQ} onChange={(e) => setEditQ(e.target.value)}/></Field>
@@ -438,44 +531,8 @@ function QAPanel() {
         <button type="button" disabled={addSaving || !addQ.trim()} onClick={() => void doAdd()}>{addSaving ? 'Saving…' : 'Add'}</button>
       </div>
     </details> : null}
-    <SaidPanel/>
-  </div>
-}
-
-function SaidPanel() {
-  const [items, setItems] = useState<SaidItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [loadNote, setLoadNote] = useState<Note | null>(null)
-  const [busy, setBusy] = useState<Record<number, boolean>>({})
-
-  useEffect(() => {
-    void getSaid('kept').then((r) => { setItems(r.items); setLoading(false) }).catch((e) => {
-      setLoadNote(failure(`What you told Sifty could not be loaded. ${describe(e, '')}`.trim()))
-      setLoading(false)
-    })
-  }, [])
-
-  async function doDelete(id: number) {
-    setBusy((p) => ({ ...p, [id]: true })); retract(`said-${id}`)
-    try { await deleteSaid(id); setItems((p) => p.filter((x) => x.id !== id)) }
-    catch (e) { announce(failure(e, 'Could not delete'), `said-${id}`) }
-    finally { setBusy((p) => ({ ...p, [id]: false })) }
-  }
-
-  return <>
-    <p className="profile-col-heading">What you told Sifty</p>
-    <p className="profile-hint">Facts you kept from your comments on the Application page. Drafting uses them; delete an entry to stop it being used.</p>
-    {loading ? <p>Loading…</p> : null}
-    <Refusal note={loadNote}/>
-    {!loading && !loadNote && !items.length ? <p className="profile-hint">Nothing yet. Facts you keep from your comments on answers appear here.</p> : null}
-    {items.map((item) => <article key={item.id} className="profile-qa-entry">
-      <p className="profile-qa-answer">{item.text}</p>
-      <p className="profile-hint">{localTime(item.createdAt)}{item.company ? ` · ${item.company}` : ''}</p>
-      <div className="profile-document-actions">
-        <button type="button" disabled={busy[item.id]} onClick={() => void doDelete(item.id)}>Delete</button>
-      </div>
-    </article>)}
-  </>
+    </div>
+  </section>
 }
 
 const LINKEDIN_PREFIX = 'https://www.linkedin.com/in/'
@@ -545,7 +602,7 @@ export function ContactsSection({ me, onSave, extra }: { me: MeData; onSave: (pa
   </SectionShell>
 }
 
-type Tab = 'files' | 'profile' | 'qa'
+type Tab = 'files' | 'profile' | 'facts'
 
 export type FilesTabProps = {
   me: MeData
@@ -584,7 +641,7 @@ export function ProfilePage({ profileId, onClose, onOpenSettings, profileTab: Pr
           <div className="profile-tabs-seg">
             <button type="button" aria-pressed={tab === 'files'} onClick={() => setTab('files')}>Files{proposals.count ? <span className="profile-tab-badge">{proposals.count}</span> : null}</button>
             <button type="button" aria-pressed={tab === 'profile'} onClick={() => setTab('profile')}>Profile</button>
-            <button type="button" aria-pressed={tab === 'qa'} onClick={() => setTab('qa')}>Facts, Questions &amp; Answers</button>
+            <button type="button" aria-pressed={tab === 'facts'} onClick={() => setTab('facts')}>Facts and answers</button>
           </div>
         </div>
 
@@ -593,7 +650,11 @@ export function ProfilePage({ profileId, onClose, onOpenSettings, profileTab: Pr
         {tab === 'profile' && ProfileTab ? <ProfileTab {...data}/> : null}
         {tab === 'profile' && !ProfileTab ? <p className="profile-hint">Profile sections loading…</p> : null}
 
-        {tab === 'qa' ? <><ConfirmedPanel me={me} saveMe={data.saveMe}/><QAPanel/></> : null}
+        {tab === 'facts' ? <div className="facts-sheet">
+          <FactsColumn me={me} saveMe={data.saveMe}/>
+          <QAPanel/>
+          <FactsNotes profiles={data.profiles}/>
+        </div> : null}
       </> : null}
     </div>
   </section>
