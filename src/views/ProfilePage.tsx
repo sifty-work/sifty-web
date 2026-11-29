@@ -528,7 +528,7 @@ function AnswersColumn({ round }: { round: number }) {
               const shown = !!open[`r${it.id}`]
               return <li key={it.id}>
                 <button type="button" className="ans-row" aria-expanded={shown} onClick={() => toggle(`r${it.id}`)}>
-                  <b>{it.company}</b><span>{it.title}</span><i>{answerDate(it.updatedAt)}</i>
+                  <b>{it.company || it.question}</b><span>{it.title}</span><i>{answerDate(it.updatedAt)}</i>
                 </button>
                 {shown && edit?.id === it.id ? <div className="ans-body">
                   <div className="profile-fields">

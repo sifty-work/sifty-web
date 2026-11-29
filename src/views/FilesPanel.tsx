@@ -220,7 +220,7 @@ function FilesSection({ documents, items, onOpenSettings }: {
       onDrop={(e) => { e.preventDefault(); setOver(false); void upload(Array.from(e.dataTransfer.files)) }}>
       <input ref={chooser} type="file" multiple accept=".pdf,.md,.txt" hidden aria-label="Choose files"
         onChange={(e) => { const chosen = Array.from(e.target.files ?? []); e.target.value = ''; void upload(chosen) }}/>
-      <div className="files-drop">
+      <div className={`files-drop${editor.editing ? '' : ' pickable'}`} onClick={(e) => { if (!editor.editing && !uploading && !(e.target as HTMLElement).closest('button,input,textarea')) chooser.current?.click() }}>
         <b>{uploading ? 'Uploading…' : 'Drop files here'}</b>
         <span>PDF, Markdown or text, up to 2 MB</span>
         {editor.editing ? <div className="profile-fields">
