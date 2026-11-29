@@ -10,6 +10,7 @@ import { useProposals, type UseProposalsResult } from '../state/proposals.ts'
 import { useReference } from '../state/profile.ts'
 import { Icon } from './Icon.tsx'
 import { Refusal } from './Refusal.tsx'
+import { shortDate } from './format.ts'
 
 export function NotSet() { return <span className="profile-not-set">Not set</span> }
 
@@ -402,9 +403,7 @@ function FactsNotes({ profiles }: { profiles: ProfileListItem[] }) {
 }
 
 function answerDate(iso: string): string {
-  const d = new Date(iso), now = new Date()
-  if (d.toDateString() === now.toDateString()) return 'Today'
-  return `${d.getDate()} ${d.toLocaleString('en', { month: 'short' })}${d.getFullYear() === now.getFullYear() ? '' : ` ${d.getFullYear()}`}`
+  return new Date(iso).toDateString() === new Date().toDateString() ? 'Today' : shortDate(iso)
 }
 
 const groupOf = (it: QAItem) => it.heading ? `h${it.heading}` : `q${it.group || it.question}`

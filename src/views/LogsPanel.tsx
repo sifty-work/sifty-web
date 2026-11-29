@@ -4,7 +4,7 @@ import { useLogs } from '../state/work.ts'
 import { Refusal } from './Refusal.tsx'
 import { OfflineNotice } from './OfflineNotice.tsx'
 import { Band, Row, SettingsHead } from './SettingsBand.tsx'
-import { localTime } from './WorkTable.tsx'
+import { localTime } from './format.ts'
 
 function logLine(entry: LogEntry): string {
   return [localTime(entry.time), entry.level, entry.message, ...entry.attrs.map((a) => `${a.key}=${a.value}`)].join(' ')

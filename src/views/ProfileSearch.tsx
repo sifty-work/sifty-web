@@ -11,6 +11,7 @@ import { countryName, geoLabel, labelOf, regionLabel } from '../state/profile.ts
 import { BUCKETS, CountryTypeahead, GoalList, fromLists, mapLists, toLists, type GeoItem, type GoalRow, type Lists } from './GoalsTable.tsx'
 import { Chip, Editable, Frow, None, Part, Pick, Row, Seg, orNull } from './ProfileLayout.tsx'
 import { type ProfilePageData, useSectionEditor } from './ProfilePage.tsx'
+import { number } from './format.ts'
 
 function fmtMoney(amount: number | null | undefined, currency: string | null | undefined): string {
   if (amount == null) return ''
@@ -189,7 +190,10 @@ function SearchSection({ data }: { data: ProfilePageData }) {
 
   const count = (counts: { term: string; count: number }[] | undefined, t: string) => counts?.find((c) => c.term === t.trim())?.count
   const line = (v?: string[], counts?: { term: string; count: number }[]) => v?.length
-    ? v.map((t, i) => <span key={t}>{i ? ', ' : ''}{t}{count(counts, t) == null ? null : <i className="pf-count">{count(counts, t)?.toLocaleString('en-US')}</i>}</span>)
+    ? v.map((t, i) => {
+      const n = count(counts, t)
+      return <span key={t}>{i ? ', ' : ''}{t}{n == null ? null : <i className="pf-count">{number(n)}</i>}</span>
+    })
     : <None/>
 
   return <Editable title="Search" text="What Sifty looks for when it collects vacancies for this profile." editor={editor}
@@ -199,7 +203,7 @@ function SearchSection({ data }: { data: ProfilePageData }) {
       <Row label="All of these">{line(eff?.allOf, reach?.allOf)}</Row>
       <Row label="Except">{line(except.map((e) => e.value))}</Row>
     </>}
-    after={reach ? <p className="pf-hint pf-reach">{`${reach.unseen.toLocaleString('en-US')} of ${reach.total.toLocaleString('en-US')} collected roles match no profile's search`}</p> : null}
+    after={reach ? <p className="pf-hint pf-reach">{`${number(reach.unseen)} of ${number(reach.total)} collected roles match no profile's search`}</p> : null}
     form={<>
       <Tags label="Roles" values={f.roles} placeholder="Add a role" hint="looked for in the title" onChange={(roles) => setF((x) => ({ ...x, roles }))}/>
       <Tags label="Words" values={f.words} placeholder="Add a word" hint="at least one must appear; when roles are set, the title must also hold one" onChange={(words) => setF((x) => ({ ...x, words }))}/>

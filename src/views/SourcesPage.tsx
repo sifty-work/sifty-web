@@ -14,6 +14,7 @@ import { Band, Choice, Row, SettingsHead, Switch } from './SettingsBand.tsx'
 import { VacancyPagePanel } from './VacancyPagePanel.tsx'
 import { WebSearchPanel } from './WebSearchPanel.tsx'
 import { WorkPanel } from './WorkPanel.tsx'
+import { shortAddress } from './format.ts'
 
 interface Props {
   startPanel?: string
@@ -34,15 +35,6 @@ const INTERVAL_OPTIONS = [
   { label: '1 day', value: '24h' },
   { label: '7 days', value: '168h' },
 ]
-
-function siteAddress(url: string) {
-  try {
-    const u = new URL(url)
-    return u.host.replace(/^www\./, '') + (u.pathname === '/' ? '' : u.pathname)
-  } catch {
-    return url
-  }
-}
 
 export function SourcesPage({ startPanel, opened, status, applyStatus, statusText, work }: Props) {
   const { state, add, toggle, remove, updateSchedule, setAgeLimit, addNote } = useSources()
@@ -237,7 +229,7 @@ function SourcesPanel({
       <Band title="Sites" note="Switch a site off to pause it without removing it.">
         {sources.length === 0 && <p className="muted">No sites configured yet.</p>}
         {sources.map((s) => {
-          const address = s.url ? siteAddress(s.url) : '—'
+          const address = s.url ? shortAddress(s.url) : '—'
           const name = s.name || address
           return (
             <Row

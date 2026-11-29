@@ -9,6 +9,7 @@ import { Icon } from './Icon.tsx'
 import { Refusal } from './Refusal.tsx'
 import { SuggestionsPanel } from './SuggestionsPanel.tsx'
 import { Part } from './ProfileLayout.tsx'
+import { number, shortAddress } from './format.ts'
 import { Field, NotSet, useSectionEditor, type FilesTabProps } from './ProfilePage.tsx'
 
 const OPEN_SETTINGS = 'Open Settings.'
@@ -26,7 +27,7 @@ const FILE_KINDS = /\.(pdf|md|txt)$/i
 const REFUSED_KIND = 'The file must be a PDF, Markdown or plain text file.'
 
 function meta(doc: DocumentItem): string {
-  const parts = [KINDS[doc.kind] ?? doc.kind, `${doc.charCount.toLocaleString('en-US')} characters`]
+  const parts = [KINDS[doc.kind] ?? doc.kind, `${number(doc.charCount)} characters`]
   if (doc.state === 'analysed') {
     const facts = Number(doc.stateReason)
     if (Number.isFinite(facts)) parts.push(`${facts} ${facts === 1 ? 'fact' : 'facts'} found`)
@@ -115,7 +116,7 @@ export function DocumentCard({ doc, onChange, onRemove, onOpenSettings }: {
       <strong>{doc.name}</strong>
       <small>{meta(doc)}</small>
       {doc.address ? <small className="profile-link-url">
-        <a href={doc.address} target="_blank" rel="noreferrer">{doc.address.replace(/^https?:\/\/(www\.)?/, '')} ↗</a>
+        <a href={doc.address} target="_blank" rel="noreferrer">{shortAddress(doc.address)} ↗</a>
       </small> : null}
     </div>
     <span className={`files-file-state ${state.tone}`.trim()}>{state.text}</span>
@@ -273,7 +274,6 @@ function FetchedPages({ documents, items, editing, onOpenSettings }: {
 const LINKEDIN_PREFIX = 'https://www.linkedin.com/in/'
 const GITHUB_PREFIX = 'https://github.com/'
 const X_PREFIX = 'https://x.com/'
-const bare = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
 
 function toHandle(url: string, prefix: string): string {
   if (!url) return ''
@@ -332,7 +332,7 @@ function ContactsSection({ me, onSave, extra }: { me: MeData; onSave: (patch: Me
       {rows.map(([label, value, link]) => <div className="files-contact-row" key={label}>
         <span className="files-contact-label">{label}</span>
         <span className="files-contact-value">
-          {!value ? <NotSet/> : link ? <a href={value} target="_blank" rel="noreferrer">{bare(value)}</a> : value}
+          {!value ? <NotSet/> : link ? <a href={value} target="_blank" rel="noreferrer">{shortAddress(value)}</a> : value}
         </span>
         <button type="button" className="profile-pencil" title={`Edit ${label}`} aria-label={`Edit ${label}`} onClick={editor.onEdit}><Icon name="pencil" size={16}/></button>
       </div>)}
