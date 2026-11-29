@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import {
-  checkPhoto, createQA, deleteQA, deleteSaid, getFactSources, getMe, getProfile, getProfiles, getQA, getSaid, patchMe, patchProfile, patchSaid,
+  checkPhoto, classifyFacts, createQA, deleteQA, deleteSaid, getFactSources, getMe, getProfile, getProfiles, getQA, getSaid, getWork, patchMe, patchProfile, patchSaid,
   PHOTO_URL, removePhoto, updateQA, uploadPhoto,
   type ConfirmedFact, type MeData, type ProfileDetailResp, type ProfileListItem, type ProfilePatchReq, type MePatchReq,
   type QAItem, type ReferenceResp, type SaidItem,
 } from '../api/client.ts'
-import { announce, describe, failure, retract, type Note } from '../state/messages.ts'
+import { announce, describe, failure, retract, silent, type Note } from '../state/messages.ts'
 import { useProposals, type UseProposalsResult } from '../state/proposals.ts'
 import { useReference } from '../state/profile.ts'
 import { Icon } from './Icon.tsx'
@@ -344,7 +344,18 @@ const MARKS = {
   dont: <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>,
 }
 
-type FactRow = { key: string; text: string; have: boolean; source: string; index?: number; id?: number }
+const TOPICS = ['Skills and tools', 'Experience and roles', 'Domains', 'Work conditions', 'Education', 'Other']
+
+type FactRow = { key: string; text: string; full: string; topic: string; have: boolean; source: string; index?: number; id?: number }
+
+function Fold({ title, count, open, onToggle, children }: { title: string; count: number; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  return <div className="ans-group">
+    <button type="button" className="ans-head" aria-expanded={open} onClick={onToggle}>
+      <span className={`ans-chev${open ? ' open' : ''}`} aria-hidden="true">›</span><b>{title}</b><span>{count}</span>
+    </button>
+    {open ? children : null}
+  </div>
+}
 
 function FactLine({ row, onFlip, onEdit, onRemove }: {
   row: FactRow; onFlip: () => void; onEdit: (text: string) => Promise<boolean>; onRemove: () => void
@@ -354,7 +365,7 @@ function FactLine({ row, onFlip, onEdit, onRemove }: {
 
   async function save() {
     const text = (draft ?? '').trim()
-    if (text && (text === row.text || (await onEdit(text)))) setDraft(null)
+    if (text && (text === row.full || (await onEdit(text)))) setDraft(null)
   }
 
   return <li className="facts-item">
@@ -363,7 +374,7 @@ function FactLine({ row, onFlip, onEdit, onRemove }: {
       : <span className="facts-mark ok">{mark}</span>}
     <span className="facts-text">
       {draft === null
-        ? <span role="button" tabIndex={0} className="facts-words" title="Click to edit" onClick={() => setDraft(row.text)} onKeyDown={(e) => { if (e.key === 'Enter') setDraft(row.text) }}>{row.text}</span>
+        ? <span role="button" tabIndex={0} className="facts-words" title="Click to edit" onClick={() => setDraft(row.full)} onKeyDown={(e) => { if (e.key === 'Enter') setDraft(row.full) }}>{row.text}</span>
         : <input value={draft} autoFocus aria-label="Fact" onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Escape') setDraft(null); else if (e.key === 'Enter' && !e.nativeEvent.isComposing) void save() }}/>}
       {row.source ? <small>{row.source}</small> : null}
@@ -372,18 +383,19 @@ function FactLine({ row, onFlip, onEdit, onRemove }: {
   </li>
 }
 
-function FactsColumn({ me, saveMe }: { me: MeData; saveMe: ProfilePageData['saveMe'] }) {
+function FactsColumn({ me, saveMe, round }: { me: MeData; saveMe: ProfilePageData['saveMe']; round: number }) {
   const [comments, setComments] = useState<SaidItem[]>([])
   const [sources, setSources] = useState<Record<string, string>>({})
   const [filter, setFilter] = useState<FactFilter>('all')
   const [query, setQuery] = useState('')
+  const [open, setOpen] = useState<Record<string, boolean>>({})
   const [loadNote, setLoadNote] = useState<Note | null>(null)
   const confirmed = me.confirmedFacts ?? []
 
   useEffect(() => {
     void Promise.all([getSaid('kept'), getFactSources()]).then(([said, found]) => { setComments(said.items); setSources(found) })
       .catch((e) => setLoadNote(failure(`Facts could not be loaded. ${describe(e, '')}`.trim())))
-  }, [])
+  }, [round])
 
   async function change(run: () => Promise<unknown>, fallback: string) {
     retract('facts')
@@ -393,16 +405,17 @@ function FactsColumn({ me, saveMe }: { me: MeData; saveMe: ProfilePageData['save
     change(() => saveMe({ confirmedFacts: next.length ? next : null } as MePatchReq), fallback)
 
   const rows: FactRow[] = [
-    ...confirmed.map((f, index) => ({ key: `c${index}`, index, text: f.wording || f.text, have: f.have, source: sources[f.text] ?? '' })).reverse(),
-    ...comments.map((c) => ({ key: `s${c.id}`, id: c.id, text: c.text, have: true, source: ['Your comment', [c.title, c.company].filter(Boolean).join(', ')].filter(Boolean).join(' · ') })),
+    ...confirmed.map((f, index) => ({ key: `c${index}`, index, text: f.wording || f.statement || f.text, full: f.wording || f.text, topic: f.topic || 'Other', have: f.have, source: sources[f.text] ?? '' })).reverse(),
+    ...comments.map((c) => ({ key: `s${c.id}`, id: c.id, text: c.statement || c.text, full: c.text, topic: c.topic || 'Other', have: true, source: ['Your comment', [c.title, c.company].filter(Boolean).join(', ')].filter(Boolean).join(' · ') })),
   ]
   const needle = query.trim().toLowerCase()
   const shown = rows.filter((r) => (filter === 'all' || (filter === 'comment' ? r.id !== undefined : filter === 'have' ? r.have : !r.have))
-    && (!needle || `${r.text} ${r.source}`.toLowerCase().includes(needle)))
+    && (!needle || `${r.text} ${r.full} ${r.source}`.toLowerCase().includes(needle)))
+  const topics = TOPICS.map((name) => ({ name, rows: shown.filter((r) => r.topic === name) })).filter((g) => g.rows.length)
 
   function edit(row: FactRow) {
     return (text: string) => row.id !== undefined
-      ? change(async () => { await patchSaid(row.id!, { text }); setComments((p) => p.map((c) => c.id === row.id ? { ...c, text } : c)) }, 'Could not save the fact')
+      ? change(async () => { await patchSaid(row.id!, { text }); setComments((p) => p.map((c) => c.id === row.id ? { ...c, text, statement: '' } : c)) }, 'Could not save the fact')
       : saveFacts(confirmed.map((f, i) => i === row.index ? { ...f, wording: text === f.text ? undefined : text } : f), 'Could not save the fact')
   }
   function remove(row: FactRow) {
@@ -420,13 +433,34 @@ function FactsColumn({ me, saveMe }: { me: MeData; saveMe: ProfilePageData['save
     </div>
     <div className="facts-scroll">
       <Refusal note={loadNote}/>
-      <ul className="facts-list">
-        {shown.map((row) => <FactLine key={row.key} row={row} onEdit={edit(row)} onRemove={() => remove(row)}
-          onFlip={() => void saveFacts(confirmed.map((f, i) => i === row.index ? { ...f, have: !f.have } : f), 'Could not change the fact')}/>)}
-      </ul>
+      {topics.map((g, i) => <Fold key={g.name} title={g.name} count={g.rows.length} open={!!needle || (open[g.name] ?? i < 2)} onToggle={() => setOpen((p) => ({ ...p, [g.name]: !(p[g.name] ?? i < 2) }))}>
+        <ul className="facts-list">
+          {g.rows.map((row) => <FactLine key={row.key} row={row} onEdit={edit(row)} onRemove={() => remove(row)}
+            onFlip={() => void saveFacts(confirmed.map((f, i) => i === row.index ? { ...f, have: !f.have } : f), 'Could not change the fact')}/>)}
+        </ul>
+      </Fold>)}
       {!shown.length && !loadNote ? <p className="facts-empty">{rows.length ? 'Nothing found' : 'No facts yet. Mark requirements on a vacancy, or keep facts from your comments.'}</p> : null}
     </div>
   </section>
+}
+
+function FactsSheet({ me, saveMe, profiles, refresh }: { me: MeData; saveMe: ProfilePageData['saveMe']; profiles: ProfileListItem[]; refresh: () => Promise<void> }) {
+  const [round, setRound] = useState(0)
+  useEffect(() => {
+    let live = true
+    const sorting = async () => { const w = await getWork(); return [...w.running, ...w.waiting].some((j) => j.kind === 'classify_facts') }
+    void (async () => {
+      if (!(await classifyFacts()).pending) return
+      while (live && await sorting()) await new Promise((done) => setTimeout(done, 3000))
+      if (live) { await refresh(); setRound((n) => n + 1) }
+    })().catch(silent('sorting is optional: the tab shows the facts as they are'))
+    return () => { live = false }
+  }, [])
+  return <div className="facts-sheet">
+    <FactsColumn me={me} saveMe={saveMe} round={round}/>
+    <AnswersColumn round={round}/>
+    <FactsNotes profiles={profiles}/>
+  </div>
 }
 
 function FactsNotes({ profiles }: { profiles: ProfileListItem[] }) {
@@ -447,9 +481,9 @@ function answerDate(iso: string): string {
   return `${d.getDate()} ${d.toLocaleString('en', { month: 'short' })}${d.getFullYear() === now.getFullYear() ? '' : ` ${d.getFullYear()}`}`
 }
 
-const groupOf = (it: QAItem) => it.group || it.question
+const groupOf = (it: QAItem) => it.heading ? `h${it.heading}` : `q${it.group || it.question}`
 
-function AnswersColumn() {
+function AnswersColumn({ round }: { round: number }) {
   const [items, setItems] = useState<QAItem[]>([])
   const [loading, setLoading] = useState(true)
   const [loadNote, setLoadNote] = useState<Note | null>(null)
@@ -459,13 +493,10 @@ function AnswersColumn() {
   const [add, setAdd] = useState({ question: '', answer: '' })
   const [busy, setBusy] = useState(false)
 
-  const reload = useCallback(() => getQA().then((r) => {
-    setItems(r.items); setLoadNote(null)
-    setOpen((p) => Object.keys(p).length ? p : Object.fromEntries([...new Set(r.items.map(groupOf))].slice(0, 2).map((k) => [`g${k}`, true])))
-  })
+  const reload = useCallback(() => getQA().then((r) => { setItems(r.items); setLoadNote(null) })
     .catch((e) => setLoadNote(failure(`Saved answers could not be loaded. ${describe(e, '')}`.trim())))
     .finally(() => setLoading(false)), [])
-  useEffect(() => { void reload() }, [reload])
+  useEffect(() => { void reload() }, [reload, round])
 
   async function submit(run: () => Promise<unknown>, fallback: string, done?: () => void) {
     setBusy(true); retract('answers')
@@ -474,11 +505,11 @@ function AnswersColumn() {
   const toggle = (key: string) => setOpen((p) => ({ ...p, [key]: !p[key] }))
 
   const needle = query.trim().toLowerCase()
-  const groups: { key: string; question: string; items: QAItem[] }[] = []
+  const groups: { key: string; title: string; items: QAItem[] }[] = []
   for (const it of items.filter((x) => !needle || `${x.question} ${x.company} ${x.title} ${x.answer}`.toLowerCase().includes(needle))) {
     const key = groupOf(it)
     const g = groups.find((x) => x.key === key)
-    if (g) g.items.push(it); else groups.push({ key, question: it.question, items: [it] })
+    if (g) g.items.push(it); else groups.push({ key, title: it.heading || it.question, items: [it] })
   }
 
   return <section className="facts-col" aria-label="Answers">
@@ -491,13 +522,10 @@ function AnswersColumn() {
       <Refusal note={loadNote}/>
       {!loading && !loadNote && !items.length ? <p className="facts-empty">No saved answers yet.</p> : null}
       {items.length > 0 && !groups.length ? <p className="facts-empty">Nothing found</p> : null}
-      {groups.map((g) => {
-        const unfolded = !!needle || !!open[`g${g.key}`]
-        return <div key={g.key} className="ans-group">
-          <button type="button" className="ans-head" aria-expanded={unfolded} onClick={() => toggle(`g${g.key}`)}>
-            <span className={`ans-chev${unfolded ? ' open' : ''}`} aria-hidden="true">›</span><b>{g.question}</b><span>{g.items.length}</span>
-          </button>
-          {unfolded ? <ul className="ans-rows">
+      {groups.map((g, i) => {
+        const unfolded = !!needle || (open[`g${g.key}`] ?? i < 2)
+        return <Fold key={g.key} title={g.title} count={g.items.length} open={unfolded} onToggle={() => setOpen((p) => ({ ...p, [`g${g.key}`]: !(p[`g${g.key}`] ?? i < 2) }))}>
+          <ul className="ans-rows">
             {g.items.map((it) => {
               const shown = !!open[`r${it.id}`]
               return <li key={it.id}>
@@ -523,8 +551,8 @@ function AnswersColumn() {
                 </div> : null}
               </li>
             })}
-          </ul> : null}
-        </div>
+          </ul>
+        </Fold>
       })}
       {!loading && !loadNote ? <details className="profile-qa-add">
         <summary>Add an answer</summary>
@@ -655,11 +683,7 @@ export function ProfilePage({ profileId, onClose, onOpenSettings, profileTab: Pr
         {tab === 'profile' && ProfileTab ? <ProfileTab {...data}/> : null}
         {tab === 'profile' && !ProfileTab ? <p className="profile-hint">Profile sections loading…</p> : null}
 
-        {tab === 'facts' ? <div className="facts-sheet">
-          <FactsColumn me={me} saveMe={data.saveMe}/>
-          <AnswersColumn/>
-          <FactsNotes profiles={data.profiles}/>
-        </div> : null}
+        {tab === 'facts' ? <FactsSheet me={me} saveMe={data.saveMe} profiles={data.profiles} refresh={data.refresh}/> : null}
       </> : null}
     </div>
   </section>

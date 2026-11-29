@@ -212,6 +212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/facts/classify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["postApiFactsClassify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/facts/sources": {
         parameters: {
             query?: never;
@@ -976,7 +992,9 @@ export interface components {
         };
         ConfirmedFact: {
             have: boolean;
+            statement?: string;
             text: string;
+            topic?: string;
             wording?: string;
         };
         Counts: {
@@ -1339,6 +1357,7 @@ export interface components {
             company: string;
             createdAt: string;
             group: string;
+            heading: string;
             /** Format: int64 */
             id: number;
             question: string;
@@ -1442,8 +1461,10 @@ export interface components {
             id: number;
             question: string;
             state: string;
+            statement: string;
             text: string;
             title: string;
+            topic: string;
         };
         SaidListResp: {
             items: components["schemas"]["SaidItem"][];
@@ -1585,6 +1606,9 @@ export interface components {
         };
         checkResp: {
             state: string;
+        };
+        classifyFactsResp: {
+            pending: boolean;
         };
         collectReq: {
             force: boolean;
@@ -2157,6 +2181,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FillResponse"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    postApiFactsClassify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["classifyFactsResp"];
                 };
             };
             "4XX": components["responses"]["Error"];

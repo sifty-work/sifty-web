@@ -411,3 +411,4 @@
   .profile-row-skill,.profile-row-language,.profile-row-authorization{grid-template-columns:minmax(0,1fr)}
   .profile-row-experience{grid-template-columns:minmax(0,1fr)!important}
 }
+.ans-group .facts-list{margin-left:20px}

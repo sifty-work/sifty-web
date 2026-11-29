@@ -409,6 +409,9 @@ export function deleteQA(id: number): Promise<void> {
 export function getFactSources(): Promise<Record<string, string>> {
   return request<Record<string, string>>('GET', '/api/facts/sources')
 }
+export function classifyFacts(): Promise<components['schemas']['classifyFactsResp']> {
+  return request<components['schemas']['classifyFactsResp']>('POST', '/api/facts/classify')
+}
 export function getSaid(states: string, vacancy?: number): Promise<SaidList> {
   return request<SaidList>('GET', `/api/said?state=${states}${vacancy === undefined ? '' : `&vacancy=${vacancy}`}`, undefined, { items: [] })
 }
