@@ -596,6 +596,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/vacancies/{id}/application/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["putApiVacanciesIdApplicationEmail"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vacancies/{id}/application/fields/{field}": {
         parameters: {
             query?: never;
@@ -866,6 +882,7 @@ export interface components {
         };
         ApplicationView: {
             action: string;
+            email: string;
             fields: components["schemas"]["Field"][];
             state: string;
             system: string;
@@ -1571,6 +1588,9 @@ export interface components {
         };
         collectReq: {
             force: boolean;
+        };
+        emailEdit: {
+            address: string;
         };
         factSetting: {
             name: string;
@@ -3030,6 +3050,31 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationView"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    putApiVacanciesIdApplicationEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["emailEdit"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

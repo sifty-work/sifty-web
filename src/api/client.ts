@@ -261,6 +261,10 @@ export function submitPastedQuestions(id: number, questions: PastedQuestion[]): 
   return request<ApplicationView>('POST', `/api/vacancies/${id}/application/questions`, questions)
 }
 
+export function putApplicationEmail(id: number, address: string): Promise<ApplicationView> {
+  return request<ApplicationView>('PUT', `/api/vacancies/${id}/application/email`, { address })
+}
+
 const fieldUrl = (id: number, field: string, action = '') =>
   `/api/vacancies/${id}/application/fields/${encodeURIComponent(field)}${action}`
 

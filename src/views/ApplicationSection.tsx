@@ -5,6 +5,7 @@ import { failure } from '../state/messages.ts'
 import { ApplicationSteps } from './ApplicationSteps.tsx'
 import { AnswerCard } from './AnswerCard.tsx'
 import { answerText, canEdit, EditButton, FieldEditor, isLong, plural, useEditing } from './ApplicationEdit.tsx'
+import { EmailAddress } from './EmailAddress.tsx'
 import { FactsPanel } from './FactsPanel.tsx'
 import { PasteForm } from './PasteForm.tsx'
 import { Refusal } from './Refusal.tsx'
@@ -79,13 +80,14 @@ interface Props {
 
 export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate, onBack }: Props) {
   const id = vacancy.id
-  const { state, retry, save, pick, mark, revise, find, accept } = useApplication(id)
+  const { state, retry, save, pick, mark, revise, find, accept, keepEmail } = useApplication(id)
   const facts = useFacts(id)
   const { rewriting, choose } = useRewriting()
   const view = state.status === 'ok' ? state.view : null
   const action = view?.action ?? ''
-  const open = view?.fields.filter(isCard) ?? []
-  const filled = view?.fields.filter((f) => !isCard(f)) ?? []
+  const email = view?.system === 'email'
+  const open = (email ? view?.fields : view?.fields.filter(isCard)) ?? []
+  const filled = (email ? [] : view?.fields.filter((f) => !isCard(f))) ?? []
   const pending = filled.filter(isPending)
   const [confirming, setConfirming] = useState(false)
   const [confirmError, setConfirmError] = useState<string | null>(null)
@@ -107,11 +109,17 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate
   const hasApply = actions.some((a) => a.key === 'apply')
   const direct = action === DIRECT_ACTION && !hasApply
   const controls = action === RETRY_ACTION || direct
-  const summary = [
+  const summary = email ? '' : [
     plural(open.length, 'question', 'questions'),
     `${plural(filled.length, 'answer', 'answers')} filled from your data`,
     view?.system ? `${view.system} form` : null,
   ].filter(Boolean).join(' · ')
+  const typing = email || view?.state === 'unsupported' || view?.state === 'unreadable'
+  const letter = email && view ? {
+    address: view.email,
+    subject: view.fields.find((f) => f.key === 'email_subject')?.values.join(' ') ?? '',
+    letter: view.fields.find((f) => f.key === 'email_letter')?.values.join('\n') ?? '',
+  } : null
 
   return (
     <div className="overview-grid app-page">
@@ -119,7 +127,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate
         <button className="ov-crumb" onClick={onBack}>← {vacancy.title} · {vacancy.company}</button>
         <header className="ov-head">
           <h1>Application</h1>
-          {view && view.fields.length > 0 && <div className="ov-meta">{summary}</div>}
+          {view && view.fields.length > 0 && summary && <div className="ov-meta">{summary}</div>}
         </header>
         {state.status === 'loading' && <p className="muted">Loading…</p>}
         {state.status === 'error' && <Refusal note={failure(state.message)} />}
@@ -130,6 +138,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate
           </p>
         )}
         {view && action === PASTE_ACTION && <PasteForm onFind={find} onUse={accept} />}
+        {view && typing && <EmailAddress key={view.email} address={view.email} onSave={keepEmail} />}
         {open.length > 0 && (
           <ul className="app-cards">
             {open.map((f) => (
@@ -167,7 +176,8 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate
       <aside className="overview-side">
         <ApplicationSteps
           counts={ready ? { answers: open.length, assumptions: pending.length } : null}
-          words={view && !ready ? view.text || 'No questions to answer' : null}
+          words={view && !ready ? (email ? 'Subject and letter' : view.text || 'No questions to answer') : null}
+          letter={letter}
           system={view?.system}
           apply={actions.find((a) => a.key === 'apply')}
           applied={actions.find((a) => a.key === 'applied')}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   deleteSaid, findPastedQuestions, getApplication, getModels, getSaid, markApplicationReady, OfflineError, patchApplicationField, patchModels, patchSaid, pickApplicationVersion,
-  retryApplication, reviseApplicationField, ServerError, submitPastedQuestions,
+  putApplicationEmail, retryApplication, reviseApplicationField, ServerError, submitPastedQuestions,
   type ApplicationField, type ApplicationView, type PastedQuestion, type ProviderView, type ReviseRequest, type ReviseResponse, type SaidItem, type SaidPatch,
 } from '../api/client.ts'
 import { announce, describe, failure, retract } from './messages.ts'
@@ -84,6 +84,9 @@ export function useApplication(id: number) {
   const pick = useCallback((field: string, version: number, revision: number) =>
     commit(() => pickApplicationVersion(id, field, version, revision), 'Could not switch the version'), [id, commit])
 
+  const keepEmail = useCallback((address: string) =>
+    commit(() => putApplicationEmail(id, address), 'Could not save the address'), [id, commit])
+
   const mark = useCallback((field: string, ready: boolean, revision: number) =>
     commit(() => markApplicationReady(id, field, ready, revision), 'Could not mark the answer'), [id, commit])
 
@@ -113,7 +116,7 @@ export function useApplication(id: number) {
   const accept = useCallback((questions: PastedQuestion[]) =>
     commit(() => submitPastedQuestions(id, questions), 'Could not use the questions'), [id, commit])
 
-  return { state, retry, save, pick, mark, revise, find, accept }
+  return { state, retry, save, pick, mark, revise, find, accept, keepEmail }
 }
 
 const errorText = (err: unknown, fallback: string) =>

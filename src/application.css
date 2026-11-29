@@ -138,3 +138,6 @@
 .app-page .app-trash:hover:not(:disabled){background:none;color:var(--danger-solid)}
 .app-trash svg{display:block;width:16px;height:16px;margin:auto}
 .app-facts-note{margin:8px 0 0;font-size:13px;line-height:19px;color:var(--ov-mute)}
+.app-email{display:grid;gap:6px;margin:0 0 16px}
+.app-email label{font-size:13px;color:var(--ov-mute)}
+.app-page .app-email input[type=email]{flex:1;min-width:0;padding:10px 12px;border-radius:8px;background:var(--app-band);font-size:15px}
