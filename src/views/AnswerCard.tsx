@@ -1,7 +1,7 @@
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { ApplicationField, ReviseRequest, ReviseResponse, SaidItem } from '../api/client.ts'
 import type { Rewriting } from '../state/application.ts'
-import { answerText, canEdit, copy, EditButton, FieldEditor, plural, useEditing } from './ApplicationEdit.tsx'
+import { answerText, canEdit, copy, EditButton, FieldEditor, FieldMarks, plural, useEditing } from './ApplicationEdit.tsx'
 import { ModelPicker } from './ModelPicker.tsx'
 import { Refusal } from './Refusal.tsx'
 import { failure } from '../state/messages.ts'
@@ -131,7 +131,7 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
   return (
     <li className={thinking ? 'app-card thinking' : 'app-card'}>
       <div className="app-q-head">
-        <h3 className="app-q-label">{field.label}{field.removed && <span className="app-removed">removed</span>}</h3>
+        <h3 className="app-q-label">{field.label}<FieldMarks field={field} /></h3>
         {canEdit(field) && !editing && (
           <EditButton onClick={() => { setRefused(null); setEditing(true) }} />
         )}

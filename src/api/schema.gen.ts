@@ -1124,6 +1124,7 @@ export interface components {
         };
         Field: {
             asks: string[];
+            changed?: boolean;
             generic: string[];
             key: string;
             kind: string;

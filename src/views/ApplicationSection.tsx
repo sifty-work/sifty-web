@@ -4,7 +4,7 @@ import { DIRECT_ACTION, PASTE_ACTION, RETRY_ACTION, useApplication, useFacts, us
 import { failure } from '../state/messages.ts'
 import { ApplicationSteps } from './ApplicationSteps.tsx'
 import { AnswerCard } from './AnswerCard.tsx'
-import { answerText, canEdit, EditButton, FieldEditor, isLong, plural, useEditing } from './ApplicationEdit.tsx'
+import { answerText, canEdit, EditButton, FieldEditor, FieldMarks, isLong, plural, useEditing } from './ApplicationEdit.tsx'
 import { EmailAddress } from './EmailAddress.tsx'
 import { FactsPanel } from './FactsPanel.tsx'
 import { PasteForm } from './PasteForm.tsx'
@@ -35,7 +35,7 @@ function FilledRow({ field, onSave }: RowProps) {
   const text = answerText(field)
   const editable = canEdit(field)
   const label = (
-    <td className="app-asm-q">{field.label}{field.removed && <span className="app-removed">removed</span>}</td>
+    <td className="app-asm-q">{field.label}<FieldMarks field={field} /></td>
   )
 
   if (editing) {

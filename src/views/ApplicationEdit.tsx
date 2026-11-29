@@ -32,6 +32,10 @@ export async function copy(f: ApplicationField) {
   }
 }
 
+export function FieldMarks({ field }: { field: ApplicationField }) {
+  return <>{field.removed && <span className="app-mark">removed</span>}{field.changed && <span className="app-mark">Question requirements changed</span>}</>
+}
+
 export function EditButton({ onClick }: { onClick: () => void }) {
   return (
     <button className="app-edit-button" aria-label="Edit answer" onClick={onClick}><Icon name="pencil" size={14} /></button>
