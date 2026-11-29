@@ -111,7 +111,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate
   const controls = action === RETRY_ACTION || direct
   const summary = email ? '' : [
     plural(open.length, 'question', 'questions'),
-    `${plural(filled.length, 'answer', 'answers')} filled from your data`,
+    `${plural(filled.filter((f) => f.source === 'my_data').length, 'answer', 'answers')} filled from your data`,
     view?.system ? `${view.system} form` : null,
   ].filter(Boolean).join(' · ')
   const typing = email || view?.state === 'unsupported' || view?.state === 'unreadable'
