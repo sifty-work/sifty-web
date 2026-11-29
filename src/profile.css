@@ -1,5 +1,5 @@
 .profile-screen{min-height:0;overflow-y:auto;background:#fff;color:var(--ink);color-scheme:light;scrollbar-width:thin}
-.profile-inner{max-width:none;padding:24px 32px 56px}
+.profile-inner{max-width:none;padding:24px 64px 56px}
 .profile-screen .muted{color:var(--ink-3)}
 .profile-screen :is(.danger){color:#b23a22}
 .profile-screen button{background:var(--well);color:var(--ink)}
@@ -12,7 +12,7 @@
 
 .profile-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:20px}
 .profile-head h1{margin-bottom:6px;color:#111}
-.profile-identity{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:20px 32px 0}
+.profile-identity{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:20px 0 0}
 .profile-screen .profile-avatar{position:relative;width:64px;height:64px;flex:none;border-radius:50%;overflow:visible;background:#f4f4f5!important;color:var(--ink-2)!important;display:grid;place-items:center;padding:0;font:600 20px 'IBM Plex Sans',sans-serif;border:0;cursor:pointer}
 .profile-avatar:disabled{cursor:default}
 .profile-avatar img{width:64px;height:64px;border-radius:50%;object-fit:cover;display:block}
@@ -38,7 +38,7 @@
 .profile-screen .flat-btn.is-dark{padding:8px 16px;background:#141416;color:#f4f4f5}
 .profile-screen .flat-btn.is-dark:hover:not(:disabled){background:#000;color:#fff}
 
-.profile-tabs{margin:28px 32px 24px}
+.profile-tabs{margin:28px 0 24px}
 .profile-tabs-seg{display:inline-flex;gap:4px;padding:4px;border-radius:10px;background:#f4f4f5}
 .profile-screen .profile-tabs-seg button{font-size:14px;font-weight:500;padding:8px 16px;border-radius:7px;background:transparent;color:var(--ink-2)}
 .profile-screen .profile-tabs-seg button:hover:not([aria-pressed=true]){background:transparent;color:var(--ink)}
@@ -166,7 +166,7 @@
 .profile-screen .document-link{display:inline;padding:0;background:transparent!important;color:var(--accent-ink);text-decoration:underline;font-weight:inherit}
 .profile-document-text{margin-top:10px}
 .profile-document-text pre{margin:0;max-height:260px;overflow:auto;background:var(--well);color:var(--ink-2);border-radius:8px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.55}
-.profile-cols-files{display:grid;grid-template-columns:minmax(0,1180px) 280px;gap:64px;align-items:start;margin:0 32px}
+.profile-cols-files{display:grid;grid-template-columns:minmax(0,1180px) 280px;gap:64px;align-items:start;margin:0}
 .profile-col-files-docs{min-width:0}
 .files-part{display:grid;grid-template-columns:300px minmax(0,1fr);gap:64px;padding:40px 0}
 .files-part-title h2{margin:0;font-size:22px;line-height:28px;font-weight:600;color:#111}
@@ -444,8 +444,7 @@
   .facts-scroll{overflow:visible;margin-right:0;padding-right:0}
   .profile-inner{padding:22px 18px 42px}
   .profile-cols-profile{grid-template-columns:minmax(0,1fr)}
-  .profile-cols-files{grid-template-columns:minmax(0,1fr);margin-left:0;margin-right:0}
-  .profile-identity,.profile-tabs{margin-left:0;margin-right:0}
+  .profile-cols-files{grid-template-columns:minmax(0,1fr)}
   .files-part{grid-template-columns:minmax(0,1fr);gap:16px;padding:28px 0}
   .files-aside{position:static;max-height:none;padding:0}
 }
