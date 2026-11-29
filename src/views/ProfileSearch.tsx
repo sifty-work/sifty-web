@@ -1,22 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { DetailsColumn } from './ProfileDetails.tsx'
+import {
+  AvailabilitySection, DemographicsSection, ExperienceSection, LanguagesSection, OtherRequirementsSection, SkillsSection,
+} from './ProfileDetails.tsx'
 import {
   addExclusion, getExclusions, removeExclusion,
-  type Compensation, type Exclusion, type Location, type MePatchReq,
-  type ProfilePatchReq, type WorkAuthorization,
+  type Exclusion, type Location, type MeData, type MePatchReq, type ProfileDetailResp, type ProfilePatchReq, type WorkAuthorization,
 } from '../api/client.ts'
-import { announce, describe, failure, retract, type Note } from '../state/messages.ts'
+import { announce, describe, failure, retract } from '../state/messages.ts'
 import { geoLabel, labelOf, regionLabel } from '../state/profile.ts'
-import { DateInput } from './DateInputs.tsx'
-import { BUCKETS, CountryTypeahead, GoalsTable, fromLists, mapLists, toLists, type GeoItem, type GoalRow, type Lists } from './GoalsTable.tsx'
-import { Refusal } from './Refusal.tsx'
-import { type ProfilePageData, Field, NotSet, SectionShell, TagInput, useSectionEditor } from './ProfilePage.tsx'
+import { BUCKETS, CountryTypeahead, GoalList, fromLists, mapLists, toLists, type GeoItem, type GoalRow, type Lists } from './GoalsTable.tsx'
+import { Chip, Editable, Frow, None, Part, Pick, Row, Seg, orNull } from './ProfileLayout.tsx'
+import { type ProfilePageData, useSectionEditor } from './ProfilePage.tsx'
 
 function fmtMoney(amount: number | null | undefined, currency: string | null | undefined): string {
   if (amount == null) return ''
   if (!currency) return amount.toLocaleString()
   try { return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount) }
   catch { return `${currency} ${amount.toLocaleString()}` }
+}
+
+function range(a: number | null | undefined, b: number | null | undefined, currency: string | null | undefined): string {
+  return a != null && b != null ? `${fmtMoney(a, currency)} – ${b.toLocaleString()}` : fmtMoney(a ?? b, currency)
 }
 
 function useGeoItems(ref: ProfilePageData['ref']) {
@@ -32,282 +36,11 @@ function useGeoItems(ref: ProfilePageData['ref']) {
   }, [ref])
 }
 
-function AuthorizationEditor({ items, onChange, allItems, statusOpts }: {
-  items: WorkAuthorization[]; onChange: (v: WorkAuthorization[]) => void; allItems: GeoItem[]
-  statusOpts: { value: string; label: string }[]
-}) {
-  function add() { onChange([...items, { country: '' }]) }
-  function remove(i: number) { onChange(items.filter((_, j) => j !== i)) }
-  function update(i: number, wa: WorkAuthorization) { onChange(items.map((w, j) => j === i ? wa : w)) }
-
-  return <div>
-    <div className="profile-rows">
-      {items.map((wa, i) => <div key={i} className="profile-row profile-row-authorization">
-        <div className="profile-field-block"><span>Country or region</span>
-          <CountryTypeahead value={wa.country} allItems={allItems} label={`Authorization ${i + 1} country`}
-            onChange={(v) => update(i, { ...wa, country: v })}/>
-        </div>
-        <Field label="Status">
-          <select value={wa.status ?? ''} onChange={(e) => update(i, { ...wa, status: e.target.value || undefined })}>
-            <option value="">Not set</option>
-            {statusOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-        </Field>
-        <button type="button" className="profile-remove" aria-label={`Remove authorization ${i + 1}`}
-          onClick={() => remove(i)}>×</button>
-      </div>)}
-    </div>
-    <button type="button" className="profile-add" onClick={add}>+ Add country</button>
-  </div>
-}
-
-function InheritedNote({ fieldName, inherited, firstProfileName }: {
-  fieldName: string; inherited: Set<string>; firstProfileName: () => string
-}) {
-  if (!inherited.has(fieldName)) return null
-  const name = firstProfileName()
-  return <p className="profile-inherited-from">From {name ? `"${name}"` : 'your first profile'}</p>
-}
-
-function inheritedClass(fieldName: string, inherited: Set<string>) {
-  return inherited.has(fieldName) ? ' profile-inherited-value' : ''
-}
-
-function WhatSection({ data }: { data: ProfilePageData }) {
-  const { profile, inherited } = data
-  const eff = profile?.effective
-
-  const [roles, setRoles] = useState<string[]>([])
-  const [keywords, setKeywords] = useState<string[]>([])
-  const [allOf, setAllOf] = useState<string[]>([])
-
-  const [exclusions, setExclusions] = useState<Exclusion[]>([])
-  const [exclLoading, setExclLoading] = useState(false)
-  const [exclNote, setExclNote] = useState<Note | null>(null)
-
-  useEffect(() => {
-    if (!profile) return
-    setExclLoading(true)
-    void getExclusions(profile.id).then((r) => { setExclusions(r.exclusions.filter((e) => e.kind === 'word')); setExclLoading(false) }).catch((e) => {
-      setExclNote(failure(`The excluded words could not be loaded. ${describe(e, '')}`.trim()))
-      setExclLoading(false)
-    })
-  }, [profile])
-
-  function beginEdit() {
-    setRoles(eff?.targetRoles ?? [])
-    setKeywords(eff?.keywords ?? [])
-    setAllOf(eff?.allOf ?? [])
-  }
-
-  async function save() {
-    const patch: ProfilePatchReq = {
-      targetRoles: roles.length ? roles : null,
-      keywords: keywords.length ? keywords : null,
-      allOf: allOf.length ? allOf : null,
-    }
-    await data.saveProfile(patch)
-  }
-
-  const editor = useSectionEditor(beginEdit, save)
-
-  async function addExcl(value: string) {
-    if (!profile) return
-    try {
-      const r = await addExclusion('word', value, profile.id)
-      setExclusions(r.exclusions.filter((e) => e.kind === 'word')); setExclNote(null)
-    } catch (e) { setExclNote(failure(e, 'Could not add the word')) }
-  }
-
-  async function removeExcl(id: number) {
-    if (!profile) return
-    try {
-      retract('excluded-words')
-      const r = await removeExclusion(id, profile.id)
-      setExclusions(r.exclusions.filter((e) => e.kind === 'word')); setExclNote(null)
-    } catch (e) { announce(failure(e, 'Could not remove the word'), 'excluded-words') }
-  }
-
-  return <SectionShell title="What you're looking for"
-    {...editor}>
-    {editor.editing ? <div className="profile-fields">
-      <TagInput label="Roles" title="Target roles — looked for in the title" variant="roles" values={roles} placeholder="Add a role…" onChange={setRoles}/>
-      <TagInput label="Words" title="Words — anywhere in the listing" desc="at least one must appear; when target roles are set, the title must also hold one" variant="any" values={keywords} placeholder="Add a word…" onChange={setKeywords}/>
-      <TagInput label="All of these" title="All of these" desc="every term must appear in the listing" variant="all" values={allOf} placeholder="Add a term…" onChange={setAllOf}/>
-      <div className="profile-what-row">
-        <span className="profile-what-op">Except</span>
-        <div className="profile-what-box except">
-          <div className="profile-what-box-head">
-            <span className="profile-what-box-title">Except — hides a listing when found in its title or company</span>
-          </div>
-          <div className="profile-what-chips">
-            {exclusions.map((ex) => <span key={ex.id} className="profile-tag">{ex.value}
-              <button type="button" aria-label={`Remove ${ex.value}`} onClick={() => void removeExcl(ex.id)}>×</button>
-            </span>)}
-            <label className="profile-tag-add"><span aria-hidden="true">+</span><ExclInput onAdd={(v) => void addExcl(v)} disabled={exclLoading}/></label>
-          </div>
-          <Refusal note={exclNote}/>
-        </div>
-      </div>
-    </div> : <div className="profile-read">
-      {(eff?.targetRoles ?? []).length ? <div className={`profile-read-line${inheritedClass('targetRoles', inherited)}`}>
-        <strong>Roles</strong><ReadTags values={eff!.targetRoles!}/>
-      </div> : null}
-      {(eff?.keywords ?? []).length ? <div className="profile-read-line"><strong>Words</strong><ReadTags values={eff!.keywords!}/></div> : null}
-      {(eff?.allOf ?? []).length ? <div className="profile-read-line"><strong>All of these</strong><ReadTags values={eff!.allOf!}/></div> : null}
-      {exclusions.length ? <div className="profile-read-line"><strong>Except</strong>
-        <div className="profile-tags">{exclusions.map((e) => <span key={e.id}>{e.value}</span>)}</div>
-      </div> : null}
-      {!(eff?.targetRoles ?? []).length && !(eff?.keywords ?? []).length && !(eff?.allOf ?? []).length && !exclusions.length ? <NotSet/> : null}
-    </div>}
-  </SectionShell>
-}
-
-function ExclInput({ onAdd, disabled }: { onAdd: (v: string) => void; disabled: boolean }) {
-  const [text, setText] = useState('')
-  function commit() { const v = text.trim(); if (v) { onAdd(v); setText('') } }
-  return <input aria-label="Add excluded word" value={text} disabled={disabled} placeholder="add word…"
-    onChange={(e) => { const n = e.target.value; if (/[,\n]/.test(n)) { const v = n.replace(/[,\n].*/,'').trim(); if(v){ onAdd(v); setText('') } else setText('') } else setText(n) }}
-    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); commit() } }}
-    onBlur={commit}/>
-}
-
-function ReadTags({ values }: { values: string[] }) {
-  if (!values.length) return <NotSet/>
-  return <div className="profile-tags">{values.map((v, i) => <span key={i}>{v}</span>)}</div>
-}
-
-function CompensationSection({ data }: { data: ProfilePageData }) {
-  const { profile, inherited, firstProfileName, ref } = data
-  const eff = profile?.effective
-  const opts = ref?.options
-
-  type C = { cashMin: string; cashTarget: string; currency: string; period: string; grossNet: string; payment: string; equityOnTop: boolean; drMin: string; drTarget: string; drCurrency: string }
-  const [d, setD] = useState<C>({ cashMin: '', cashTarget: '', currency: '', period: '', grossNet: '', payment: '', equityOnTop: false, drMin: '', drTarget: '', drCurrency: '' })
-
-  function compToState(c: Compensation | null | undefined): C {
-    if (!c) return { cashMin: '', cashTarget: '', currency: '', period: '', grossNet: '', payment: '', equityOnTop: false, drMin: '', drTarget: '', drCurrency: '' }
-    return {
-      cashMin: c.cashMin != null ? String(c.cashMin) : '',
-      cashTarget: c.cashTarget != null ? String(c.cashTarget) : '',
-      currency: c.currency ?? '',
-      period: c.period ?? '',
-      grossNet: c.grossNet ?? '',
-      payment: c.crypto ?? '',
-      equityOnTop: c.equityOnTop ?? false,
-      drMin: c.dayRates?.min != null ? String(c.dayRates.min) : '',
-      drTarget: c.dayRates?.target != null ? String(c.dayRates.target) : '',
-      drCurrency: c.dayRates?.currency ?? '',
-    }
-  }
-
-  function beginEdit() {
-    setD(compToState(eff?.compensation))
-  }
-
-  async function save() {
-    const cashMin = d.cashMin ? Number(d.cashMin) : null
-    const cashTarget = d.cashTarget ? Number(d.cashTarget) : null
-    const drMin = d.drMin ? Number(d.drMin) : null
-    const drTarget = d.drTarget ? Number(d.drTarget) : null
-    const hasComp = cashMin != null || cashTarget != null || d.currency || d.period
-    const hasDR = drMin != null || drTarget != null
-    const patch: ProfilePatchReq = {
-      compensation: hasComp ? {
-        cashMin, cashTarget,
-        currency: d.currency || undefined,
-        period: d.period || undefined,
-        grossNet: d.grossNet || undefined,
-        crypto: d.payment || undefined,
-        equityOnTop: d.equityOnTop || null,
-        dayRates: hasDR ? { min: drMin, target: drTarget, currency: d.drCurrency || undefined } : null,
-      } : null,
-    }
-    await data.saveProfile(patch)
-  }
-
-  const editor = useSectionEditor(beginEdit, save)
-
-  const c = eff?.compensation
-  const inh = inherited.has('compensation')
-
-  return <SectionShell title="Compensation"
-    description="Amounts are compared by Fit. Currency is EUR or USD; an unset currency or period is not assumed."
-    {...editor}>
-    {editor.editing ? <div className={`profile-fields${inh ? ' profile-inherited-value' : ''}`}>
-      <div className="profile-fields-grid">
-        <Field label="Minimum compensation"><input type="number" min={0} value={d.cashMin} onChange={(e) => setD({ ...d, cashMin: e.target.value })}/></Field>
-        <Field label="Desired compensation"><input type="number" min={0} value={d.cashTarget} onChange={(e) => setD({ ...d, cashTarget: e.target.value })}/></Field>
-        <Field label="Currency">
-          <select value={d.currency} onChange={(e) => setD({ ...d, currency: e.target.value })}>
-            <option value="">Not set</option>
-            {opts?.currencies.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-        </Field>
-      </div>
-      <div className="profile-fields-grid">
-        <Field label="Amount period">
-          <select value={d.period} onChange={(e) => setD({ ...d, period: e.target.value })}>
-            <option value="">Not set</option>
-            {opts?.periods.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-        </Field>
-        <Field label="Taxes">
-          <select value={d.grossNet} onChange={(e) => setD({ ...d, grossNet: e.target.value })}>
-            <option value="">Not set</option>
-            <option value="gross">Before taxes</option>
-            <option value="net">After taxes</option>
-          </select>
-        </Field>
-        <Field label="Payment method">
-          <select value={d.payment} onChange={(e) => setD({ ...d, payment: e.target.value })}>
-            <option value="">Not set</option>
-            {opts?.paymentMethods.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-        </Field>
-      </div>
-      <label className="profile-inline-check"><input type="checkbox" checked={d.equityOnTop} onChange={(e) => setD({ ...d, equityOnTop: e.target.checked })}/> Interested in equity or tokens on top of base pay</label>
-      <p className="profile-sub-label">Day rate (for contracts)</p>
-      <div className="profile-fields-grid">
-        <Field label="Minimum / day"><input type="number" min={0} value={d.drMin} onChange={(e) => setD({ ...d, drMin: e.target.value })}/></Field>
-        <Field label="Target / day"><input type="number" min={0} value={d.drTarget} onChange={(e) => setD({ ...d, drTarget: e.target.value })}/></Field>
-        <Field label="Day rate currency">
-          <select value={d.drCurrency} onChange={(e) => setD({ ...d, drCurrency: e.target.value })}>
-            <option value="">Not set</option>
-            {opts?.currencies.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-        </Field>
-      </div>
-    </div> : <div className={`profile-read${inh ? ' profile-inherited-value' : ''}`}>
-      {inh ? <p className="profile-inherited-from">From {firstProfileName()} — set your own to override</p> : null}
-      {!c ? <NotSet/> : <>
-        <div className="profile-read-line"><strong>Salary</strong>
-          {c.cashMin == null && c.cashTarget == null
-            ? (c.currency ? <>No amount · currency retained: {c.currency}</> : <NotSet/>)
-            : <>{fmtMoney(c.cashMin, c.currency)} – {fmtMoney(c.cashTarget, c.currency)}</>}
-        </div>
-        <div className="profile-read-line"><strong>Taxes and period</strong>
-          {[c.grossNet ? (c.grossNet === 'gross' ? 'Before taxes' : c.grossNet === 'net' ? 'After taxes' : c.grossNet) : '', c.period ? labelOf(opts?.periods ?? [], c.period) : ''].filter(Boolean).join(' · ') || <NotSet/>}
-        </div>
-        <div className="profile-read-line"><strong>Payment method</strong>
-          {c.crypto ? labelOf(opts?.paymentMethods ?? [], c.crypto) : 'Crypto accepted (default — no restriction)'}
-        </div>
-        <div className="profile-read-line"><strong>Equity/tokens</strong>
-          {c.equityOnTop ? 'Interested in addition to base pay' : 'No additional equity/token request'}
-        </div>
-        {c.dayRates && (c.dayRates.min != null || c.dayRates.target != null) ? <div className="profile-read-line"><strong>Day rate</strong>
-          {fmtMoney(c.dayRates.min, c.dayRates.currency)} – {fmtMoney(c.dayRates.target, c.dayRates.currency)} per day
-        </div> : null}
-      </>}
-    </div>}
-  </SectionShell>
-}
-
 const CRITERIA = [
-  { key: 'workMode', title: 'Work mode', sub: 'How you work', options: 'workModes' },
-  { key: 'engagementType', title: 'Engagement', sub: 'Kind of contract', options: 'engagement' },
-  { key: 'workingTime', title: 'Hours', sub: 'Full or part of the week', options: 'workingTime' },
-  { key: 'domain', title: 'Domain', sub: 'What the company does', options: 'domains' },
+  { key: 'workMode', title: 'Work mode', options: 'workModes' },
+  { key: 'engagementType', title: 'Engagement', options: 'engagement' },
+  { key: 'workingTime', title: 'Hours', options: 'workingTime' },
+  { key: 'domain', title: 'Domain', options: 'domains' },
 ] as const
 
 type Crit = (typeof CRITERIA)[number]['key'] | 'locations'
@@ -364,222 +97,235 @@ function GoalsSection({ data }: { data: ProfilePageData }) {
   }
 
   const from = (key: string) => (inherited.has(key) ? firstProfileName() : undefined)
-  const rows: GoalRow[] = [
-    ...CRITERIA.map((c) => ({
-      key: c.key, title: c.title, sub: c.sub, lists: cur[c.key], options: ref?.options[c.options] ?? [], from: from(c.key),
-      onChange: (l: Lists) => change(c.key, l),
-    })),
-    {
-      key: 'locations', title: 'Location', sub: 'Countries, regions, cities', lists: cur.locations, from: from('locations'),
-      suggest: items, known: book.known, onChange: (l: Lists) => change('locations', l),
-    },
-  ]
   const part = BUCKETS.some((b) => b !== 'never' && cur.workingTime[b].includes('part_time'))
+  const h = eff?.hours
+  const hours = [h?.weekly ? `${h.weekly} h a week` : '', h?.weeklyMin ? `min ${h.weeklyMin}` : '', h?.weeklyMax ? `max ${h.weeklyMax}` : ''].filter(Boolean).join(' · ')
+  const hoursFields = ([['weekly', 'Hours a week'], ['weeklyMin', 'Minimum hours'], ['weeklyMax', 'Maximum hours']] as const).map(([k, label], i) => {
+    const v = eff?.hours?.[k]
+    return <Frow key={`${k}${v}`} label={label} hint={i === 0 && inherited.has('hours') ? `from ${firstProfileName() || 'your first profile'}` : undefined}>
+      <input className="pf-in pf-num" type="number" min={1} max={40} aria-label={label} defaultValue={v ?? ''}
+        onBlur={(e) => { if (e.target.value !== String(v ?? '')) saveHours(k, e.target.value) }}/>
+    </Frow>
+  })
+  const rows: GoalRow[] = [
+    ...CRITERIA.map((c): GoalRow => ({
+      key: c.key, title: c.title, lists: cur[c.key], options: ref?.options[c.options] ?? [], from: from(c.key),
+      onChange: (l: Lists) => change(c.key, l),
+      ...(c.key === 'workingTime' && part ? { summary: hours ? <span className="pf-lv"><i>Hours</i>{hours}</span> : null, extra: hoursFields } : {}),
+    })),
+    { key: 'locations', title: 'Location', lists: cur.locations, from: from('locations'), suggest: items, known: book.known, onChange: (l: Lists) => change('locations', l) },
+  ]
 
-  return <section className="profile-card">
-    <header className="profile-card-head">
-      <div><h2>Goals</h2>
-        <p className="muted">What raises the fit, what is fine, what lowers it and what you never want. Drag a value to another column, or click it for a menu; every change is saved at once. A place is a country, a region or a city with its country (Berlin, Germany); one that is not in the list is marked and matches nothing.</p>
-      </div>
-    </header>
-    <div className="profile-card-body">
-      <GoalsTable rows={rows}/>
-      {part ? <div className={`profile-fields${inherited.has('hours') ? ' profile-inherited-value' : ''}`}>
-        <p className="profile-group-heading">Part-time hours</p>
-        <div className="profile-fields-grid">
-          {([['weekly', 'Hours / week'], ['weeklyMin', 'Min hours'], ['weeklyMax', 'Max hours']] as const).map(([k, label]) => {
-            const v = eff?.hours?.[k]
-            return <Field key={`${k}${v}`} label={label}><input type="number" min={1} max={40} defaultValue={v ?? ''}
-              onBlur={(e) => { if (e.target.value !== String(v ?? '')) saveHours(k, e.target.value) }}/></Field>
-          })}
-        </div>
-        <InheritedNote fieldName="hours" inherited={inherited} firstProfileName={firstProfileName}/>
-      </div> : null}
-    </div>
-  </section>
+  return <Part title="Goals" text="What raises the fit and what lowers it. Click a row to change it.">
+    <GoalList rows={rows}/>
+  </Part>
 }
 
-function GeoSection({ data }: { data: ProfilePageData }) {
-  const { profile, me, ref } = data
+function Tags({ label, values, placeholder, hint, onChange }: {
+  label: string; values: string[]; placeholder: string; hint: string; onChange: (v: string[]) => void
+}) {
+  const [text, setText] = useState('')
+  function add(raw: string) {
+    const seen = new Set(values.map((v) => v.toLowerCase()))
+    const next = [...values]
+    for (const item of raw.split(/[\n,]/).map((s) => s.trim()).filter(Boolean)) if (!seen.has(item.toLowerCase())) { seen.add(item.toLowerCase()); next.push(item) }
+    if (next.length !== values.length) onChange(next)
+    setText('')
+  }
+  return <Frow label={label} hint={hint}>
+    {values.map((v) => <Chip key={v} label={v} onRemove={() => onChange(values.filter((x) => x !== v))}>{v}</Chip>)}
+    <input className="pf-in pf-add" aria-label={label} placeholder={placeholder} value={text}
+      onChange={(e) => { const n = e.target.value; if (/[,\n]/.test(n)) add(n); else setText(n) }}
+      onKeyDown={(e) => {
+        if ((e.key === 'Enter' || e.key === 'Tab') && text.trim()) { e.preventDefault(); add(text) }
+        else if (e.key === 'Backspace' && !text && values.length) onChange(values.slice(0, -1))
+      }}
+      onPaste={(e) => { const p = e.clipboardData.getData('text'); if (/[,\n]/.test(p)) { e.preventDefault(); add(text + p) } }}
+      onBlur={() => add(text)}/>
+  </Frow>
+}
+
+function SearchSection({ data }: { data: ProfilePageData }) {
+  const { profile } = data
+  const eff = profile?.effective
+  const [f, setF] = useState<{ roles: string[]; words: string[]; all: string[] }>({ roles: [], words: [], all: [] })
+  const [except, setExcept] = useState<Exclusion[]>([])
+
+  useEffect(() => {
+    if (!profile) return
+    void getExclusions(profile.id).then((r) => setExcept(r.exclusions.filter((e) => e.kind === 'word')))
+      .catch((e) => announce(failure(`The excluded words could not be loaded. ${describe(e, '')}`.trim()), 'excluded-words'))
+  }, [profile])
+
+  const editor = useSectionEditor(
+    () => setF({ roles: eff?.targetRoles ?? [], words: eff?.keywords ?? [], all: eff?.allOf ?? [] }),
+    () => data.saveProfile({ targetRoles: orNull(f.roles), keywords: orNull(f.words), allOf: orNull(f.all) }),
+  )
+
+  async function changeExcept(next: string[]) {
+    if (!profile) return
+    retract('excluded-words')
+    const words = (r: { exclusions: Exclusion[] }) => r.exclusions.filter((e) => e.kind === 'word')
+    try {
+      let list = except
+      for (const v of next.filter((x) => !list.some((e) => e.value === x))) list = words(await addExclusion('word', v, profile.id))
+      for (const e of list.filter((x) => !next.includes(x.value))) list = words(await removeExclusion(e.id, profile.id))
+      setExcept(list)
+    } catch (e) { announce(failure(e, 'Could not change the excluded words'), 'excluded-words') }
+  }
+
+  const line = (v?: string[]) => v?.length ? v.join(', ') : <None/>
+
+  return <Editable title="Search" text="What Sifty looks for when it collects vacancies for this profile." editor={editor}
+    rows={<>
+      <Row label="Roles" hint="in the title">{line(eff?.targetRoles)}</Row>
+      <Row label="Words" hint="anywhere in the listing">{line(eff?.keywords)}</Row>
+      <Row label="All of these">{line(eff?.allOf)}</Row>
+      <Row label="Except">{line(except.map((e) => e.value))}</Row>
+    </>}
+    form={<>
+      <Tags label="Roles" values={f.roles} placeholder="Add a role" hint="looked for in the title" onChange={(roles) => setF((x) => ({ ...x, roles }))}/>
+      <Tags label="Words" values={f.words} placeholder="Add a word" hint="at least one must appear; when roles are set, the title must also hold one" onChange={(words) => setF((x) => ({ ...x, words }))}/>
+      <Tags label="All of these" values={f.all} placeholder="Add a term" hint="every term must appear in the listing" onChange={(all) => setF((x) => ({ ...x, all }))}/>
+      <Tags label="Except" values={except.map((e) => e.value)} placeholder="Add a word" hint="hides a listing when found in its title or company; applies at once" onChange={(v) => void changeExcept(v)}/>
+    </>}/>
+}
+
+const PERIODS = [{ value: 'month', label: 'a month' }, { value: 'year', label: 'a year' }]
+const TAXES = [{ value: 'gross', label: 'before taxes' }, { value: 'net', label: 'after taxes' }]
+const RELOCATION: Record<string, string> = { yes: 'open to relocation', no: 'not open to relocation' }
+
+type Form = {
+  min: string; target: string; currency: string; period: string; tax: string; crypto: string; equity: boolean
+  drMin: string; drTarget: string; drCurrency: string
+  city: string; country: string; relocation: string; zones: string[]; auths: WorkAuthorization[]
+}
+
+function formOf(eff: ProfileDetailResp['effective'] | undefined, me: MeData | null): Form {
+  const c = eff?.compensation
+  const n = (v?: number | null) => (v == null ? '' : String(v))
+  return {
+    min: n(c?.cashMin), target: n(c?.cashTarget), currency: c?.currency ?? '', period: c?.period ?? '', tax: c?.grossNet ?? '',
+    crypto: c?.crypto ?? '', equity: c?.equityOnTop ?? false,
+    drMin: n(c?.dayRates?.min), drTarget: n(c?.dayRates?.target), drCurrency: c?.dayRates?.currency ?? '',
+    city: me?.currentLocation?.city ?? '', country: me?.currentLocation?.country ?? '', relocation: eff?.relocation ?? '',
+    zones: eff?.timeZones ?? [], auths: me?.workAuthorizations ?? [],
+  }
+}
+
+function MoneySection({ data }: { data: ProfilePageData }) {
+  const { profile, me, ref, inherited, firstProfileName } = data
   const eff = profile?.effective
   const opts = ref?.options
-  const allItems = useGeoItems(ref)
+  const items = useGeoItems(ref)
+  const [f, setF] = useState<Form>(() => formOf(eff, me))
+  const set = (p: Partial<Form>) => setF((x) => ({ ...x, ...p }))
+  const num = (s: string) => (s ? Number(s) : null)
+  const currencies = (opts?.currencies ?? []).map((o) => ({ value: o.value, label: o.value }))
 
-  const [relocation, setRelocation] = useState('')
-  const [timeZones, setTimeZones] = useState<string[]>([])
-  const [curLoc, setCurLoc] = useState<Location | null>(null)
-  const [authorizations, setAuthorizations] = useState<WorkAuthorization[]>([])
-
-  function beginEdit() {
-    setRelocation(eff?.relocation ?? '')
-    setTimeZones(eff?.timeZones ?? [])
-    setCurLoc(me?.currentLocation ?? null)
-    setAuthorizations(me?.workAuthorizations ?? [])
-  }
-
-  async function save() {
+  const editor = useSectionEditor(() => setF(formOf(eff, me)), async () => {
+    const min = num(f.min), target = num(f.target), drMin = num(f.drMin), drTarget = num(f.drTarget)
+    const hasComp = min != null || target != null || f.currency || f.period
     await Promise.all([
       data.saveProfile({
-        relocation: relocation || null,
-        timeZones: timeZones.length ? timeZones : null,
+        compensation: hasComp ? {
+          cashMin: min, cashTarget: target, currency: f.currency || undefined, period: f.period || undefined, grossNet: f.tax || undefined,
+          crypto: f.crypto || undefined, equityOnTop: f.equity || null,
+          dayRates: drMin != null || drTarget != null ? { min: drMin, target: drTarget, currency: f.drCurrency || undefined } : null,
+        } : null,
+        relocation: f.relocation || null, timeZones: orNull(f.zones),
       } as ProfilePatchReq),
       data.saveMe({
-        currentLocation: curLoc?.country ? curLoc : null,
-        workAuthorizations: authorizations.length ? authorizations : null,
+        currentLocation: f.country ? { country: f.country, city: f.city || undefined } : null, workAuthorizations: orNull(f.auths),
       } as MePatchReq),
     ])
-  }
+  })
 
-  const editor = useSectionEditor(beginEdit, save)
+  const c = eff?.compensation
+  const place = (l: Location) => geoLabel(l, ref?.countries ?? [], ref?.regions ?? [])
+  const zone = (code: string) => ref?.timeZoneBands.find((b) => b.code === code)?.label ?? code
+  const paid = (c?.cashMin != null || c?.cashTarget != null)
+  const day = c?.dayRates && (c.dayRates.min != null || c.dayRates.target != null) ? c.dayRates : null
+  const can = [
+    (me?.workAuthorizations ?? []).map((w) => place({ country: w.country }) + (w.status && w.status !== 'eligible' ? ` (${labelOf(opts?.workAuthorization ?? [], w.status)})` : '')).join(', '),
+    eff?.timeZones?.length ? `time zones ${eff.timeZones.map(zone).join(', ')}` : '',
+  ].filter(Boolean).join(' · ')
+  const lives = me?.currentLocation?.country ? place(me.currentLocation) : ''
+  const relocation = eff?.relocation ? RELOCATION[eff.relocation] ?? labelOf(opts?.relocation ?? [], eff.relocation) : ''
+  const addAuth = (v: string) => { if (v && !f.auths.some((w) => w.country === v)) set({ auths: [...f.auths, { country: v }] }) }
 
-  function toggleTZ(code: string) {
-    setTimeZones((z) => z.includes(code) ? z.filter((x) => x !== code) : [...z, code])
-  }
-
-  return <SectionShell title="Geography and authorization"
-    description="Used by the detailed assessment and preparation; not the quick score. No stated eligibility is not ineligibility, and current residence does not prove work authorization."
-    {...editor}>
-    {editor.editing ? <div className="profile-fields">
-      <p className="profile-group-heading">Current location</p>
-      <div className="profile-fields-grid">
-        <div className="profile-field-block"><span>Country</span>
-          <CountryTypeahead value={curLoc?.country ?? ''} allItems={allItems} label="Current country"
-            placeholder="Start typing…"
-            onChange={(v) => setCurLoc((l) => ({ ...(l ?? {}), country: v }))}/>
-        </div>
-        <Field label="City (optional)"><input value={curLoc?.city ?? ''} placeholder="Choose a country first"
-          onChange={(e) => setCurLoc((l) => ({ country: l?.country ?? '', city: e.target.value || undefined }))}/></Field>
-      </div>
-      <p className="profile-hint">Where you live now. It does not by itself prove work authorization in that country.</p>
-      <p className="profile-group-heading">Work authorization</p>
-      <AuthorizationEditor items={authorizations} onChange={setAuthorizations} allItems={allItems} statusOpts={opts?.workAuthorization ?? []}/>
-      <Field label="Willing to relocate">
-        <select value={relocation} onChange={(e) => setRelocation(e.target.value)}>
-          <option value="">Not set</option>
-          {opts?.relocation.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-      </Field>
-      <p className="profile-group-heading">Desired timezones</p>
-      <div className="profile-checks">
-        {ref?.timeZoneBands.map((b) => <label key={b.code}>
-          <input type="checkbox" checked={timeZones.includes(b.code)} onChange={() => toggleTZ(b.code)}/>{b.label}
-        </label>)}
-      </div>
-    </div> : <div className="profile-read">
-      <div className="profile-read-line">
-        <strong>Current location</strong>
-        {me?.currentLocation?.country ? geoLabel(me.currentLocation, ref?.countries ?? [], ref?.regions ?? []) : <NotSet/>}
-      </div>
-      {me?.workAuthorizations?.length ? <div className="profile-read-line">
-        <strong>Work authorization</strong>
-        <ul className="profile-list">
-          {me.workAuthorizations.map((wa, i) => <li key={i}>
-            <strong>{geoLabel({ country: wa.country }, ref?.countries ?? [], ref?.regions ?? [])}</strong>
-            {wa.status ? <> <span className="profile-level">{labelOf(opts?.workAuthorization ?? [], wa.status)}</span></> : null}
-          </li>)}
-        </ul>
-      </div> : null}
-      {eff?.relocation ? <div className="profile-read-line"><strong>Willing to relocate</strong>{labelOf(opts?.relocation ?? [], eff.relocation)}</div> : null}
-      {eff?.timeZones?.length ? <div className="profile-read-line"><strong>Desired timezones</strong><div className="profile-tags">{eff.timeZones.map((tz, i) => <span key={i}>{ref?.timeZoneBands.find((b) => b.code === tz)?.label ?? tz}</span>)}</div></div> : null}
-    </div>}
-  </SectionShell>
-}
-
-function AvailabilitySection({ data }: { data: ProfilePageData }) {
-  const { me, ref } = data
-  const opts = ref?.options
-
-  const [noticeValue, setNoticeValue] = useState('')
-  const [noticeUnit, setNoticeUnit] = useState('')
-  const [startDate, setStartDate] = useState('')
-
-  function beginEdit() {
-    const a = me?.availability
-    setNoticeValue(a?.noticeValue != null ? String(a.noticeValue) : '')
-    setNoticeUnit(a?.noticeUnit ?? '')
-    setStartDate(a?.startDate ?? '')
-  }
-
-  async function save() {
-    const nv = noticeValue !== '' ? Number(noticeValue) : null
-    const patch: MePatchReq = {
-      availability: (nv != null || noticeUnit || startDate) ? {
-        noticeValue: nv, noticeUnit: noticeUnit || undefined, startDate: startDate || undefined,
-      } : null,
-    }
-    await data.saveMe(patch)
-  }
-
-  const editor = useSectionEditor(beginEdit, save)
-
-  const a = me?.availability
-
-  return <SectionShell title="Availability"
-    description="Notice period and earliest start date, stored in My data."
-    {...editor}>
-    {editor.editing ? <div className="profile-fields">
-      <div className="profile-fields-grid">
-        <Field label="Notice">
-          <input type="number" min={0} value={noticeValue} placeholder="e.g. 2" onChange={(e) => setNoticeValue(e.target.value)}/>
-        </Field>
-        <Field label="Unit">
-          <select value={noticeUnit} onChange={(e) => setNoticeUnit(e.target.value)}>
-            <option value="">Not set</option>
-            {opts?.noticeUnits.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-        </Field>
-      </div>
-      <DateInput label="Available from" value={startDate} onChange={setStartDate}/>
-    </div> : <div className="profile-read">
-      {a ? <>
-        {a.noticeValue != null ? <div className="profile-read-line">
-          <strong>Notice</strong>{a.noticeValue} {a.noticeUnit ? labelOf(opts?.noticeUnits ?? [], a.noticeUnit) : ''}
-        </div> : null}
-        {a.startDate ? <div className="profile-read-line"><strong>Available from</strong>{a.startDate}</div> : null}
-        {a.noticeValue == null && !a.startDate ? <NotSet/> : null}
-      </> : <NotSet/>}
-    </div>}
-  </SectionShell>
-}
-
-function OtherRequirementsSection({ data }: { data: ProfilePageData }) {
-  const { profile } = data
-  const [text, setText] = useState('')
-
-  function beginEdit() {
-    setText(profile?.effective.otherRequirements ?? '')
-  }
-
-  async function save() {
-    await data.saveProfile({ otherRequirements: text.trim() || null } as ProfilePatchReq)
-  }
-
-  const editor = useSectionEditor(beginEdit, save)
-
-  return <SectionShell title="Other requirements"
-    description="Plain text with Markdown. Used by the Shortlist check and preparation; Fit does not interpret this text."
-    {...editor}>
-    {editor.editing
-      ? <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder="Enter any other requirements…"/>
-      : profile?.effective.otherRequirements
-        ? <p className="profile-rich-view" style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{profile.effective.otherRequirements}</p>
-        : <NotSet/>}
-  </SectionShell>
+  return <Editable title="Money and place" text="Used for the fit and to answer application forms." editor={editor}
+    rows={<>
+      <Row label="Salary" hint={inherited.has('compensation') ? `from ${firstProfileName() || 'your first profile'}` : undefined} tone={inherited.has('compensation') ? 'dim' : undefined}>
+        {paid ? <><b>{range(c?.cashMin, c?.cashTarget, c?.currency)}</b>{` ${[PERIODS.find((p) => p.value === c?.period)?.label, TAXES.find((t) => t.value === c?.grossNet)?.label].filter(Boolean).join(', ')}`}</> : <None/>}
+      </Row>
+      <Row label="Day rate">{day ? <b>{range(day.min, day.target, day.currency)}</b> : <None/>}</Row>
+      <Row label="Payment">{[labelOf(opts?.paymentMethods ?? [], c?.crypto || 'crypto_accepted'), c?.equityOnTop ? 'equity or tokens welcome on top of base pay' : ''].filter(Boolean).join(' · ')}</Row>
+      <Row label="Lives in">{lives || relocation ? <>{lives ? <b>{lives}</b> : null}{lives && relocation ? ' · ' : ''}{relocation}</> : <None/>}</Row>
+      <Row label="Can work in">{can || <None/>}</Row>
+    </>}
+    form={<>
+      <div className="pf-cap">Pay</div>
+      <Frow label="Salary">
+        <span className="pf-pair">
+          <input className="pf-in" type="number" min={0} aria-label="Minimum salary" value={f.min} onChange={(e) => set({ min: e.target.value })}/><span>–</span>
+          <input className="pf-in" type="number" min={0} aria-label="Desired salary" value={f.target} onChange={(e) => set({ target: e.target.value })}/>
+        </span>
+        <Pick label="Currency" blank="Currency" value={f.currency} options={currencies} onChange={(currency) => set({ currency })}/>
+        <Pick label="Period" blank="Period" value={f.period} options={PERIODS} onChange={(period) => set({ period })}/>
+        <Pick label="Taxes" blank="Taxes" value={f.tax} options={TAXES} onChange={(tax) => set({ tax })}/>
+      </Frow>
+      <Frow label="Day rate">
+        <span className="pf-pair">
+          <input className="pf-in" type="number" min={0} aria-label="Minimum day rate" value={f.drMin} onChange={(e) => set({ drMin: e.target.value })}/><span>–</span>
+          <input className="pf-in" type="number" min={0} aria-label="Target day rate" value={f.drTarget} onChange={(e) => set({ drTarget: e.target.value })}/>
+        </span>
+        <Pick label="Day rate currency" blank="Currency" value={f.drCurrency} options={currencies} onChange={(drCurrency) => set({ drCurrency })}/>
+        <small className="pf-hint">a day</small>
+      </Frow>
+      <Frow label="Payment">
+        <Seg label="Payment method" value={f.crypto || 'crypto_accepted'} options={(opts?.paymentMethods ?? []).map((o): [string, string] => [o.value, o.label])} onChange={(crypto) => set({ crypto })}/>
+      </Frow>
+      <Frow label="Equity, tokens">
+        <Seg label="Equity or tokens" value={f.equity ? 'top' : ''} options={[['', 'No'], ['top', 'On top of base pay']]} onChange={(v) => set({ equity: v === 'top' })}/>
+      </Frow>
+      <div className="pf-cap far">Place</div>
+      <Frow label="Lives in">
+        <span className="pf-pair">
+          <input className="pf-in" aria-label="City" placeholder="City" value={f.city} onChange={(e) => set({ city: e.target.value })}/><span/>
+          <CountryTypeahead value={f.country} allItems={items} label="Country" placeholder="Country" onChange={(country) => set({ country })}/>
+        </span>
+      </Frow>
+      <Frow label="Relocation">
+        <Seg label="Willing to relocate" value={f.relocation} options={(opts?.relocation ?? []).map((o): [string, string] => [o.value, o.label])}
+          onChange={(v) => set({ relocation: v === f.relocation ? '' : v })}/>
+      </Frow>
+      <Frow label="Can work in">
+        {f.auths.map((w) => <Chip key={w.country} label={place({ country: w.country })} onRemove={() => set({ auths: f.auths.filter((x) => x !== w) })}>
+          {place({ country: w.country })}
+          <Pick label={`${place({ country: w.country })} status`} blank="Status" value={w.status ?? ''} options={opts?.workAuthorization ?? []}
+            onChange={(status) => set({ auths: f.auths.map((x) => x === w ? { ...w, status: status || undefined } : x) })}/>
+        </Chip>)}
+        <CountryTypeahead value="" allItems={items.filter((i) => !f.auths.some((w) => w.country === i.code))} label="Add a country or region" placeholder="Add a country or region" onChange={addAuth}/>
+      </Frow>
+      <Frow label="Time zones">
+        {f.zones.map((z) => <Chip key={z} label={zone(z)} onRemove={() => set({ zones: f.zones.filter((x) => x !== z) })}>{zone(z)}</Chip>)}
+        <Pick label="Add a time zone" blank="Add a time zone" value="" options={(ref?.timeZoneBands ?? []).filter((b) => !f.zones.includes(b.code)).map((b) => ({ value: b.code, label: b.label }))}
+          onChange={(v) => { if (v) set({ zones: [...f.zones, v] }) }}/>
+      </Frow>
+    </>}/>
 }
 
 export function ProfileTab(data: ProfilePageData) {
-  return <div className="profile-cols-profile">
-    <div className="profile-wide"><GoalsSection data={data}/></div>
-    <div className="profile-col-left">
-      <p className="profile-col-heading">Search setup</p>
-      <WhatSection data={data}/>
-      <CompensationSection data={data}/>
-      <GeoSection data={data}/>
-      <AvailabilitySection data={data}/>
-      <OtherRequirementsSection data={data}/>
-    </div>
-    <div className="profile-col-right" id="profile-personal">
-      <DetailsColumn data={data}/>
-    </div>
+  return <div className="pf-page">
+    <GoalsSection data={data}/>
+    <SearchSection data={data}/>
+    <MoneySection data={data}/>
+    <SkillsSection data={data}/>
+    <ExperienceSection data={data}/>
+    <AvailabilitySection data={data}/>
+    <OtherRequirementsSection data={data}/>
+    <LanguagesSection data={data}/>
+    <DemographicsSection data={data}/>
   </div>
 }

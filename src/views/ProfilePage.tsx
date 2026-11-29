@@ -17,26 +17,6 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   return <label className="profile-field-block"><span>{label}</span>{children}{hint ? <small>{hint}</small> : null}</label>
 }
 
-export function SectionShell({ id, title, description, editLabel, actions, editing, saving, onEdit, onCancel, onSave, children }: {
-  id?: string; title: string; description?: string; editLabel?: string; actions?: React.ReactNode; editing: boolean; saving: boolean
-  onEdit: () => void; onCancel: () => void; onSave: () => void; children: React.ReactNode
-}) {
-  return <section className={`profile-card${editing ? ' editing' : ''}`} id={id}>
-    <header className="profile-card-head">
-      <div><h2>{title}</h2>{editing && description ? <p className="muted">{description}</p> : null}</div>
-      <div className="profile-card-actions">
-        {actions}
-        {editing ? <>
-          <button type="button" onClick={onCancel} disabled={saving}>Cancel</button>
-          <button type="button" className="primary" onClick={onSave} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
-        </> : editLabel ? <button type="button" onClick={onEdit}>{editLabel}</button>
-          : <button type="button" className="profile-pencil" title="Edit" aria-label={`Edit ${title}`} onClick={onEdit}><Icon name="pencil" size={16}/></button>}
-      </div>
-    </header>
-    <div className="profile-card-body">{children}</div>
-  </section>
-}
-
 export function useSectionEditor(fill: () => void, commit: () => Promise<unknown>) {
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -55,58 +35,6 @@ export function useSectionEditor(fill: () => void, commit: () => Promise<unknown
     onCancel: () => setEditing(false),
     onSave: () => void save(),
   }
-}
-
-export function TagInput({ label, title, desc, variant, values, placeholder, onChange }: {
-  label: string; title?: string; desc?: string; variant?: string; values: string[]; placeholder?: string; onChange: (v: string[]) => void
-}) {
-  const [text, setText] = useState('')
-  function add(raw: string) {
-    const incoming = raw.split(/[\n,]/).map((s) => s.trim()).filter(Boolean)
-    if (!incoming.length) return
-    const seen = new Set(values.map((s) => s.toLowerCase()))
-    const next = [...values]
-    for (const item of incoming) if (!seen.has(item.toLowerCase())) { seen.add(item.toLowerCase()); next.push(item) }
-    onChange(next); setText('')
-  }
-  const chips = values.map((v, i) => <span key={`${v}-${i}`} className="profile-tag">{v}
-    <button type="button" aria-label={`Remove ${v}`} onClick={(e) => { e.stopPropagation(); onChange(values.filter((_, j) => j !== i)) }}>×</button>
-  </span>)
-  const addInput = <label className="profile-tag-add"><span aria-hidden="true">+</span>
-    <input aria-label={label} value={text} placeholder={placeholder ?? ''}
-      onChange={(e) => { const n = e.target.value; if (/[,\n]/.test(n)) add(n); else setText(n) }}
-      onKeyDown={(e) => {
-        if ((e.key === 'Enter' || e.key === 'Tab') && text.trim()) { e.preventDefault(); add(text) }
-        else if (e.key === 'Backspace' && !text && values.length) onChange(values.slice(0, -1))
-      }}
-      onPaste={(e) => { const p = e.clipboardData.getData('text'); if (/[,\n]/.test(p)) { e.preventDefault(); add(text + p) } }}
-      onBlur={() => { if (text.trim()) add(text) }}/>
-  </label>
-  if (title) return <div className="profile-what-row">
-    <span className="profile-what-op">{label}</span>
-    <div className={`profile-what-box${variant ? ` ${variant}` : ''}`}>
-      <div className="profile-what-box-head">
-        <span className="profile-what-box-title">{title}</span>
-        {desc ? <p className="profile-what-box-desc">{desc}</p> : null}
-      </div>
-      <div className="profile-what-chips">{chips}{addInput}</div>
-    </div>
-  </div>
-  return <div className="profile-field profile-tag-field">
-    <span>{label}</span>
-    <div className="profile-tag-input" onClick={(e) => (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.focus()}>
-      {chips}
-      <input aria-label={label} value={text} placeholder={values.length ? '' : placeholder}
-        onChange={(e) => { const n = e.target.value; if (/[,\n]/.test(n)) add(n); else setText(n) }}
-        onKeyDown={(e) => {
-          if ((e.key === 'Enter' || e.key === 'Tab') && text.trim()) { e.preventDefault(); add(text) }
-          else if (e.key === 'Backspace' && !text && values.length) onChange(values.slice(0, -1))
-        }}
-        onPaste={(e) => { const p = e.clipboardData.getData('text'); if (/[,\n]/.test(p)) { e.preventDefault(); add(text + p) } }}
-        onBlur={() => { if (text.trim()) add(text) }}/>
-    </div>
-    <small>Press Enter or comma to add.</small>
-  </div>
 }
 
 export function Md({ text }: { text: string }) {

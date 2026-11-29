@@ -30,36 +30,6 @@ export function parseDMY(s: string): Date | null {
   return null
 }
 
-export function MonthYearInput({ label, value, onChange, disabled, hint }: {
-  label: string; value: string; onChange: (v: string) => void; disabled?: boolean; hint?: string
-}) {
-  const [open, setOpen] = useState(false)
-  const [view, setView] = useState(() => monthStart(parseMY(value) ?? new Date()))
-  useEffect(() => { if (disabled) setOpen(false) }, [disabled])
-  function toggle() { if (disabled) return; if (!open) setView(monthStart(parseMY(value) ?? new Date())); setOpen(!open) }
-  function normalise() { const n = parseMY(value); if (n) onChange(fmtMY(n)) }
-  return <div className="profile-field-block">
-    <span>{label}</span>
-    <div className="profile-date">
-      <input aria-label={label} value={value} placeholder="MM/YYYY" inputMode="numeric" disabled={disabled}
-        onChange={(e) => { if (!disabled) onChange(e.target.value) }} onBlur={() => { if (!disabled) normalise() }}/>
-      <button type="button" disabled={disabled} aria-expanded={open && !disabled} onClick={toggle}>
-        {open && !disabled ? 'Close' : 'Calendar'}
-      </button>
-    </div>
-    {open && !disabled ? <div className="profile-day-picker profile-month-year-picker">
-      <DayPicker month={view} onMonthChange={setView} captionLayout="dropdown"
-        startMonth={datePickerStart()} endMonth={datePickerEnd()}/>
-      <div className="profile-picker-actions">
-        <span>{fmtMY(view)}</span>
-        <button type="button" className="primary" onClick={() => { onChange(fmtMY(view)); setOpen(false) }}>Use this month</button>
-        <button type="button" onClick={() => { onChange(''); setOpen(false) }}>Clear</button>
-      </div>
-    </div> : null}
-    {hint ? <small>{hint}</small> : null}
-  </div>
-}
-
 export function DateInput({ label, value, onChange, disabled, hint }: {
   label: string; value: string; onChange: (v: string) => void; disabled?: boolean; hint?: string
 }) {

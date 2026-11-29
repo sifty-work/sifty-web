@@ -8,6 +8,7 @@ import { announce, describe, failure, retract } from '../state/messages.ts'
 import { Icon } from './Icon.tsx'
 import { Refusal } from './Refusal.tsx'
 import { SuggestionsPanel } from './SuggestionsPanel.tsx'
+import { Part } from './ProfileLayout.tsx'
 import { Field, NotSet, useSectionEditor, type FilesTabProps } from './ProfilePage.tsx'
 
 const OPEN_SETTINGS = 'Open Settings.'
@@ -155,13 +156,6 @@ async function addAndReload(source: { name: string; text: string } | { url: stri
   await reload()
 }
 
-function Part({ id, title, description, children }: { id: string; title: string; description: string; children: React.ReactNode }) {
-  return <section className="files-part" id={id}>
-    <div className="files-part-title"><h2>{title}</h2><p>{description}</p></div>
-    <div className="files-part-body">{children}</div>
-  </section>
-}
-
 function Listing({ documents, items, empty, onOpenSettings }: {
   documents: UseDocumentsResult
   items: DocumentItem[]
@@ -213,7 +207,7 @@ function FilesSection({ documents, items, onOpenSettings }: {
     else announce(failure(`${failed} of ${files.length} uploads failed. Successful files are kept.`), 'upload', { label: 'Refresh', onClick: () => { retract('upload'); void documents.reload() } })
   }
 
-  return <Part id="profile-files" title="Files" description={FILES_LEAD}>
+  return <Part id="profile-files" title="Files" text={FILES_LEAD}>
     <div className={`files-dropzone${over ? ' over' : ''}`}
       onDragOver={(e) => { e.preventDefault(); setOver(true) }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false) }}
@@ -322,7 +316,7 @@ function ContactsSection({ me, onSave, extra }: { me: MeData; onSave: (patch: Me
     </div>
   </div>
 
-  return <Part id="profile-contacts" title="Contacts and links" description="Used to fill in application forms.">
+  return <Part id="profile-contacts" title="Contacts and links" text="Used to fill in application forms.">
     {editor.editing ? <div className="files-band">
       {field('Email', 'email', '', 'email')}
       {field('Phone', 'phone', '', 'tel')}
