@@ -22,6 +22,16 @@ export interface UseModelsResult {
 
 const OFFLINE_MESSAGE = 'Sifty is not running. Start it and refresh the page.'
 
+let counter = 0
+let applied = 0
+const listeners = new Set<(models: ModelsResponse) => void>()
+
+function publish(n: number, models: ModelsResponse) {
+  if (n <= applied) return
+  applied = n
+  listeners.forEach((listener) => listener(models))
+}
+
 function trouble(err: unknown) {
   announce(failure(err instanceof ServerError ? err : OFFLINE_MESSAGE), 'models')
 }
@@ -32,12 +42,20 @@ export function useModels(refreshMs = 0): UseModelsResult {
   const checkSeq = useRef(new Map<string, number>())
 
   useEffect(() => {
+    const listener = (models: ModelsResponse) => setState({ status: 'ok', models })
+    listeners.add(listener)
+    return () => {
+      listeners.delete(listener)
+    }
+  }, [])
+
+  useEffect(() => {
     let cancelled = false
     const load = () => {
       chain.current = chain.current.then(async () => {
+        const n = ++counter
         try {
-          const models = await getModels()
-          if (!cancelled) setState({ status: 'ok', models })
+          publish(n, await getModels())
         } catch {
           if (!cancelled) setState({ status: 'offline' })
         }
@@ -53,13 +71,14 @@ export function useModels(refreshMs = 0): UseModelsResult {
 
   const save = useCallback((patch: ModelsPatch): Promise<void> => {
     const run = chain.current.then(async () => {
+      const n = ++counter
       try {
-        const models = await patchModels(patch)
-        setState({ status: 'ok', models })
+        publish(n, await patchModels(patch))
         retract('models')
       } catch (err) {
         trouble(err)
-        await getModels().then((models) => setState({ status: 'ok', models }), silent('the re-read after a failed save has nothing of its own to say: the save failure already spoke'))
+        const m = ++counter
+        await getModels().then((models) => publish(m, models), silent('the re-read after a failed save has nothing of its own to say: the save failure already spoke'))
       }
     })
     chain.current = run
