@@ -337,15 +337,28 @@
 .profile-menu-rename input:focus{outline:2px solid #7fd08a;outline-offset:0}
 .profile-menu-rename .primary{padding:7px 11px;font-size:13px;background:#ececee;color:#111}
 
-.profile-qa-panel{display:grid;gap:16px;align-content:start}
-.profile-qa-entry{background:var(--card,#fff);border-radius:10px;padding:14px 16px;display:grid;gap:8px}
-.profile-qa-question{margin:0;font-weight:600;font-size:14px;color:var(--ink,#111)}
-.profile-qa-answer{margin:0;font-size:14px;color:var(--ink-2,#444);white-space:pre-wrap}
 .profile-qa-add{padding:12px 0}
 .profile-qa-add summary{font-size:14px;font-weight:600;cursor:pointer;color:var(--ink,#111);list-style:none}
 .profile-qa-add summary::-webkit-details-marker{display:none}
 .profile-qa-add[open] summary{margin-bottom:12px}
 .profile-qa-add .profile-fields{padding-top:4px}
+.ans-group{margin-top:8px}
+.ans-head{display:flex;align-items:baseline;gap:8px;width:100%;padding:10px 0 6px!important;background:none!important;text-align:left}
+.ans-head b{font-size:16px;font-weight:600;color:var(--ink)}
+.ans-head span{font-size:14px;color:var(--ink-4)}
+.ans-head .ans-chev{display:inline-block;width:12px;transition:transform .15s}
+.ans-head .ans-chev.open{transform:rotate(90deg)}
+.ans-rows{margin:0 0 0 20px;padding:0;list-style:none}
+.ans-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;width:100%;padding:8px 0!important;background:none!important;text-align:left}
+.ans-row b{font-size:15px;font-weight:500;color:var(--ink)}
+.ans-row span{overflow:hidden;font-size:14px;color:var(--ink-3);white-space:nowrap;text-overflow:ellipsis}
+.ans-row i{font-size:13px;font-style:normal;color:var(--ink-4)}
+.ans-row:hover b{text-decoration:underline;text-decoration-color:#c8c8cd;text-underline-offset:3px}
+.ans-body{padding:2px 0 14px}
+.ans-body p{margin:0;font-size:15px;line-height:25px;color:var(--ink-2);white-space:pre-wrap}
+.ans-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+.ans-actions button{width:18px;height:18px;padding:0!important;background:none!important;color:var(--ink-4)!important}
+.ans-actions button:hover:not(:disabled){color:var(--ink)!important}
 
 .facts-sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 240px;gap:64px;background:#fff;border-radius:14px;padding:32px 40px 0;height:calc(100vh - 320px);min-height:460px;overflow:hidden}
 .facts-col{display:flex;flex-direction:column;min-height:0}

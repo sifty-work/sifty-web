@@ -1287,10 +1287,13 @@ export interface components {
         };
         QAItem: {
             answer: string;
+            company: string;
             createdAt: string;
+            group: string;
             /** Format: int64 */
             id: number;
             question: string;
+            title: string;
             updatedAt: string;
         };
         QAListResp: {

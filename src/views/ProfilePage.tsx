@@ -441,96 +441,101 @@ function FactsNotes({ profiles }: { profiles: ProfileListItem[] }) {
   </aside>
 }
 
-function QAPanel() {
+function answerDate(iso: string): string {
+  const d = new Date(iso), now = new Date()
+  if (d.toDateString() === now.toDateString()) return 'Today'
+  return `${d.getDate()} ${d.toLocaleString('en', { month: 'short' })}${d.getFullYear() === now.getFullYear() ? '' : ` ${d.getFullYear()}`}`
+}
+
+const groupOf = (it: QAItem) => it.group || it.question
+
+function AnswersColumn() {
   const [items, setItems] = useState<QAItem[]>([])
   const [loading, setLoading] = useState(true)
   const [loadNote, setLoadNote] = useState<Note | null>(null)
-  const [editId, setEditId] = useState<number | null>(null)
-  const [editQ, setEditQ] = useState(''); const [editA, setEditA] = useState('')
-  const [addQ, setAddQ] = useState(''); const [addA, setAddA] = useState('')
-  const [saving, setSaving] = useState<Record<number, boolean>>({})
-  const [addSaving, setAddSaving] = useState(false)
-  const [err, setErr] = useState<Record<number, Note | null>>({})
-  const [addNote, setAddNote] = useState<Note | null>(null)
+  const [open, setOpen] = useState<Record<string, boolean>>({})
   const [query, setQuery] = useState('')
+  const [edit, setEdit] = useState<{ id: number; question: string; answer: string } | null>(null)
+  const [add, setAdd] = useState({ question: '', answer: '' })
+  const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    void getQA().then((r) => { setItems(r.items); setLoading(false) }).catch((e) => {
-      setLoadNote(failure(`Saved answers could not be loaded. ${describe(e, '')}`.trim()))
-      setLoading(false)
-    })
-  }, [])
+  const reload = useCallback(() => getQA().then((r) => {
+    setItems(r.items); setLoadNote(null)
+    setOpen((p) => Object.keys(p).length ? p : Object.fromEntries([...new Set(r.items.map(groupOf))].slice(0, 2).map((k) => [`g${k}`, true])))
+  })
+    .catch((e) => setLoadNote(failure(`Saved answers could not be loaded. ${describe(e, '')}`.trim())))
+    .finally(() => setLoading(false)), [])
+  useEffect(() => { void reload() }, [reload])
 
-  async function doAdd() {
-    if (!addQ.trim()) return
-    setAddSaving(true); setAddNote(null)
-    try {
-      const item = await createQA(addQ.trim(), addA.trim())
-      setItems((p) => [...p, item]); setAddQ(''); setAddA('')
-    } catch (e) { setAddNote(failure(e)) }
-    finally { setAddSaving(false) }
+  async function submit(run: () => Promise<unknown>, fallback: string, done?: () => void) {
+    setBusy(true); retract('answers')
+    try { await run(); await reload(); done?.() } catch (e) { announce(failure(e, fallback), 'answers') } finally { setBusy(false) }
   }
-
-  async function doEdit(id: number) {
-    setSaving((p) => ({ ...p, [id]: true })); setErr((p) => ({ ...p, [id]: null }))
-    try {
-      const item = await updateQA(id, editQ.trim() || null, editA.trim() || null)
-      setItems((p) => p.map((x) => x.id === id ? item : x)); setEditId(null)
-    } catch (e) { setErr((p) => ({ ...p, [id]: failure(e) })) }
-    finally { setSaving((p) => ({ ...p, [id]: false })) }
-  }
-
-  async function doDelete(id: number) {
-    setSaving((p) => ({ ...p, [id]: true })); retract(`answer-${id}`)
-    try { await deleteQA(id); setItems((p) => p.filter((x) => x.id !== id)) }
-    catch (e) { announce(failure(e, 'Could not delete'), `answer-${id}`) }
-    finally { setSaving((p) => ({ ...p, [id]: false })) }
-  }
+  const toggle = (key: string) => setOpen((p) => ({ ...p, [key]: !p[key] }))
 
   const needle = query.trim().toLowerCase()
-  const shown = items.filter((item) => !needle || `${item.question} ${item.answer}`.toLowerCase().includes(needle))
+  const groups: { key: string; question: string; items: QAItem[] }[] = []
+  for (const it of items.filter((x) => !needle || `${x.question} ${x.company} ${x.title} ${x.answer}`.toLowerCase().includes(needle))) {
+    const key = groupOf(it)
+    const g = groups.find((x) => x.key === key)
+    if (g) g.items.push(it); else groups.push({ key, question: it.question, items: [it] })
+  }
 
   return <section className="facts-col" aria-label="Answers">
     <div className="facts-colh">
       <div className="facts-sh"><h2>Answers</h2><span>{items.length}</span></div>
       <input className="facts-search" placeholder="Search answers" aria-label="Search answers" value={query} onChange={(e) => setQuery(e.target.value)}/>
     </div>
-    <div className="facts-scroll profile-qa-panel">
-    {loading ? <p>Loading…</p> : null}
-    <Refusal note={loadNote}/>
-    {!loading && !loadNote && !items.length ? <p className="profile-hint">No saved answers yet.</p> : null}
-    {!loading && items.length > 0 && !shown.length ? <p className="facts-empty">Nothing found</p> : null}
-    {shown.map((item) => <article key={item.id} className="profile-qa-entry">
-      {editId === item.id ? <>
+    <div className="facts-scroll">
+      {loading ? <p className="facts-empty">Loading…</p> : null}
+      <Refusal note={loadNote}/>
+      {!loading && !loadNote && !items.length ? <p className="facts-empty">No saved answers yet.</p> : null}
+      {items.length > 0 && !groups.length ? <p className="facts-empty">Nothing found</p> : null}
+      {groups.map((g) => {
+        const unfolded = !!needle || !!open[`g${g.key}`]
+        return <div key={g.key} className="ans-group">
+          <button type="button" className="ans-head" aria-expanded={unfolded} onClick={() => toggle(`g${g.key}`)}>
+            <span className={`ans-chev${unfolded ? ' open' : ''}`} aria-hidden="true">›</span><b>{g.question}</b><span>{g.items.length}</span>
+          </button>
+          {unfolded ? <ul className="ans-rows">
+            {g.items.map((it) => {
+              const shown = !!open[`r${it.id}`]
+              return <li key={it.id}>
+                <button type="button" className="ans-row" aria-expanded={shown} onClick={() => toggle(`r${it.id}`)}>
+                  <b>{it.company}</b><span>{it.title}</span><i>{answerDate(it.updatedAt)}</i>
+                </button>
+                {shown && edit?.id === it.id ? <div className="ans-body">
+                  <div className="profile-fields">
+                    <Field label="Question"><input value={edit.question} onChange={(e) => setEdit({ ...edit, question: e.target.value })}/></Field>
+                    <Field label="Answer"><textarea rows={4} value={edit.answer} onChange={(e) => setEdit({ ...edit, answer: e.target.value })}/></Field>
+                  </div>
+                  <div className="profile-document-actions">
+                    <button type="button" disabled={busy || !edit.question.trim()} onClick={() => void submit(() => updateQA(it.id, edit.question.trim(), edit.answer.trim()), 'Could not save the answer', () => setEdit(null))}>{busy ? 'Saving…' : 'Save'}</button>
+                    <button type="button" onClick={() => setEdit(null)}>Cancel</button>
+                  </div>
+                </div> : null}
+                {shown && edit?.id !== it.id ? <div className="ans-body">
+                  <p>{it.answer}</p>
+                  <div className="ans-actions">
+                    <button type="button" aria-label="Edit this answer" title="Edit" disabled={busy} onClick={() => setEdit({ id: it.id, question: it.question, answer: it.answer })}><Icon name="pencil" size={16}/></button>
+                    <button type="button" aria-label="Delete this answer" title="Delete" disabled={busy} onClick={() => void submit(() => deleteQA(it.id), 'Could not delete the answer')}><Icon name="trash" size={16}/></button>
+                  </div>
+                </div> : null}
+              </li>
+            })}
+          </ul> : null}
+        </div>
+      })}
+      {!loading && !loadNote ? <details className="profile-qa-add">
+        <summary>Add an answer</summary>
         <div className="profile-fields">
-          <Field label="Question"><input value={editQ} onChange={(e) => setEditQ(e.target.value)}/></Field>
-          <Field label="Answer"><textarea rows={3} value={editA} onChange={(e) => setEditA(e.target.value)}/></Field>
+          <Field label="Question"><input value={add.question} onChange={(e) => setAdd({ ...add, question: e.target.value })} placeholder="e.g. What is your notice period?"/></Field>
+          <Field label="Answer"><textarea rows={3} value={add.answer} onChange={(e) => setAdd({ ...add, answer: e.target.value })} placeholder="e.g. Two weeks"/></Field>
         </div>
-        <Refusal note={err[item.id]}/>
         <div className="profile-document-actions">
-          <button type="button" disabled={saving[item.id]} onClick={() => void doEdit(item.id)}>{saving[item.id] ? 'Saving…' : 'Save'}</button>
-          <button type="button" onClick={() => setEditId(null)}>Cancel</button>
+          <button type="button" disabled={busy || !add.question.trim()} onClick={() => void submit(() => createQA(add.question.trim(), add.answer.trim()), 'Could not add the answer', () => setAdd({ question: '', answer: '' }))}>{busy ? 'Saving…' : 'Add'}</button>
         </div>
-      </> : <>
-        <p className="profile-qa-question">{item.question}</p>
-        <p className="profile-qa-answer">{item.answer}</p>
-        <div className="profile-document-actions">
-          <button type="button" disabled={saving[item.id]} onClick={() => { setEditQ(item.question); setEditA(item.answer); setEditId(item.id) }}>Edit</button>
-          <button type="button" disabled={saving[item.id]} onClick={() => void doDelete(item.id)}>Delete</button>
-        </div>
-      </>}
-    </article>)}
-    {!loading && !loadNote ? <details className="profile-qa-add">
-      <summary>Add an answer</summary>
-      <div className="profile-fields">
-        <Field label="Question"><input value={addQ} onChange={(e) => setAddQ(e.target.value)} placeholder="e.g. What is your notice period?"/></Field>
-        <Field label="Answer"><textarea rows={3} value={addA} onChange={(e) => setAddA(e.target.value)} placeholder="e.g. Two weeks"/></Field>
-      </div>
-      <Refusal note={addNote}/>
-      <div className="profile-document-actions">
-        <button type="button" disabled={addSaving || !addQ.trim()} onClick={() => void doAdd()}>{addSaving ? 'Saving…' : 'Add'}</button>
-      </div>
-    </details> : null}
+      </details> : null}
     </div>
   </section>
 }
@@ -652,7 +657,7 @@ export function ProfilePage({ profileId, onClose, onOpenSettings, profileTab: Pr
 
         {tab === 'facts' ? <div className="facts-sheet">
           <FactsColumn me={me} saveMe={data.saveMe}/>
-          <QAPanel/>
+          <AnswersColumn/>
           <FactsNotes profiles={data.profiles}/>
         </div> : null}
       </> : null}
