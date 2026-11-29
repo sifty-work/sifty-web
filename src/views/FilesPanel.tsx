@@ -135,7 +135,7 @@ export function DocumentCard({ doc, onChange, onRemove, onOpenSettings }: {
         <span className="files-switch-track"><span/></span>Use as evidence
       </button>
       {analyse}
-      {doc.state === 'ready' ? plain(text !== null ? 'Hide text' : 'View text', () => void toggleText()) : null}
+      {hasText ? plain(text !== null ? 'Hide text' : 'View text', () => void toggleText()) : null}
       {!doc.address && doc.state !== 'analysing' && (doc.state === 'unavailable' || !hasText)
         ? plain('Refresh', () => { setText(null); void run(() => refreshDocument(doc.id), 'Could not read the file again') })
         : null}
@@ -144,7 +144,7 @@ export function DocumentCard({ doc, onChange, onRemove, onOpenSettings }: {
       <button type="button" className="files-file-delete" title="Delete" aria-label={`Delete ${doc.name}`}
         disabled={busy} onClick={() => setConfirming(true)}><Icon name="trash" size={16}/></button>
     </div>
-    {text !== null && doc.state === 'ready' ? <div className="profile-document-text"><pre>{text}</pre></div> : null}
+    {text !== null && hasText ? <div className="profile-document-text"><pre>{text}</pre></div> : null}
   </article>
 }
 
