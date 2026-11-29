@@ -1282,6 +1282,7 @@ export interface components {
             name: string;
             otherRequirements?: string;
             relocation?: string;
+            relocationPlaces?: string[];
             targetRoles?: string[];
             timeZones?: string[];
             workMode: components["schemas"]["Buckets"];
@@ -1320,6 +1321,7 @@ export interface components {
             name?: string | null;
             otherRequirements?: string | null;
             relocation?: string | null;
+            relocationPlaces?: string[] | null;
             targetRoles?: string[] | null;
             timeZones?: string[] | null;
             workMode?: components["schemas"]["Buckets"] | null;

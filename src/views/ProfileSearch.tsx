@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   AvailabilitySection, DemographicsSection, ExperienceSection, LanguagesSection, OtherRequirementsSection, SkillsSection,
 } from './ProfileDetails.tsx'
@@ -7,7 +7,7 @@ import {
   type Exclusion, type Location, type MeData, type MePatchReq, type ProfileDetailResp, type ProfilePatchReq, type WorkAuthorization,
 } from '../api/client.ts'
 import { announce, describe, failure, retract } from '../state/messages.ts'
-import { geoLabel, labelOf, regionLabel } from '../state/profile.ts'
+import { countryName, geoLabel, labelOf, regionLabel } from '../state/profile.ts'
 import { BUCKETS, CountryTypeahead, GoalList, fromLists, mapLists, toLists, type GeoItem, type GoalRow, type Lists } from './GoalsTable.tsx'
 import { Chip, Editable, Frow, None, Part, Pick, Row, Seg, orNull } from './ProfileLayout.tsx'
 import { type ProfilePageData, useSectionEditor } from './ProfilePage.tsx'
@@ -193,12 +193,11 @@ function SearchSection({ data }: { data: ProfilePageData }) {
 
 const PERIODS = [{ value: 'month', label: 'a month' }, { value: 'year', label: 'a year' }]
 const TAXES = [{ value: 'gross', label: 'before taxes' }, { value: 'net', label: 'after taxes' }]
-const RELOCATION: Record<string, string> = { yes: 'open to relocation', no: 'not open to relocation' }
 
 type Form = {
   min: string; target: string; currency: string; period: string; tax: string; crypto: string; equity: boolean
   drMin: string; drTarget: string; drCurrency: string
-  city: string; country: string; relocation: string; zones: string[]; auths: WorkAuthorization[]
+  city: string; country: string; relocation: string; places: string[]; zones: string[]; auths: WorkAuthorization[]
 }
 
 function formOf(eff: ProfileDetailResp['effective'] | undefined, me: MeData | null): Form {
@@ -208,9 +207,19 @@ function formOf(eff: ProfileDetailResp['effective'] | undefined, me: MeData | nu
     min: n(c?.cashMin), target: n(c?.cashTarget), currency: c?.currency ?? '', period: c?.period ?? '', tax: c?.grossNet ?? '',
     crypto: c?.crypto ?? '', equity: c?.equityOnTop ?? false,
     drMin: n(c?.dayRates?.min), drTarget: n(c?.dayRates?.target), drCurrency: c?.dayRates?.currency ?? '',
-    city: me?.currentLocation?.city ?? '', country: me?.currentLocation?.country ?? '', relocation: eff?.relocation ?? '',
+    city: me?.currentLocation?.city ?? '', country: me?.currentLocation?.country ?? '', relocation: eff?.relocation ?? '', places: eff?.relocationPlaces ?? [],
     zones: eff?.timeZones ?? [], auths: me?.workAuthorizations ?? [],
   }
+}
+
+function PlaceChips({ values, items, place, addLabel, onChange, extra }: {
+  values: string[]; items: GeoItem[]; place: (code: string) => string; addLabel: string; onChange: (values: string[]) => void; extra?: (code: string) => ReactNode
+}) {
+  return <>
+    {values.map((v) => <Chip key={v} label={place(v)} onRemove={() => onChange(values.filter((x) => x !== v))}>{place(v)}{extra?.(v)}</Chip>)}
+    <CountryTypeahead value="" allItems={items.filter((i) => !values.includes(i.code))} label={addLabel} placeholder={addLabel}
+      onChange={(v) => { if (v && !values.includes(v)) onChange([...values, v]) }}/>
+  </>
 }
 
 function MoneySection({ data }: { data: ProfilePageData }) {
@@ -233,7 +242,7 @@ function MoneySection({ data }: { data: ProfilePageData }) {
           crypto: f.crypto || undefined, equityOnTop: f.equity || null,
           dayRates: drMin != null || drTarget != null ? { min: drMin, target: drTarget, currency: f.drCurrency || undefined } : null,
         } : null,
-        relocation: f.relocation || null, timeZones: orNull(f.zones),
+        relocation: f.relocation || null, relocationPlaces: f.relocation === 'places' ? f.places : null, timeZones: orNull(f.zones),
       } as ProfilePatchReq),
       data.saveMe({
         currentLocation: f.country ? { country: f.country, city: f.city || undefined } : null, workAuthorizations: orNull(f.auths),
@@ -251,8 +260,9 @@ function MoneySection({ data }: { data: ProfilePageData }) {
     eff?.timeZones?.length ? `time zones ${eff.timeZones.map(zone).join(', ')}` : '',
   ].filter(Boolean).join(' · ')
   const lives = me?.currentLocation?.country ? place(me.currentLocation) : ''
-  const relocation = eff?.relocation ? RELOCATION[eff.relocation] ?? labelOf(opts?.relocation ?? [], eff.relocation) : ''
-  const addAuth = (v: string) => { if (v && !f.auths.some((w) => w.country === v)) set({ auths: [...f.auths, { country: v }] }) }
+  const placeName = (code: string) => ref?.regions.find((r) => r.name.toUpperCase() === code.toUpperCase() || r.code.toUpperCase() === code.toUpperCase())?.name ?? countryName(ref?.countries ?? [], code)
+  const relocation = { no: 'not open to relocation', yes: 'open to relocation anywhere' }[eff?.relocation ?? ''] ??
+    (eff?.relocation === 'places' && eff.relocationPlaces?.length ? `open to relocation to ${eff.relocationPlaces.map(placeName).join(', ')}` : '')
 
   return <Editable title="Money and place" text="Used for the fit and to answer application forms." editor={editor}
     rows={<>
@@ -300,13 +310,17 @@ function MoneySection({ data }: { data: ProfilePageData }) {
         <Seg label="Willing to relocate" value={f.relocation} options={(opts?.relocation ?? []).map((o): [string, string] => [o.value, o.label])}
           onChange={(v) => set({ relocation: v === f.relocation ? '' : v })}/>
       </Frow>
+      {f.relocation === 'places' ? <Frow label="Relocation places">
+        <PlaceChips values={f.places} items={items} place={(c) => place({ country: c })} addLabel="Add a relocation place" onChange={(places) => set({ places })}/>
+      </Frow> : null}
       <Frow label="Can work in">
-        {f.auths.map((w) => <Chip key={w.country} label={place({ country: w.country })} onRemove={() => set({ auths: f.auths.filter((x) => x !== w) })}>
-          {place({ country: w.country })}
-          <Pick label={`${place({ country: w.country })} status`} blank="Status" value={w.status ?? ''} options={opts?.workAuthorization ?? []}
-            onChange={(status) => set({ auths: f.auths.map((x) => x === w ? { ...w, status: status || undefined } : x) })}/>
-        </Chip>)}
-        <CountryTypeahead value="" allItems={items.filter((i) => !f.auths.some((w) => w.country === i.code))} label="Add a country or region" placeholder="Add a country or region" onChange={addAuth}/>
+        <PlaceChips values={f.auths.map((w) => w.country)} items={items} place={(c) => place({ country: c })} addLabel="Add a country or region"
+          onChange={(codes) => set({ auths: codes.map((c) => f.auths.find((w) => w.country === c) ?? { country: c }) })}
+          extra={(c) => {
+            const w = f.auths.find((x) => x.country === c)
+            return w ? <Pick label={`${place({ country: c })} status`} blank="Status" value={w.status ?? ''} options={opts?.workAuthorization ?? []}
+              onChange={(status) => set({ auths: f.auths.map((x) => x === w ? { ...w, status: status || undefined } : x) })}/> : null
+          }}/>
       </Frow>
       <Frow label="Time zones">
         {f.zones.map((z) => <Chip key={z} label={zone(z)} onRemove={() => set({ zones: f.zones.filter((x) => x !== z) })}>{zone(z)}</Chip>)}
