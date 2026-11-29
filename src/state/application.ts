@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  deleteSaid, getApplication, getModels, getSaid, markApplicationReady, OfflineError, patchApplicationField, patchModels, patchSaid, pickApplicationVersion,
-  retryApplication, reviseApplicationField, ServerError,
-  type ApplicationField, type ApplicationView, type ProviderView, type ReviseRequest, type ReviseResponse, type SaidItem, type SaidPatch,
+  deleteSaid, findPastedQuestions, getApplication, getModels, getSaid, markApplicationReady, OfflineError, patchApplicationField, patchModels, patchSaid, pickApplicationVersion,
+  retryApplication, reviseApplicationField, ServerError, submitPastedQuestions,
+  type ApplicationField, type ApplicationView, type PastedQuestion, type ProviderView, type ReviseRequest, type ReviseResponse, type SaidItem, type SaidPatch,
 } from '../api/client.ts'
 import { announce, describe, failure, retract } from './messages.ts'
 
@@ -16,6 +16,7 @@ const OFFLINE_MESSAGE = 'Sifty is not running. Start it and refresh the page.'
 
 export const RETRY_ACTION = 'Retry preparation'
 export const DIRECT_ACTION = 'Apply directly'
+export const PASTE_ACTION = 'Paste the form'
 
 export function useApplication(id: number) {
   const [state, setState] = useState<ApplicationState>({ status: 'loading' })
@@ -101,7 +102,18 @@ export function useApplication(id: number) {
     }
   }, [id, reload])
 
-  return { state, retry, save, pick, mark, revise }
+  const find = useCallback(async (text: string): Promise<PastedQuestion[] | string> => {
+    try {
+      return await findPastedQuestions(id, text)
+    } catch (err) {
+      return err instanceof ServerError ? err.message : errorText(err, 'Could not read the form')
+    }
+  }, [id])
+
+  const accept = useCallback((questions: PastedQuestion[]) =>
+    commit(() => submitPastedQuestions(id, questions), 'Could not use the questions'), [id, commit])
+
+  return { state, retry, save, pick, mark, revise, find, accept }
 }
 
 const errorText = (err: unknown, fallback: string) =>

@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import type { ApplicationField, VacancyView } from '../api/client.ts'
-import { DIRECT_ACTION, RETRY_ACTION, useApplication, useFacts, useRewriting } from '../state/application.ts'
+import { DIRECT_ACTION, PASTE_ACTION, RETRY_ACTION, useApplication, useFacts, useRewriting } from '../state/application.ts'
 import { failure } from '../state/messages.ts'
 import { ApplicationSteps } from './ApplicationSteps.tsx'
 import { AnswerCard } from './AnswerCard.tsx'
 import { answerText, canEdit, EditButton, FieldEditor, isLong, plural, useEditing } from './ApplicationEdit.tsx'
 import { FactsPanel } from './FactsPanel.tsx'
+import { PasteForm } from './PasteForm.tsx'
 import { Refusal } from './Refusal.tsx'
 
 const SOURCES: Record<string, string> = { my_data: 'Your data', qa: 'Q&A', drafted: 'Drafted', user: 'Yours' }
@@ -78,7 +79,7 @@ interface Props {
 
 export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate, onBack }: Props) {
   const id = vacancy.id
-  const { state, retry, save, pick, mark, revise } = useApplication(id)
+  const { state, retry, save, pick, mark, revise, find, accept } = useApplication(id)
   const facts = useFacts(id)
   const { rewriting, choose } = useRewriting()
   const view = state.status === 'ok' ? state.view : null
@@ -105,7 +106,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate
   const ready = view?.state === 'ready'
   const hasApply = actions.some((a) => a.key === 'apply')
   const direct = action === DIRECT_ACTION && !hasApply
-  const controls = action === RETRY_ACTION || direct || (action !== '' && action !== DIRECT_ACTION)
+  const controls = action === RETRY_ACTION || direct
   const summary = [
     plural(open.length, 'question', 'questions'),
     `${plural(filled.length, 'answer', 'answers')} filled from your data`,
@@ -126,9 +127,9 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate
           <p className="check-line">
             {action === RETRY_ACTION && <button onClick={() => void retry()}>{action}</button>}
             {direct && <button onClick={() => onAction('apply')}>{action}</button>}
-            {action !== RETRY_ACTION && action !== DIRECT_ACTION && <span>{action} (coming)</span>}
           </p>
         )}
+        {view && action === PASTE_ACTION && <PasteForm onFind={find} onUse={accept} />}
         {open.length > 0 && (
           <ul className="app-cards">
             {open.map((f) => (

@@ -38,6 +38,7 @@ export type VacancySource = components['schemas']['VacancySource']
 export type VacancyView = components['schemas']['VacancyView']
 export type ApplicationView = components['schemas']['ApplicationView']
 export type ApplicationField = components['schemas']['Field']
+export type PastedQuestion = Pick<ApplicationField, 'label' | 'required' | 'options'>
 export type ReviseRequest = components['schemas']['reviseBody']
 export type ReviseResponse = components['schemas']['reviseView']
 export type CheckView = components['schemas']['CheckView']
@@ -250,6 +251,14 @@ export function getApplication(id: number): Promise<ApplicationView> {
 
 export function retryApplication(id: number): Promise<ApplicationView> {
   return request<ApplicationView>('POST', `/api/vacancies/${id}/application/retry`)
+}
+
+export function findPastedQuestions(id: number, text: string): Promise<PastedQuestion[]> {
+  return request<PastedQuestion[]>('POST', `/api/vacancies/${id}/application/paste`, { text })
+}
+
+export function submitPastedQuestions(id: number, questions: PastedQuestion[]): Promise<ApplicationView> {
+  return request<ApplicationView>('POST', `/api/vacancies/${id}/application/questions`, questions)
 }
 
 const fieldUrl = (id: number, field: string, action = '') =>
