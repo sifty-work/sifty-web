@@ -51,7 +51,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
     const message = await fillForm(auto, url)
     setFillError(message)
     setFilling(false)
-    if (message === null) setChosen(3)
+    setChosen(message === null ? 3 : 2)
   }
 
   function openSite() {
@@ -82,7 +82,8 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const titles = ['Answers', letter ? 'Send the e-mail' : 'Fill the form', 'Applied']
 
   let next: { label: string; run: () => void; busy?: boolean } | null = null
-  if (step === 1) next = { label: 'Continue', run: () => setChosen(2) }
+  if (step === 1 && auto) next = { label: 'Continue & fill form', run: () => void fill(), busy: filling }
+  else if (step === 1) next = { label: 'Continue', run: () => setChosen(2) }
   else if (step === 2 && letter) next = long ? { label: 'Too long for a mail link: Copy', run: () => void copyMail() } : { label: 'Open in mail', run: openMail }
   else if (step === 2 && auto) next = { label: 'Fill the form', run: () => void fill(), busy: filling }
   else if (step === 2 && apply) next = { label: 'Fill the form', run: openSite }
