@@ -2,18 +2,20 @@
 
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)), '..')
-const otsBin = join(root, 'node_modules/.bin/openapi-typescript')
+const otsPkgPath = createRequire(import.meta.url).resolve('openapi-typescript/package.json')
+const otsBin = join(dirname(otsPkgPath), JSON.parse(readFileSync(otsPkgPath, 'utf8')).bin['openapi-typescript'])
 const tmp = join(tmpdir(), `schema.gen.${process.pid}.ts`)
 
 try {
   execFileSync(
-    otsBin,
-    [join(root, 'api/openapi.yaml'), '-o', tmp],
+    process.execPath,
+    [otsBin, join(root, 'api/openapi.yaml'), '-o', tmp],
     { stdio: ['ignore', 'ignore', 'inherit'], cwd: root },
   )
   const current = readFileSync(join(root, 'src/api/schema.gen.ts'), 'utf8')

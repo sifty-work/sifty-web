@@ -1,11 +1,8 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const req = createRequire(import.meta.url)
-const ts = req(resolve(fileURLToPath(new URL('.', import.meta.url)), '../node_modules/openapi-typescript/node_modules/typescript'))
+const ts = createRequire(createRequire(import.meta.url).resolve('openapi-typescript/package.json'))('typescript')
 
 const args = process.argv.slice(2)
 if (args.length < 1 || (args[0] !== '-l' && args[0] !== '-w')) {

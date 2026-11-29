@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 
-import { copyFileSync } from 'node:fs'
+import { copyFileSync, readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-import { join, resolve } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const serverPath = process.argv[2]
@@ -18,8 +19,9 @@ const dst = join(root, 'api/openapi.yaml')
 copyFileSync(src, dst)
 console.log(`Copied api/openapi.yaml from ${serverPath}`)
 
-const otsBin = join(root, 'node_modules/.bin/openapi-typescript')
-execFileSync(otsBin, [join(root, 'api/openapi.yaml'), '-o', join(root, 'src/api/schema.gen.ts')], {
+const otsPkgPath = createRequire(import.meta.url).resolve('openapi-typescript/package.json')
+const otsBin = join(dirname(otsPkgPath), JSON.parse(readFileSync(otsPkgPath, 'utf8')).bin['openapi-typescript'])
+execFileSync(process.execPath, [otsBin, join(root, 'api/openapi.yaml'), '-o', join(root, 'src/api/schema.gen.ts')], {
   stdio: 'inherit',
   cwd: root,
 })

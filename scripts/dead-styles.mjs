@@ -695,8 +695,7 @@ function finish(files, original, state, siteReport, isLive, liveReason, nameHits
 }
 
 function classContextLiterals(files) {
-  const req = createRequire(import.meta.url)
-  const ts = req(join(ROOT, 'node_modules/openapi-typescript/node_modules/typescript'))
+  const ts = createRequire(createRequire(import.meta.url).resolve('openapi-typescript/package.json'))('typescript')
   const literalText = []
   const collect = (node, sink) => {
     const k = node.kind
