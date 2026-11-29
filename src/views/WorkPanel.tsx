@@ -14,10 +14,21 @@ function runningNote(job: WorkRunning): string {
   ].filter(Boolean).join(' · ')
 }
 
+function collectedTime(value: string): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  const month = date.toLocaleString('en-US', { month: 'short' })
+  const year = date.getFullYear() === new Date().getFullYear() ? '' : ` ${date.getFullYear()}`
+  const clock = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  return `${date.getDate()} ${month}${year} ${clock}`
+}
+
 function collectedText(status: StatusExtra | null): string {
   const last = status?.lastRun
   if (!last) return 'No collection yet'
-  return last.state === 'failed' ? `${localTime(last.finished)} · Failed — ${last.message}` : localTime(last.finished)
+  const time = collectedTime(last.finished)
+  if (last.state === 'failed') return `${time} · Failed — ${last.message}`
+  return `${time} · ${last.seen.toLocaleString('en-US')} seen · ${last.newCount.toLocaleString('en-US')} new`
 }
 
 export function WorkPanel({ work: { state, note }, status }: { work: UseRemoteResult<WorkResponse>; status: StatusExtra | null }) {

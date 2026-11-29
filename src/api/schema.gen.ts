@@ -1216,6 +1216,10 @@ export interface components {
         LastRun: {
             finished: string;
             message: string;
+            /** Format: int64 */
+            newCount: number;
+            /** Format: int64 */
+            seen: number;
             state: string;
         };
         ListResp: {
