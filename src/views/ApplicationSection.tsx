@@ -73,7 +73,7 @@ function FilledRow({ field, onSave }: RowProps) {
 interface Props {
   vacancy: VacancyView
   employerOpened: boolean
-  onAction: (key: string) => void
+  onAction: (key: string, reason?: string) => void
   onLocate: () => Promise<void>
   onBack: () => void
 }
@@ -107,7 +107,8 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate
   const actions = vacancy.actions ?? []
   const ready = view?.state === 'ready'
   const hasApply = actions.some((a) => a.key === 'apply')
-  const direct = action === DIRECT_ACTION && !hasApply
+  const closed = view?.state === 'closed'
+  const direct = action === DIRECT_ACTION && !hasApply && !closed
   const controls = action === RETRY_ACTION || direct
   const summary = email ? '' : [
     plural(open.length, 'question', 'questions'),
@@ -183,6 +184,8 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate
           applied={actions.find((a) => a.key === 'applied')}
           movedText={vacancy.stage === 'applied' ? movedText(vacancy.applied) : null}
           employerOpened={employerOpened}
+          closed={closed}
+          dismiss={actions.some((a) => a.key === 'dismiss')}
           onAction={onAction}
           onLocate={onLocate}
         />

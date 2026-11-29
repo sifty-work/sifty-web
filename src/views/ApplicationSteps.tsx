@@ -18,7 +18,9 @@ interface Props {
   applied?: VacancyAction
   movedText: string | null
   employerOpened: boolean
-  onAction: (key: string) => void
+  closed: boolean
+  dismiss: boolean
+  onAction: (key: string, reason?: string) => void
   onLocate: () => Promise<void>
 }
 
@@ -31,12 +33,13 @@ function answersLine(counts: StepCounts | null, words: string | null): string {
   return [counts.answers > 0 ? plural(counts.answers, 'answer', 'answers') : null, checks].filter(Boolean).join(' · ')
 }
 
-export function ApplicationSteps({ counts, words, system, letter, apply, applied, movedText, employerOpened, onAction, onLocate }: Props) {
+export function ApplicationSteps({ counts, words, system, letter, apply, applied, movedText, employerOpened, closed, dismiss, onAction, onLocate }: Props) {
   const extension = useExtension()
   const url = apply?.url ?? ''
-  const auto = !letter && extension && hostMatches(extension.hosts, url) ? extension : null
-  const filled = filledUrls.has(url)
   const sent = movedText !== null
+  const shut = closed && !sent
+  const auto = !letter && !shut && extension && hostMatches(extension.hosts, url) ? extension : null
+  const filled = filledUrls.has(url)
   const [chosen, setChosen] = useState<Step>(employerOpened || filled ? 3 : 1)
   const [filling, setFilling] = useState(false)
   const [fillError, setFillError] = useState<string | null>(null)
@@ -82,7 +85,8 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const titles = ['Answers', letter ? 'Send the e-mail' : 'Fill the form', 'Applied']
 
   let next: { label: string; run: () => void; busy?: boolean; off?: boolean } | null = null
-  if (step === 1) {
+  if (shut) next = null
+  else if (step === 1) {
     const off = extension === undefined && !letter
     if (auto) next = { label: 'Continue & fill form', run: () => void fill(), busy: filling }
     else if (letter) next = long ? { label: 'Continue & copy e-mail', run: () => void copyMail() } : { label: 'Continue & open in mail', run: openMail }
@@ -91,11 +95,12 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   } else if (step === 2 && auto) next = { label: 'Fill the form', run: () => void fill(), busy: filling }
   else if (step === 3 && applied && !sent) next = { label: 'Applied', run: () => onAction('applied') }
 
-  const showMail = step === 3 && letter !== null && !sent
-  const showOpen = apply && !sent && (step === 3 || (step === 2 && auto))
-  const showFillAgain = step === 3 && auto && !sent
-  const showSearch = step >= 2 && !sent && apply?.search
-  const note = step >= 2 && !sent && !letter ? apply?.note : undefined
+  const live = !sent && !shut
+  const showMail = step === 3 && letter !== null && live
+  const showOpen = apply && live && (step === 3 || (step === 2 && auto))
+  const showFillAgain = step === 3 && auto && live
+  const showSearch = step >= 2 && live && apply?.search
+  const note = step >= 2 && live && !letter ? apply?.note : undefined
 
   return (
     <>
@@ -112,15 +117,18 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
         ))}
       </ol>
       {next && <button className="app-next" disabled={next.busy || next.off} onClick={next.run}>{next.label}</button>}
+      {shut && <p className="app-next-hint" role="status">The employer closed this posting, so it can't be applied to.</p>}
+      {shut && dismiss && <button className="app-next" onClick={() => onAction('dismiss', 'vacancy is closed')}>Remove from Shortlist</button>}
       {step === 1 && long && <p className="app-next-hint">Too long for a mail link.</p>}
-      {step !== 2 && !sent && extension === null && apply && !letter && <p className="app-next-hint">Install the Sifty extension to fill it for you.</p>}
+      {step !== 2 && live && extension === null && apply && !letter && <p className="app-next-hint">Install the Sifty extension to fill it for you.</p>}
       {note && <p className="app-next-hint" role="status">{note}</p>}
-      {(showOpen || showFillAgain || showSearch || showMail) && (
+      {(showOpen || showFillAgain || showSearch || showMail || (shut && apply)) && (
         <div className="app-step-links">
           {showMail && !long && <button className="app-link" onClick={openMail}>Open in mail</button>}
           {showMail && <button className="app-link" onClick={() => void copyMail()}>Copy</button>}
           {showFillAgain && <button className="app-link" disabled={filling} onClick={() => void fill()}>Fill the form again</button>}
           {showOpen && <button className="app-link" onClick={openSite}>{apply.label} ↗</button>}
+          {shut && apply && <button className="app-link" onClick={() => onAction('apply')}>{apply.label} ↗</button>}
           {showSearch && <button className="app-link" disabled={locating} onClick={() => void locate()}>{apply.via}</button>}
         </div>
       )}
