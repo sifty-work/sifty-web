@@ -180,6 +180,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extension/cv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getApiExtensionCv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extension/fill": {
         parameters: {
             query?: never;
@@ -1148,6 +1164,7 @@ export interface components {
             versions: components["schemas"]["Version"][];
         };
         FillAnswer: {
+            confirm?: boolean;
             key: string;
             note: string;
             source: string;
@@ -1167,6 +1184,7 @@ export interface components {
         FillLeft: {
             key: string;
             reason: string;
+            role?: string;
         };
         FillOption: {
             label: string;
@@ -2207,6 +2225,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreviewResp"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    getApiExtensionCv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
             "4XX": components["responses"]["Error"];

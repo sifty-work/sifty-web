@@ -21,6 +21,18 @@ const FILL_ERRORS: Record<string, string> = {
   moved: "The page moved to another site; open it and use the extension's button.",
 }
 
+const SUBMIT_ERRORS: Record<string, string> = {
+  ...FILL_ERRORS,
+  busy: 'Another application is being submitted.',
+}
+
+export interface SubmitStatus {
+  running?: boolean
+  pressed?: boolean
+  at?: string
+  reason?: string
+}
+
 export const ExtensionIdContext = createContext<string | undefined>(undefined)
 
 export const filledUrls = new Set<string>()
@@ -88,5 +100,24 @@ export async function fillForm(extension: Extension, url: string): Promise<strin
     return FILL_ERRORS[reply?.error ?? ''] ?? 'Auto-fill failed.'
   } catch (e) {
     return e instanceof Error ? e.message : 'The extension did not answer'
+  }
+}
+
+export async function submitForm(extension: Extension, url: string, repeat: boolean): Promise<string | null> {
+  try {
+    const reply = (await send(extension.id, { kind: 'submit', url, repeat })) as { started?: boolean; error?: string } | undefined
+    if (reply?.started === true) return null
+    if (reply?.error === 'pressed') return 'pressed'
+    return SUBMIT_ERRORS[reply?.error ?? ''] ?? 'Auto-fill failed.'
+  } catch (e) {
+    return e instanceof Error ? e.message : 'The extension did not answer'
+  }
+}
+
+export async function submitStatus(extension: Extension, url: string): Promise<SubmitStatus | null> {
+  try {
+    return ((await send(extension.id, { kind: 'status', url })) as SubmitStatus | undefined) ?? null
+  } catch {
+    return null
   }
 }
