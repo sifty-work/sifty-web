@@ -143,7 +143,7 @@ interface KeyLineProps {
   onRemove: (name: string) => Promise<Note | null>
 }
 
-function KeyLine({ view, provider, onSave, onRemove }: KeyLineProps) {
+export function KeyLine({ view, provider, onSave, onRemove }: KeyLineProps) {
   const [mode, setMode] = useState<'shown' | 'replace' | 'remove'>('shown')
   const [value, setValue] = useState('')
   const [note, setNote] = useState<Note | null>(null)

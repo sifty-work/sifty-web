@@ -756,6 +756,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/web-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getApiWeb-search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["patchApiWeb-search"];
+        trace?: never;
+    };
     "/api/work": {
         parameters: {
             query?: never;
@@ -1578,6 +1594,11 @@ export interface components {
             interval: string;
             max_age_months: number | null;
         };
+        searchProvider: {
+            label: string;
+            name: string;
+            quotaLeft?: number | null;
+        };
         secretPut: {
             value: string;
         };
@@ -1603,6 +1624,13 @@ export interface components {
             revision: number;
             /** Format: int64 */
             version: number;
+        };
+        webSearchPatch: {
+            provider: string;
+        };
+        webSearchResp: {
+            provider: string;
+            providers: components["schemas"]["searchProvider"][];
         };
         workFailed: {
             at: string;
@@ -3211,6 +3239,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VersionResp"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    "getApiWeb-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["webSearchResp"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    "patchApiWeb-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["webSearchPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["webSearchResp"];
                 };
             };
             "4XX": components["responses"]["Error"];

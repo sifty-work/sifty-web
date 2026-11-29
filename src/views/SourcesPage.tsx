@@ -10,6 +10,7 @@ import { LogsPanel } from './LogsPanel.tsx'
 import { ModelsPanel } from './ModelsPanel.tsx'
 import { OfflineNotice } from './OfflineNotice.tsx'
 import { VacancyPagePanel } from './VacancyPagePanel.tsx'
+import { WebSearchPanel } from './WebSearchPanel.tsx'
 import { WorkPanel } from './WorkPanel.tsx'
 
 interface Props {
@@ -138,6 +139,13 @@ export function SourcesPage({ startPanel, opened, status, applyStatus, statusTex
       icon: MODELS_ICON,
       panels: [
         { id: 'models', label: 'Models', body: <ModelsPanel /> },
+      ],
+    },
+    {
+      title: 'Web search',
+      icon: <Icon name="search" size={24} />,
+      panels: [
+        { id: 'web-search', label: 'Web search', body: <WebSearchPanel /> },
       ],
     },
     {
