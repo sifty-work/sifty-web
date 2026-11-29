@@ -81,16 +81,17 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const lines = [answersLine(counts, words), fillLine, sent ? movedText : 'Not yet']
   const titles = ['Answers', letter ? 'Send the e-mail' : 'Fill the form', 'Applied']
 
-  let next: { label: string; run: () => void; busy?: boolean } | null = null
-  if (step === 1 && auto) next = { label: 'Continue & fill form', run: () => void fill(), busy: filling }
-  else if (step === 1) next = { label: 'Continue', run: () => setChosen(2) }
-  else if (step === 2 && letter) next = long ? { label: 'Too long for a mail link: Copy', run: () => void copyMail() } : { label: 'Open in mail', run: openMail }
-  else if (step === 2 && auto) next = { label: 'Fill the form', run: () => void fill(), busy: filling }
-  else if (step === 2 && apply) next = { label: 'Fill the form', run: openSite }
-  else if (step === 2) next = { label: 'Continue', run: () => setChosen(3) }
-  else if (applied && !sent) next = { label: 'Applied', run: () => onAction('applied') }
+  let next: { label: string; run: () => void; busy?: boolean; off?: boolean } | null = null
+  if (step === 1) {
+    const off = extension === undefined && !letter
+    if (auto) next = { label: 'Continue & fill form', run: () => void fill(), busy: filling }
+    else if (letter) next = long ? { label: 'Continue & copy e-mail', run: () => void copyMail() } : { label: 'Continue & open in mail', run: openMail }
+    else if (apply) next = { label: 'Continue & open form', run: openSite, off }
+    else next = { label: 'Continue', run: () => setChosen(3), off }
+  } else if (step === 2 && auto) next = { label: 'Fill the form', run: () => void fill(), busy: filling }
+  else if (step === 3 && applied && !sent) next = { label: 'Applied', run: () => onAction('applied') }
 
-  const showCopy = step === 2 && letter !== null && !long
+  const showMail = step === 3 && letter !== null && !sent
   const showOpen = apply && !sent && (step === 3 || (step === 2 && auto))
   const showFillAgain = step === 3 && auto && !sent
   const showSearch = step >= 2 && !sent && apply?.search
@@ -110,12 +111,14 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
           </li>
         ))}
       </ol>
-      {next && <button className="app-next" disabled={next.busy} onClick={next.run}>{next.label}</button>}
-      {step === 2 && extension === null && !letter && <p className="app-next-hint">Install the Sifty extension to fill it for you.</p>}
+      {next && <button className="app-next" disabled={next.busy || next.off} onClick={next.run}>{next.label}</button>}
+      {step === 1 && long && <p className="app-next-hint">Too long for a mail link.</p>}
+      {step !== 2 && !sent && extension === null && apply && !letter && <p className="app-next-hint">Install the Sifty extension to fill it for you.</p>}
       {note && <p className="app-next-hint" role="status">{note}</p>}
-      {(showOpen || showFillAgain || showSearch || showCopy) && (
+      {(showOpen || showFillAgain || showSearch || showMail) && (
         <div className="app-step-links">
-          {showCopy && <button className="app-link" onClick={() => void copyMail()}>Copy</button>}
+          {showMail && !long && <button className="app-link" onClick={openMail}>Open in mail</button>}
+          {showMail && <button className="app-link" onClick={() => void copyMail()}>Copy</button>}
           {showFillAgain && <button className="app-link" disabled={filling} onClick={() => void fill()}>Fill the form again</button>}
           {showOpen && <button className="app-link" onClick={openSite}>{apply.label} ↗</button>}
           {showSearch && <button className="app-link" disabled={locating} onClick={() => void locate()}>{apply.via}</button>}
