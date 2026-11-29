@@ -125,10 +125,10 @@
 .settings-nav button:hover{background:var(--paper)}
 .settings-nav button.active{background:#141416;color:#fff}
 .settings-main{min-width:0;overflow-y:auto}
-.settings-content{padding:28px 36px 60px}
-.settings-content h1{margin:0;font-size:26px;letter-spacing:-.02em;color:#111}
-.settings-content .lead{margin:4px 0 20px;color:var(--ink-3)}
-.s-card{background:#fff;border-radius:14px;padding:18px 22px;margin-bottom:14px}
+.settings-content{padding:56px 64px 96px 64px;max-width:1120px}
+.settings-content h1{margin:0;font-size:32px;font-weight:700;letter-spacing:-.02em;color:#111}
+.settings-content .lead{margin:6px 0 32px;font-size:14px;color:var(--ink-3)}
+.s-card{background:var(--soft);border-radius:14px;padding:18px 22px;margin-bottom:14px}
 .s-card h2{margin:0 0 12px;font-size:15px;color:#111}
 .s-card pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);border-radius:8px;padding:10px 12px;font-size:12px}
 .settings-page button{background:var(--well);color:var(--ink)}
@@ -151,7 +151,7 @@
 @media(max-width:900px){.settings-page{grid-template-columns:minmax(0,1fr)}.settings-nav{display:flex;gap:4px;overflow-x:auto;padding:10px}.settings-nav>div{display:flex;gap:4px}.settings-nav p{display:none}.settings-nav button{white-space:nowrap;width:auto}.settings-nav button small{display:none}.settings-content{padding:20px 16px 48px}}
 .settings-main .sites-table{width:100%;border-collapse:separate;border-spacing:0 4px;margin:8px 0 16px}
 .settings-main .sites-table th{text-align:left;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#a1a1aa;padding:0 12px 4px;border:0}
-.settings-main .sites-table td{background:#fff;padding:10px 12px;border:0;vertical-align:middle}
+.settings-main .sites-table td{background:var(--soft);padding:10px 12px;border:0;vertical-align:middle}
 .settings-main .sites-table td:first-child{border-radius:9px 0 0 9px;font-weight:600}.settings-main .sites-table td:last-child{border-radius:0 9px 9px 0;text-align:right}
 .settings-main .sites-table.work-table td:last-child{text-align:left}
 
@@ -188,9 +188,8 @@
 .s-switch[aria-checked=true] .s-track{background:var(--accent-strong)}
 
 .settings-nav{background:var(--rail)!important;padding:20px 12px;display:flex;flex-direction:column;gap:24px}
-.settings-group h2{margin:0 0 6px;padding:0 10px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--rail-ink)}
-.settings-group h2 svg{color:var(--rail-muted)}
-.settings-group-items{background:var(--rail-well);border-radius:10px;padding:4px;display:grid;gap:2px}
+.settings-group h2{margin:0 0 6px;padding:0 10px;font-size:12px;font-weight:500;color:var(--rail-muted)}
+.settings-group-items{display:grid;gap:2px}
 .settings-page .settings-nav .settings-group-items button{display:block;width:100%;margin:0;text-align:left;background:transparent;color:var(--rail-muted);font-size:14px;font-weight:500;padding:8px 10px;border-radius:7px}
 .settings-page .settings-nav .settings-group-items button:hover{background:var(--rail-hover);color:var(--rail-ink)}
 .settings-page .settings-nav .settings-group-items button.active{background:var(--rail-raised);color:var(--rail-ink);font-weight:600}
@@ -220,7 +219,8 @@ html :is(.state-expired){background:var(--decide-pill)!important;color:var(--dec
 }
 
 :root{--paper:#ececef;--well:#dfdfe3;--well-2:#d4d4d9;--well-hover:#d4d4d9}
-html .settings-page>.settings-main,html .workspace>.detail{background:var(--paper)!important}
+html .workspace>.detail{background:var(--paper)!important}
+html .settings-page>.settings-main{background:var(--card)!important}
 
 
 
@@ -263,3 +263,32 @@ html .settings-page>.settings-main,html .workspace>.detail{background:var(--pape
 .toast .toast-close:hover{background:var(--well);color:var(--ink)}
 .toast .toast-action{order:1;flex:none;padding:5px 10px;border-radius:6px;background:var(--well);color:var(--ink);font-size:13px}
 .toast .toast-action:hover{background:var(--well-2)}
+
+.settings-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.settings-head-action{display:flex;align-items:center;gap:12px;padding-top:6px}
+.band{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px 48px;margin-bottom:64px}
+.band-about h2{margin:0 0 6px;font-size:20px;font-weight:600;color:var(--ink)}
+.band-about p{margin:0;font-size:14px;line-height:1.5;color:var(--ink-3)}
+.band-row{display:flex;align-items:center;gap:16px;min-height:56px}
+.band-label{flex:1;min-width:0;display:grid}
+.band-label strong{font-size:15px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.band-label small{font-size:12px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.band-row.setting{justify-content:flex-start}
+.band-row.setting .band-label{flex:none;width:200px}
+.band-row.setting .band-note{text-align:left}
+.band-note{font-size:13px;color:var(--ink-3);text-align:right;display:inline-flex;align-items:center;gap:6px}
+.band-note .attention{color:var(--warn-ink)}
+.band-rows .refusal{margin:0 0 8px}
+.settings-page .row-remove{background:transparent;color:var(--ink-3);padding:6px;opacity:0;display:inline-flex}
+.band-row:hover .row-remove,.band-row:focus-within .row-remove,.row-remove:focus-visible{opacity:1}
+.settings-page .row-remove:hover:not(:disabled){background:var(--danger-bg);color:var(--danger-solid)}
+.settings-page .band-rows .sites-add-form{background:var(--soft);border-radius:12px;padding:14px;margin-top:8px}
+.settings-page .band-rows .sites-add-form :is(input){background:var(--card)}
+.age-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.age-form input{width:88px}
+.choice{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--soft)}
+.settings-page .choice button{background:transparent;color:var(--ink-3);font-size:13px;font-weight:500;padding:6px 14px;border-radius:8px}
+.settings-page .choice button:hover:not(:disabled){background:transparent;color:var(--ink)}
+.settings-page .choice button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px #0002}
+@media(max-width:900px){.band{grid-template-columns:minmax(0,1fr);margin-bottom:40px}.settings-content{padding:24px 16px 48px}}
+@media(hover:none){.settings-page .row-remove{opacity:1}}

@@ -1,0 +1,56 @@
+import type { ReactNode } from 'react'
+
+export function SettingsHead({ title, lead, action }: { title: string; lead: string; action?: ReactNode }) {
+  return (
+    <header className="settings-head">
+      <div>
+        <h1>{title}</h1>
+        <p className="lead">{lead}</p>
+      </div>
+      {action}
+    </header>
+  )
+}
+
+export function Band({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <section className="band">
+      <div className="band-about">
+        <h2>{title}</h2>
+        {note && <p>{note}</p>}
+      </div>
+      <div className="band-rows">{children}</div>
+    </section>
+  )
+}
+
+export function Row({ label, small, note, setting, children }: { label: ReactNode; small?: string; note?: ReactNode; setting?: boolean; children?: ReactNode }) {
+  return (
+    <div className={setting ? 'band-row setting' : 'band-row'}>
+      <div className="band-label">
+        <strong>{label}</strong>
+        {small && <small>{small}</small>}
+      </div>
+      {!setting && note && <span className="band-note">{note}</span>}
+      {children}
+      {setting && note && <span className="band-note">{note}</span>}
+    </div>
+  )
+}
+
+export function Choice<T extends string>({ value, options, label, onChange }: {
+  value: T
+  options: { value: T; label: string }[]
+  label: string
+  onChange: (v: T) => void
+}) {
+  return (
+    <div className="choice" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}

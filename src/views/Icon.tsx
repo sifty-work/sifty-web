@@ -2,7 +2,7 @@ export function Icon({
   name,
   size = 16,
 }: {
-  name: 'search' | 'filters' | 'settings' | 'clock' | 'target' | 'pencil' | 'user' | 'trash'
+  name: 'search' | 'filters' | 'settings' | 'clock' | 'pencil' | 'user' | 'trash'
   size?: number
 }) {
   return (
@@ -34,11 +34,6 @@ export function Icon({
         <>
           <circle cx="12" cy="12" r="8.5" />
           <path d="M12 7.5V12l3 2" />
-        </>
-      ) : name === 'target' ? (
-        <>
-          <circle cx="12" cy="12" r="8" />
-          <circle cx="12" cy="12" r="3" />
         </>
       ) : name === 'pencil' ? (
         <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />

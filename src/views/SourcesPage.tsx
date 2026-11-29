@@ -4,12 +4,13 @@ import { useExclusions } from '../state/exclusions.ts'
 import { useSources } from '../state/sources.ts'
 import { type UseRemoteResult } from '../state/work.ts'
 import { announce, failure, retract, type Note } from '../state/messages.ts'
-import { Refusal } from './Refusal.tsx'
 import { Icon } from './Icon.tsx'
+import { Refusal } from './Refusal.tsx'
 import { AdvancedPanel } from './AdvancedPanel.tsx'
 import { LogsPanel } from './LogsPanel.tsx'
 import { ModelsPanel } from './ModelsPanel.tsx'
 import { OfflineNotice } from './OfflineNotice.tsx'
+import { Band, Row, SettingsHead } from './SettingsBand.tsx'
 import { VacancyPagePanel } from './VacancyPagePanel.tsx'
 import { WebSearchPanel } from './WebSearchPanel.tsx'
 import { WorkPanel } from './WorkPanel.tsx'
@@ -34,18 +35,14 @@ const INTERVAL_OPTIONS = [
   { label: '7 days', value: '168h' },
 ]
 
-const COLLECTION_ICON = <path d="M3 5h18M6 12h12M10 19h4" />
-
-const MODELS_ICON = (
-  <>
-    <rect x="6" y="6" width="12" height="12" rx="2" />
-    <path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" />
-  </>
-)
-
-const ADVANCED_ICON = <path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6" />
-
-const MONITOR_ICON = <path d="M3 12h4l3-7 4 14 3-7h4" />
+function siteAddress(url: string) {
+  try {
+    const u = new URL(url)
+    return u.host.replace(/^www\./, '') + (u.pathname === '/' ? '' : u.pathname)
+  } catch {
+    return url
+  }
+}
 
 export function SourcesPage({ startPanel, opened, status, applyStatus, statusText, work }: Props) {
   const { state, add, toggle, remove, updateSchedule, setAgeLimit, addNote } = useSources()
@@ -99,7 +96,6 @@ export function SourcesPage({ startPanel, opened, status, applyStatus, statusTex
   const groups = [
     {
       title: 'Collection',
-      icon: COLLECTION_ICON,
       panels: [
         {
           id: 'sources',
@@ -120,7 +116,7 @@ export function SourcesPage({ startPanel, opened, status, applyStatus, statusTex
                 urlVal={urlVal}
                 addNote={addNote}
                 ageVal={ageDraft ?? storedAge}
-                ageSaved={ageDraft === null}
+                ageSaved={ageDraft === null || ageDraft.trim() === storedAge}
                 ageNote={ageNote}
                 onAgeChange={setAgeDraft}
                 onAgeSave={(e) => void saveAge(e)}
@@ -135,32 +131,18 @@ export function SourcesPage({ startPanel, opened, status, applyStatus, statusTex
             ),
         },
         { id: 'exclusions', label: 'Exclusions', body: <ExclusionsPanel /> },
-      ],
-    },
-    {
-      title: 'Models',
-      icon: MODELS_ICON,
-      panels: [
-        { id: 'models', label: 'Models', body: <ModelsPanel /> },
-      ],
-    },
-    {
-      title: 'Web search',
-      icon: <Icon name="search" size={24} />,
-      panels: [
         { id: 'web-search', label: 'Web search', body: <WebSearchPanel /> },
       ],
     },
     {
-      title: 'Vacancy page',
-      icon: <Icon name="target" size={24} />,
+      title: 'Sifty',
       panels: [
-        { id: 'vacancy-page', label: 'Facts', body: <VacancyPagePanel /> },
+        { id: 'models', label: 'Models', body: <ModelsPanel /> },
+        { id: 'vacancy-page', label: 'Vacancy page', body: <VacancyPagePanel /> },
       ],
     },
     {
       title: 'Monitor',
-      icon: MONITOR_ICON,
       panels: [
         { id: 'monitor', label: 'Background work', body: <WorkPanel work={work} /> },
         { id: 'logs', label: 'Logs', body: <LogsPanel /> },
@@ -168,7 +150,6 @@ export function SourcesPage({ startPanel, opened, status, applyStatus, statusTex
     },
     {
       title: 'Advanced',
-      icon: ADVANCED_ICON,
       panels: [
         { id: 'advanced', label: 'Settings file', body: <AdvancedPanel /> },
       ],
@@ -182,12 +163,7 @@ export function SourcesPage({ startPanel, opened, status, applyStatus, statusTex
       <nav className="settings-nav" aria-label="Settings sections">
         {groups.map((g) => (
           <div className="settings-group" key={g.title}>
-            <h2>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                {g.icon}
-              </svg>
-              {g.title}
-            </h2>
+            <h2>{g.title}</h2>
             <div className="settings-group-items">
               {g.panels.map((p) => (
                 <button
@@ -245,137 +221,128 @@ function SourcesPanel({
 }: SourcesPanelProps) {
   return (
     <>
-      <h1>Source sites</h1>
-      <p className="lead">Sites are searched during collection. Disable a site to pause it without removing it.</p>
+      <SettingsHead
+        title="Sources"
+        lead="Sites Sifty searches when it collects vacancies."
+        action={
+          <div className="settings-head-action">
+            {statusText && <span className="muted">{statusText}</span>}
+            <button className="primary" disabled={isCollecting} onClick={onCollect}>
+              Collect jobs
+            </button>
+          </div>
+        }
+      />
 
-      {sources.length > 0 && (
-        <table className="sites-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>URL</th>
-              <th>Status</th>
-              <th>Enabled</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {sources.map((s) => (
-              <tr key={s.key}>
-                <td>{s.name || <span className="muted">—</span>}</td>
-                <td>
-                  {s.url
-                    ? <a href={s.url} target="_blank" rel="noreferrer" className="site-url">{s.url}</a>
-                    : <span className="muted">—</span>}
-                </td>
-                <td>
-                  {s.status && (
-                    <span
-                      className="site-url"
-                      style={s.status.attention ? { color: '#a26a00' } : undefined}
-                    >
-                      {s.status.attention && '⚠ '}{s.status.text}
-                    </span>
-                  )}
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    role="switch"
-                    className="s-switch"
-                    aria-checked={s.enabled}
-                    aria-label={`${s.name || s.url} enabled`}
-                    disabled={busy}
-                    onClick={() => onToggle(s.key, !s.enabled)}
-                  >
-                    <span className="s-track" aria-hidden="true"><span /></span>
-                  </button>
-                </td>
-                <td>
-                  <button disabled={busy} onClick={() => onRemove(s.key)}>Remove</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-
-      {sources.length === 0 && <p className="muted">No sites configured yet.</p>}
-
-      <form className="sites-add-form" onSubmit={onAdd}>
-        <label htmlFor="site-name">
-          Site name
+      <Band title="Sites" note="Switch a site off to pause it without removing it.">
+        {sources.length === 0 && <p className="muted">No sites configured yet.</p>}
+        {sources.map((s) => {
+          const address = s.url ? siteAddress(s.url) : '—'
+          const name = s.name || address
+          return (
+            <Row
+              key={s.key}
+              label={name}
+              small={address}
+              note={
+                !s.enabled
+                  ? 'Paused'
+                  : s.status && (
+                      <span className={s.status.attention ? 'attention' : undefined}>
+                        {s.status.attention && '⚠ '}{s.status.text}
+                      </span>
+                    )
+              }
+            >
+              <button
+                type="button"
+                role="switch"
+                className="s-switch"
+                aria-checked={s.enabled}
+                aria-label={`${name} enabled`}
+                disabled={busy}
+                onClick={() => onToggle(s.key, !s.enabled)}
+              >
+                <span className="s-track" aria-hidden="true"><span /></span>
+              </button>
+              <button type="button" className="row-remove" title="Remove" aria-label={`Remove ${name}`} disabled={busy} onClick={() => onRemove(s.key)}>
+                <Icon name="trash" size={16} />
+              </button>
+            </Row>
+          )
+        })}
+        <form className="sites-add-form" onSubmit={onAdd}>
           <input
             id="site-name"
+            aria-label="Site name"
             value={nameVal}
             onChange={(e) => onNameChange(e.target.value)}
-            placeholder="e.g. LinkedIn"
+            placeholder="Site name, e.g. LinkedIn"
           />
-        </label>
-        <label htmlFor="site-url">
-          URL (optional)
           <input
             id="site-url"
+            aria-label="Site address"
             value={urlVal}
             onChange={(e) => onUrlChange(e.target.value)}
-            placeholder="https://…"
+            placeholder="https://… (optional)"
           />
-        </label>
-        <button className="primary" type="submit" disabled={busy || (!nameVal.trim() && !urlVal.trim())}>
-          Add site
-        </button>
-        <Refusal note={addNote} />
-      </form>
+          <button type="submit" disabled={busy || (!nameVal.trim() && !urlVal.trim())}>
+            Add site
+          </button>
+          <Refusal note={addNote} />
+        </form>
+      </Band>
 
-      <section className="s-card" style={{ marginTop: 14 }}>
-        <div className="s-switch-row">
+      <Band title="Collection" note="When Sifty collects and what it skips.">
+        <Row
+          label="Collect automatically"
+          setting
+          note={
+            auto ? (
+              <>
+                On · every{' '}
+                <select
+                  value={interval}
+                  aria-label="Collection interval"
+                  disabled={busy}
+                  onChange={(e) => onUpdateSchedule(auto, e.target.value)}
+                >
+                  {intervalOpts.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </select>
+              </>
+            ) : 'Off · you start collection with Collect jobs'
+          }
+        >
           <button
             type="button"
             role="switch"
             className="s-switch"
             aria-checked={auto}
+            aria-label="Collect automatically"
             disabled={busy}
             onClick={() => onUpdateSchedule(!auto, interval)}
           >
             <span className="s-track" aria-hidden="true"><span /></span>
-            Collect automatically
           </button>
-        </div>
-        {auto && (
-          <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span>Every</span>
-            <select
-              value={interval}
-              disabled={busy}
-              onChange={(e) => onUpdateSchedule(auto, e.target.value)}
-            >
-              {intervalOpts.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
-          </div>
-        )}
-        <form onSubmit={onAgeSave} style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <label htmlFor="max-age-months">Do not collect roles published more than</label>
-          <input
-            id="max-age-months"
-            type="number"
-            style={{ width: 80 }}
-            value={ageVal}
-            placeholder="no limit"
-            onChange={(e) => onAgeChange(e.target.value)}
-          />
-          <span>months ago</span>
-          <button type="submit" disabled={busy || ageSaved}>Save</button>
-        </form>
+        </Row>
+        <Row label="Skip older roles" setting>
+          <form className="age-form" onSubmit={onAgeSave}>
+            <label htmlFor="max-age-months">Published more than</label>
+            <input
+              id="max-age-months"
+              type="number"
+              value={ageVal}
+              placeholder="no limit"
+              onChange={(e) => onAgeChange(e.target.value)}
+            />
+            <span>months ago</span>
+            {!ageSaved && <button type="submit" disabled={busy}>Save</button>}
+          </form>
+        </Row>
         <Refusal note={ageNote} />
-        <div style={{ marginTop: 14 }}>
-          <button className="primary" disabled={isCollecting} onClick={onCollect}>
-            Collect jobs
-          </button>
-          {statusText && <span className="muted" style={{ marginLeft: 10 }}>{statusText}</span>}
-        </div>
-      </section>
+      </Band>
     </>
   )
 }

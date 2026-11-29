@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { FactSetting, getVacancyPage, patchVacancyPage, VacancyPageResponse } from '../api/client.ts'
 import { announce, failure } from '../state/messages.ts'
+import { Band, Choice, Row, SettingsHead } from './SettingsBand.tsx'
 
 export function VacancyPagePanel() {
   const [facts, setFacts] = useState<FactSetting[]>([])
@@ -9,25 +10,19 @@ export function VacancyPagePanel() {
 
   return (
     <>
-      <h1>Vacancy page</h1>
-      <p className="lead">Facts set to Only when stated are hidden on a vacancy that does not state them.</p>
-      <section className="s-card">
-        <table className="sites-table">
-          <tbody>
-            {facts.map((fact) => (
-              <tr key={fact.name}>
-                <td>{fact.name}</td>
-                <td>
-                  <select value={fact.onlyWhenStated ? 'stated' : 'always'} aria-label={`${fact.name} on the vacancy page`} onChange={(e) => void run(patchVacancyPage({ name: fact.name, onlyWhenStated: e.target.value === 'stated' }))}>
-                    <option value="always">Always</option>
-                    <option value="stated">Only when stated</option>
-                  </select>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+      <SettingsHead title="Vacancy page" lead="Which facts the vacancy page shows." />
+      <Band title="Facts" note="“Only when stated” hides a fact on vacancies that do not mention it, instead of showing “Not stated”.">
+        {facts.map((fact) => (
+          <Row key={fact.name} label={fact.name} setting>
+            <Choice
+              value={fact.onlyWhenStated ? 'stated' : 'always'}
+              label={`${fact.name} on the vacancy page`}
+              options={[{ value: 'always', label: 'Always' }, { value: 'stated', label: 'Only when stated' }]}
+              onChange={(v) => void run(patchVacancyPage({ name: fact.name, onlyWhenStated: v === 'stated' }))}
+            />
+          </Row>
+        ))}
+      </Band>
     </>
   )
 }
