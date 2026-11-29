@@ -5,11 +5,12 @@ export type MarkKind = 'ok' | 'low' | 'no' | 'none' | 'unknown'
 const CHECK_PATH = 'M3.5 8.5l3 3 6-7'
 const CROSS_PATH = 'M4.5 4.5l7 7M11.5 4.5l-7 7'
 
-export function Mark({ kind }: { kind?: MarkKind }) {
+export function Mark({ kind, label }: { kind?: MarkKind, label?: string }) {
   if (!kind) return <span className="ov-mark" />
-  if (kind === 'none' || kind === 'unknown') return <span className={`ov-mark ${kind}`} aria-hidden="true">{kind === 'none' ? '–' : '?'}</span>
+  const hint = label ? { title: label, 'aria-label': label, role: 'img' } : { 'aria-hidden': true }
+  if (kind === 'none' || kind === 'unknown') return <span className={`ov-mark ${kind}`} {...hint}>{kind === 'none' ? '–' : '?'}</span>
   return (
-    <span className={`ov-mark ${kind}`} aria-hidden="true">
+    <span className={`ov-mark ${kind}`} {...hint}>
       <svg viewBox="0 0 16 16">
         <path d={kind === 'no' ? CROSS_PATH : CHECK_PATH} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -40,7 +41,7 @@ function capitalised(text: string): string {
 function markOf(tile: Tile): MarkKind | undefined {
   if (!isStated(tile)) return undefined
   if (tile.bucket === 'never' || tile.verdict === '✕') return 'no'
-  if (tile.bucket === 'unwanted') return 'low'
+  if (tile.bucket === 'unwanted' || tile.verdict === '≈') return 'low'
   return tile.verdict === '✓' ? 'ok' : undefined
 }
 
@@ -67,7 +68,7 @@ export function FitFacts({ tiles, published, publishedAt }: { tiles: Tile[], pub
             <dd className={stated ? undefined : 'unknown'} title={tile.full}>
               {stated ? capitalised(tile.value) : 'Not stated'}
               {tile.converted && <span className="ov-approx">{tile.converted}</span>}
-              {kind && <Mark kind={kind} />}
+              {kind && <Mark kind={kind} label={(tile.verdict === '≈' || tile.verdict === '✕') && tile.line ? tile.line : undefined} />}
             </dd>
           </div>
         )
