@@ -3,8 +3,8 @@ import {
   AvailabilitySection, DemographicsSection, ExperienceSection, LanguagesSection, OtherRequirementsSection, SkillsSection,
 } from './ProfileDetails.tsx'
 import {
-  addExclusion, getExclusions, removeExclusion,
-  type Exclusion, type Location, type MeData, type MePatchReq, type ProfileDetailResp, type ProfilePatchReq, type WorkAuthorization,
+  addExclusion, getExclusions, getProfileReach, removeExclusion,
+  type Exclusion, type Location, type MeData, type MePatchReq, type ProfileDetailResp, type ProfilePatchReq, type ProfileReachResp, type WorkAuthorization,
 } from '../api/client.ts'
 import { announce, describe, failure, retract } from '../state/messages.ts'
 import { countryName, geoLabel, labelOf, regionLabel } from '../state/profile.ts'
@@ -148,6 +148,18 @@ function Tags({ label, values, placeholder, hint, onChange }: {
 function SearchSection({ data }: { data: ProfilePageData }) {
   const { profile } = data
   const eff = profile?.effective
+  const [reach, setReach] = useState<ProfileReachResp | null>(null)
+  const id = profile?.id
+  const terms = JSON.stringify([eff?.targetRoles, eff?.keywords, eff?.allOf])
+
+  const [stamp, setStamp] = useState(0)
+  useEffect(() => {
+    if (id == null) return
+    let live = true
+    void getProfileReach(id).then((r) => { if (live) setReach(r) })
+      .catch((e) => announce(failure(`The search counts could not be loaded. ${describe(e, '')}`.trim()), 'search-reach'))
+    return () => { live = false }
+  }, [id, terms, stamp])
   const [f, setF] = useState<{ roles: string[]; words: string[]; all: string[] }>({ roles: [], words: [], all: [] })
   const [except, setExcept] = useState<Exclusion[]>([])
 
@@ -171,18 +183,23 @@ function SearchSection({ data }: { data: ProfilePageData }) {
       for (const v of next.filter((x) => !list.some((e) => e.value === x))) list = words(await addExclusion('word', v, profile.id))
       for (const e of list.filter((x) => !next.includes(x.value))) list = words(await removeExclusion(e.id, profile.id))
       setExcept(list)
+      setStamp((n) => n + 1)
     } catch (e) { announce(failure(e, 'Could not change the excluded words'), 'excluded-words') }
   }
 
-  const line = (v?: string[]) => v?.length ? v.join(', ') : <None/>
+  const count = (counts: { term: string; count: number }[] | undefined, t: string) => counts?.find((c) => c.term === t.trim())?.count
+  const line = (v?: string[], counts?: { term: string; count: number }[]) => v?.length
+    ? v.map((t, i) => <span key={t}>{i ? ', ' : ''}{t}{count(counts, t) == null ? null : <i className="pf-count">{count(counts, t)?.toLocaleString('en-US')}</i>}</span>)
+    : <None/>
 
   return <Editable title="Search" text="What Sifty looks for when it collects vacancies for this profile." editor={editor}
     rows={<>
-      <Row label="Roles" hint="in the title">{line(eff?.targetRoles)}</Row>
-      <Row label="Words" hint="anywhere in the listing">{line(eff?.keywords)}</Row>
-      <Row label="All of these">{line(eff?.allOf)}</Row>
+      <Row label="Roles" hint="in the title">{line(eff?.targetRoles, reach?.roles)}</Row>
+      <Row label="Words" hint="anywhere in the listing">{line(eff?.keywords, reach?.keywords)}</Row>
+      <Row label="All of these">{line(eff?.allOf, reach?.allOf)}</Row>
       <Row label="Except">{line(except.map((e) => e.value))}</Row>
     </>}
+    after={reach ? <p className="pf-hint pf-reach">{`${reach.unseen.toLocaleString('en-US')} of ${reach.total.toLocaleString('en-US')} collected roles match no profile's search`}</p> : null}
     form={<>
       <Tags label="Roles" values={f.roles} placeholder="Add a role" hint="looked for in the title" onChange={(roles) => setF((x) => ({ ...x, roles }))}/>
       <Tags label="Words" values={f.words} placeholder="Add a word" hint="at least one must appear; when roles are set, the title must also hold one" onChange={(words) => setF((x) => ({ ...x, words }))}/>

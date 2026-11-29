@@ -4,6 +4,7 @@ export type VacancyRow = components['schemas']['Row']
 export type ProfileListItem = components['schemas']['ProfileListItem']
 export type ProfileListResp = components['schemas']['ProfileListResp']
 export type ProfileDetailResp = components['schemas']['ProfileDetailResp']
+export type ProfileReachResp = components['schemas']['ReachResp']
 export type ProfileData = components['schemas']['ProfileData']
 export type ProfilePatchReq = components['schemas']['ProfilePatchReq']
 export type MeData = components['schemas']['MeData']
@@ -300,6 +301,9 @@ export function createProfile(name: string): Promise<ProfileDetailResp> {
 }
 export function getProfile(id: number): Promise<ProfileDetailResp> {
   return request<ProfileDetailResp>('GET', `/api/profiles/${id}`)
+}
+export function getProfileReach(id: number): Promise<ProfileReachResp> {
+  return request<ProfileReachResp>('GET', `/api/profiles/${id}/reach`)
 }
 export function patchProfile(id: number, req: ProfilePatchReq): Promise<ProfileDetailResp> {
   return request<ProfileDetailResp>('PATCH', `/api/profiles/${id}`, req)

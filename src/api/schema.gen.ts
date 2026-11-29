@@ -356,6 +356,22 @@ export interface paths {
         patch: operations["patchApiProfilesId"];
         trace?: never;
     };
+    "/api/profiles/{id}/reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getApiProfilesIdReach"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/proposals": {
         parameters: {
             query?: never;
@@ -1375,6 +1391,15 @@ export interface components {
             id: number;
             question?: string | null;
         };
+        ReachResp: {
+            allOf: components["schemas"]["TermCount"][];
+            keywords: components["schemas"]["TermCount"][];
+            roles: components["schemas"]["TermCount"][];
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            unseen: number;
+        };
         ReasonChoice: {
             label: string;
             reason: string;
@@ -1550,6 +1575,11 @@ export interface components {
             offline: boolean;
             recovered: components["schemas"]["RecoveredFile"][];
             version: string;
+        };
+        TermCount: {
+            /** Format: int64 */
+            count: number;
+            term: string;
         };
         Tile: {
             bucket?: string;
@@ -2537,6 +2567,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileDetailResp"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    getApiProfilesIdReach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReachResp"];
                 };
             };
             "4XX": components["responses"]["Error"];

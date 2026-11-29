@@ -316,6 +316,8 @@ html .profile-screen:has(.pf-page){background:#fff!important}
 .pf-frow>span{padding-top:7px;font-size:14px;font-weight:500;color:var(--ink)}
 .pf-fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:36px;font-size:14px;color:var(--ink-3)}
 .pf-hint{font-size:13px;color:var(--ink-4)}
+.pf-count{margin-left:6px;font-size:13px;font-style:normal;color:var(--ink-4)}
+.pf-reach{margin:4px 0 0}
 .pf-wide{width:100%}
 .pf-sm{width:90px}
 .pf-num{width:110px}
