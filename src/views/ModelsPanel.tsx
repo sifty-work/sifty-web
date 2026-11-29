@@ -4,11 +4,20 @@ import { type Note } from '../state/messages.ts'
 import { useModels } from '../state/models.ts'
 import { useSecrets } from '../state/secrets.ts'
 import { Refusal } from './Refusal.tsx'
+import { Band, Row, SettingsHead, Switch } from './SettingsBand.tsx'
 
 const WORK_NAMES: Record<string, string> = {
   reading: 'Reading',
   shortlist_check: 'Shortlist check',
   preparation: 'Preparation',
+}
+
+const WORK_NOTES: Record<string, string> = {
+  reading: 'facts of your documents and company domains',
+  shortlist_check: 'checks requirements against your profile',
+  preparation: 'drafts your answers',
+  rewriting: 'rewrites after your comments',
+  facts: 'sorts your facts and saved answers',
 }
 
 export function workName(kind: string): string {
@@ -45,93 +54,59 @@ export function ModelsPanel() {
 
   return (
     <>
-      <h1>Models</h1>
-      <p className="lead">Each kind of work uses the provider you choose. Nothing paid is used in bulk unless you allow it.</p>
+      <SettingsHead title="Models" lead="Each kind of work uses the provider you choose. Nothing paid is used in bulk unless you allow it." />
 
-      <section className="s-card">
-        <h2>Work</h2>
-        <table className="sites-table">
-          <thead>
-            <tr>
-              <th>Work</th>
-              <th>Provider</th>
-            </tr>
-          </thead>
-          <tbody>
-            {models.work.map((w) => (
-              <tr key={w.kind}>
-                <td>{workName(w.kind)}</td>
-                <td>
-                  <select
-                    value={w.provider}
-                    aria-label={`${workName(w.kind)} provider`}
-                    onChange={(e) => void save({ work: { [w.kind]: e.target.value } })}
-                  >
-                    <option value="">Not chosen</option>
-                    {options(w).map((name) => (
-                      <option key={name} value={name}>{name}</option>
-                    ))}
-                  </select>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+      <Band title="Work" note="Which provider does what.">
+        {models.work.map((w) => (
+          <Row key={w.kind} label={workName(w.kind)} small={WORK_NOTES[w.kind]} setting>
+            <select
+              value={w.provider}
+              aria-label={`${workName(w.kind)} provider`}
+              onChange={(e) => void save({ work: { [w.kind]: e.target.value } })}
+            >
+              <option value="">Not chosen</option>
+              {options(w).map((name) => (
+                <option key={name} value={name}>{name}</option>
+              ))}
+            </select>
+          </Row>
+        ))}
+      </Band>
 
-      <section className="s-card">
-        <h2>Providers</h2>
-        {models.providers.length === 0
-          ? <p className="muted">No providers configured yet.</p>
-          : (
-            <table className="sites-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Kind</th>
-                  <th>Model</th>
-                  <th>Cost</th>
-                  <th>State</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {models.providers.map((p: ProviderView) => [
-                  <tr key={p.name}>
-                    <td>{p.name}</td>
-                    <td>{p.kind}</td>
-                    <td>{p.model || <span className="muted">—</span>}</td>
-                    <td>{p.cost}</td>
-                    <td>
-                      {checking === p.name
-                        ? <span className="muted">Checking…</span>
-                        : p.state || <span className="muted">Not checked</span>}
-                    </td>
-                    <td>
-                      <button disabled={checking === p.name} onClick={() => void runCheck(p.name)}>
-                        Check
-                      </button>
-                    </td>
-                  </tr>,
-                  keyOf(p.name) && (
-                    <tr key={`${p.name}-key`}>
-                      <td colSpan={6} className="key-cell">
-                        <KeyLine
-                          view={keyOf(p.name)!}
-                          provider={p.name}
-                          onSave={secrets.save}
-                          onRemove={secrets.remove}
-                        />
-                      </td>
-                    </tr>
-                  ),
-                ])}
-              </tbody>
-            </table>
-          )}
-      </section>
+      <Band title="Providers" note="The models Sifty can call, each marked local, free or paid.">
+        {models.providers.length === 0 && <p className="muted">No providers configured yet.</p>}
+        {models.providers.map((p: ProviderView) => (
+          <div key={p.name} className="band-provider">
+            <Row
+              label={p.name}
+              small={[p.kind, p.model || 'no model', p.cost].join(' · ')}
+              note={
+                checking === p.name
+                  ? 'Checking…'
+                  : p.state === 'ok'
+                    ? <span className="ok">Works</span>
+                    : p.state || 'Not checked'
+              }
+            >
+              <button type="button" className="link-button" disabled={checking === p.name} onClick={() => void runCheck(p.name)}>
+                Check
+              </button>
+            </Row>
+            {keyOf(p.name) && (
+              <div className="band-key">
+                <KeyLine
+                  view={keyOf(p.name)!}
+                  provider={p.name}
+                  onSave={secrets.save}
+                  onRemove={secrets.remove}
+                />
+              </div>
+            )}
+          </div>
+        ))}
+      </Band>
 
-      <BackgroundWork models={models} onSave={save} />
+      <Limits models={models} onSave={save} />
     </>
   )
 }
@@ -223,12 +198,12 @@ export function KeyLine({ view, provider, onSave, onRemove }: KeyLineProps) {
   )
 }
 
-interface BackgroundWorkProps {
+interface LimitsProps {
   models: ModelsResponse
   onSave: (patch: ModelsPatch) => Promise<void>
 }
 
-function BackgroundWork({ models, onSave }: BackgroundWorkProps) {
+function Limits({ models, onSave }: LimitsProps) {
   const [limit, setLimit] = useState(String(models.dailyLimit))
 
   useEffect(() => { setLimit(String(models.dailyLimit)) }, [models.dailyLimit])
@@ -246,57 +221,41 @@ function BackgroundWork({ models, onSave }: BackgroundWorkProps) {
     if (value !== models.dailyLimit) void onSave({ dailyLimit: value })
   }
 
+  let reading = models.preciseReading
+    ? "On · reads every new vacancy's company with the Reading model"
+    : "Off · only vacancies you open are read"
+  if (readingName === '') reading = 'Choose a Reading model first'
+  else if (readingPaid && !models.allowPaidBulk) reading += ' · Needs Allow paid bulk work to read in the background.'
+
   return (
-    <section className="s-card">
-      <h2>Background work</h2>
-      <label className="s-switch-row">
-        <input
-          type="checkbox"
-          checked={models.allowPaidBulk}
-          onChange={(e) => void onSave({ allowPaidBulk: e.target.checked })}
-        />
-        Allow paid bulk work
-      </label>
-      <label className="s-switch-row" style={{ marginTop: 8 }}>
-        <input
-          type="checkbox"
-          checked={models.preciseReading}
-          disabled={readingName === ''}
-          onChange={(e) => void onSave({ preciseReading: e.target.checked })}
-        />
-        Precise reading
-      </label>
-      <p className="muted" style={{ margin: '4px 0 0' }}>
-        Reads every new vacancy's company with the Reading model; uses your local machine or a paid provider. Off: only vacancies you open are read.
-      </p>
-      {readingName === '' && <p className="muted" style={{ margin: '4px 0 0' }}>Choose a Reading model first</p>}
-      {readingPaid && !models.allowPaidBulk && (
-        <p className="muted" style={{ margin: '4px 0 0' }}>Needs Allow paid bulk work to read in the background.</p>
-      )}
-      <label className="s-switch-row" style={{ marginTop: 8 }}>
-        <input
-          type="checkbox"
-          checked={models.paused}
-          onChange={(e) => void onSave({ paused: e.target.checked })}
-        />
-        Pause all background work (collection, analysis and models; the Sifty switch in the status bar)
-      </label>
-      <label className="s-switch-row" style={{ marginTop: 12 }}>
-        Daily limit of background calls (models and web searches)
+    <Band title="Limits" note="Background work runs without you: collection, analysis, reading.">
+      <Row
+        label="Paid bulk work"
+        setting
+        note={models.allowPaidBulk ? 'On · paid providers also work in the background' : 'Off · paid providers only work on what you open'}
+      >
+        <Switch on={models.allowPaidBulk} label="Paid bulk work" onChange={(on) => void onSave({ allowPaidBulk: on })} />
+      </Row>
+      <Row label="Precise reading" setting note={reading}>
+        <Switch on={models.preciseReading} label="Precise reading" disabled={readingName === ''} onChange={(on) => void onSave({ preciseReading: on })} />
+      </Row>
+      <Row
+        label="Daily limit"
+        small={`${models.todayCalls} calls today`}
+        setting
+        note="background calls, models and web searches · 0 means no limit"
+      >
         <input
           type="number"
           min={0}
+          aria-label="Daily limit of background calls"
           style={{ width: 90 }}
           value={limit}
           onChange={(e) => setLimit(e.target.value)}
           onBlur={commitLimit}
           onKeyDown={(e) => { if (e.key === 'Enter') commitLimit() }}
         />
-        <span className="muted">0 means no limit</span>
-      </label>
-      <p className="muted" style={{ marginTop: 12, marginBottom: 0 }}>
-        {models.todayCalls} background calls today
-      </p>
-    </section>
+      </Row>
+    </Band>
   )
 }

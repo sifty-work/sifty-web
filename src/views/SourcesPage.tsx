@@ -10,7 +10,7 @@ import { AdvancedPanel } from './AdvancedPanel.tsx'
 import { LogsPanel } from './LogsPanel.tsx'
 import { ModelsPanel } from './ModelsPanel.tsx'
 import { OfflineNotice } from './OfflineNotice.tsx'
-import { Band, Row, SettingsHead } from './SettingsBand.tsx'
+import { Band, Row, SettingsHead, Switch } from './SettingsBand.tsx'
 import { VacancyPagePanel } from './VacancyPagePanel.tsx'
 import { WebSearchPanel } from './WebSearchPanel.tsx'
 import { WorkPanel } from './WorkPanel.tsx'
@@ -144,7 +144,7 @@ export function SourcesPage({ startPanel, opened, status, applyStatus, statusTex
     {
       title: 'Monitor',
       panels: [
-        { id: 'monitor', label: 'Background work', body: <WorkPanel work={work} /> },
+        { id: 'monitor', label: 'Background work', body: <WorkPanel work={work} status={status} /> },
         { id: 'logs', label: 'Logs', body: <LogsPanel /> },
       ],
     },
@@ -254,17 +254,7 @@ function SourcesPanel({
                     )
               }
             >
-              <button
-                type="button"
-                role="switch"
-                className="s-switch"
-                aria-checked={s.enabled}
-                aria-label={`${name} enabled`}
-                disabled={busy}
-                onClick={() => onToggle(s.key, !s.enabled)}
-              >
-                <span className="s-track" aria-hidden="true"><span /></span>
-              </button>
+              <Switch on={s.enabled} label={`${name} enabled`} disabled={busy} onChange={(on) => onToggle(s.key, on)} />
               <button type="button" className="row-remove" title="Remove" aria-label={`Remove ${name}`} disabled={busy} onClick={() => onRemove(s.key)}>
                 <Icon name="trash" size={16} />
               </button>
@@ -315,17 +305,7 @@ function SourcesPanel({
             ) : 'Off · you start collection with Collect jobs'
           }
         >
-          <button
-            type="button"
-            role="switch"
-            className="s-switch"
-            aria-checked={auto}
-            aria-label="Collect automatically"
-            disabled={busy}
-            onClick={() => onUpdateSchedule(!auto, interval)}
-          >
-            <span className="s-track" aria-hidden="true"><span /></span>
-          </button>
+          <Switch on={auto} label="Collect automatically" disabled={busy} onChange={(on) => onUpdateSchedule(on, interval)} />
         </Row>
         <Row label="Skip older roles" setting>
           <form className="age-form" onSubmit={onAgeSave}>

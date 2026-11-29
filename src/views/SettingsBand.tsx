@@ -54,3 +54,19 @@ export function Choice<T extends string>({ value, options, label, onChange }: {
     </div>
   )
 }
+
+export function Switch({ on, label, disabled, onChange }: { on: boolean; label: string; disabled?: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      className="s-switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!on)}
+    >
+      <span className="s-track" aria-hidden="true"><span /></span>
+    </button>
+  )
+}

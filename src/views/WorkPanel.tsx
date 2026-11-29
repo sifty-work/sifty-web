@@ -1,43 +1,69 @@
-import { WorkResponse, WorkRunning } from '../api/client.ts'
+import { StatusExtra, WorkResponse, WorkRunning } from '../api/client.ts'
+import { useModels } from '../state/models.ts'
 import { type UseRemoteResult } from '../state/work.ts'
 import { Refusal } from './Refusal.tsx'
 import { OfflineNotice } from './OfflineNotice.tsx'
-import { localTime, WorkSection } from './WorkTable.tsx'
+import { Band, Row, SettingsHead, Switch } from './SettingsBand.tsx'
+import { duration, localTime } from './WorkTable.tsx'
 
-function progressText(job: WorkRunning): string {
-  return job.progress ? `${job.progress.done} of ${job.progress.total}` : ''
+function runningNote(job: WorkRunning): string {
+  return [
+    job.progress ? `${job.progress.done} of ${job.progress.total}` : '',
+    job.model ? `${job.model.provider} · ${job.model.model}` : '',
+    `since ${localTime(job.since)}`,
+  ].filter(Boolean).join(' · ')
 }
 
-export function WorkPanel({ work: { state, note } }: { work: UseRemoteResult<WorkResponse> }) {
+function collectedText(status: StatusExtra | null): string {
+  const last = status?.lastRun
+  if (!last) return 'No collection yet'
+  return last.state === 'failed' ? `${localTime(last.finished)} · Failed — ${last.message}` : localTime(last.finished)
+}
+
+export function WorkPanel({ work: { state, note }, status }: { work: UseRemoteResult<WorkResponse>; status: StatusExtra | null }) {
+  const models = useModels(5000)
 
   if (state.status === 'loading') return <p className="muted">Loading…</p>
   if (state.status === 'offline') return <OfflineNotice />
 
+  const paused = models.state.status === 'ok' ? models.state.models.paused : null
+
   return (
     <>
-      <h1>Background work</h1>
-      <p className="lead">What Sifty is doing in the background, and what is waiting and why.</p>
+      <SettingsHead title="Background work" lead="What Sifty is doing now and what waits." />
       <Refusal note={note} />
+      <Band title="Now" note="Pause stops collection, analysis and model calls.">
+        {paused !== null && (
+          <Row
+            label="Sifty"
+            setting
+            note={paused ? 'Paused — collection and analysis wait until you turn Sifty on' : 'Running'}
+          >
+            <Switch on={!paused} label="Sifty" onChange={(on) => void models.save({ paused: !on })} />
+          </Row>
+        )}
+        <Row label="Last collection" setting note={collectedText(status)} />
+      </Band>
       {state.status === 'ok' && (
         <>
-          <WorkSection
-            title="Running"
-            empty="Nothing is running."
-            columns={['Work', 'Subject', 'Progress', 'Since']}
-            rows={state.data.running.map((job) => ({
-              key: job.id,
-              cells: [job.label, job.subject, progressText(job), localTime(job.since)],
-            }))}
-          />
-          <WorkSection
-            title="Waiting"
-            empty="Nothing is waiting."
-            columns={['Work', 'Waiting', 'Reason']}
-            rows={state.data.waiting.map((row) => ({
-              key: row.kind,
-              cells: [row.label, String(row.count), row.reason?.text ?? ''],
-            }))}
-          />
+          <Band title="Running" note="What runs now.">
+            {state.data.running.length === 0 && <p className="muted">Nothing is running.</p>}
+            {state.data.running.map((job) => (
+              <Row key={job.id} label={job.label} small={job.subject} note={runningNote(job)} />
+            ))}
+          </Band>
+          <Band title="Waiting" note="What waits, and why.">
+            {state.data.waiting.length === 0 && <p className="muted">Nothing is waiting.</p>}
+            {state.data.waiting.map((row) => (
+              <Row
+                key={row.kind}
+                label={row.label}
+                small={row.reason?.text}
+                note={row.eta ? `${row.count} · ${duration(row.eta)}` : String(row.count)}
+              />
+            ))}
+            {state.data.load !== null && <Row label="CPU load" note={`${state.data.load}%`} />}
+          </Band>
         </>
       )}
     </>

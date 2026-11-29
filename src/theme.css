@@ -275,10 +275,15 @@ html .settings-page>.settings-main{background:var(--card)!important}
 .band-label small{font-size:12px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .band-row.setting{justify-content:flex-start}
 .band-row.setting .band-label{flex:none;width:200px}
+.band-row.setting .band-label small{overflow:visible;text-overflow:clip;white-space:normal}
 .band-row.setting .band-note{text-align:left}
 .band-note{font-size:13px;color:var(--ink-3);text-align:right;display:inline-flex;align-items:center;gap:6px}
 .band-note .attention{color:var(--warn-ink)}
 .band-rows .refusal{margin:0 0 8px}
+.band-note .ok{color:var(--ok-ink)}
+.band-key{padding:0 0 12px}
+.settings-page .link-button{padding:0;background:none;color:var(--ink-3);font-size:13px;font-weight:400;text-decoration:underline #c8c8cd;text-underline-offset:3px}
+.settings-page .link-button:hover:not(:disabled){background:none;color:var(--ink)}
 .settings-page .row-remove{background:transparent;color:var(--ink-3);padding:6px;opacity:0;display:inline-flex}
 .band-row:hover .row-remove,.band-row:focus-within .row-remove,.row-remove:focus-visible{opacity:1}
 .settings-page .row-remove:hover:not(:disabled){background:var(--danger-bg);color:var(--danger-solid)}

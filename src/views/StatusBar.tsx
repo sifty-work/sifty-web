@@ -6,7 +6,7 @@ import { type StatusState } from '../state/status.ts'
 import { type RemoteState } from '../state/work.ts'
 import { options, workName } from './ModelsPanel.tsx'
 import { Icon } from './Icon.tsx'
-import { localTime } from './WorkTable.tsx'
+import { duration, localTime } from './WorkTable.tsx'
 
 interface Props {
   status: StatusState
@@ -102,11 +102,6 @@ interface Part {
 const ANALYSIS = new Set(['analyze_vacancy', 'recompute_fit'])
 
 const number = (n: number) => n.toLocaleString('en-US')
-
-function duration(seconds: number): string {
-  const minutes = Math.max(1, Math.round(seconds / 60))
-  return minutes < 60 ? `~${minutes} min` : `~${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`
-}
 
 function leftOf(waiting: Waiting[]): number {
   return waiting.reduce((sum, row) => sum + row.count, 0)
