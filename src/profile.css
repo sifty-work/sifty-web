@@ -309,8 +309,6 @@ html .profile-screen:has(.pf-page){background:#fff!important}
 .pf-band{margin:-12px -24px;padding:20px 24px 24px;background:#f7f7f8}
 .pf-row-band{padding:8px 0}
 .pf-row-band .pf-band{margin:0 -24px}
-.pf-cap{margin:0 0 4px;font-size:13px;color:var(--ink-4)}
-.pf-cap.far{margin-top:20px}
 .pf-ehint{margin:0 0 8px;font-size:13px;color:var(--ink-4)}
 .pf-frow{display:grid;grid-template-columns:150px minmax(0,1fr);gap:24px;align-items:start;padding:6px 0}
 .pf-frow>span{padding-top:7px;font-size:14px;font-weight:500;color:var(--ink)}

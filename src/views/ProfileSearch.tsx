@@ -243,7 +243,6 @@ function MoneySection({ data }: { data: ProfilePageData }) {
   const { profile, me, ref, inherited, firstProfileName } = data
   const eff = profile?.effective
   const opts = ref?.options
-  const items = useGeoItems(ref)
   const [f, setF] = useState<Form>(() => formOf(eff, me))
   const set = (p: Partial<Form>) => setF((x) => ({ ...x, ...p }))
   const num = (s: string) => (s ? Number(s) : null)
@@ -252,47 +251,28 @@ function MoneySection({ data }: { data: ProfilePageData }) {
   const editor = useSectionEditor(() => setF(formOf(eff, me)), async () => {
     const min = num(f.min), target = num(f.target), drMin = num(f.drMin), drTarget = num(f.drTarget)
     const hasComp = min != null || target != null || f.currency || f.period
-    await Promise.all([
-      data.saveProfile({
-        compensation: hasComp ? {
-          cashMin: min, cashTarget: target, currency: f.currency || undefined, period: f.period || undefined, grossNet: f.tax || undefined,
-          crypto: f.crypto || undefined, equityOnTop: f.equity || null,
-          dayRates: drMin != null || drTarget != null ? { min: drMin, target: drTarget, currency: f.drCurrency || undefined } : null,
-        } : null,
-        relocation: f.relocation || null, relocationPlaces: f.relocation === 'places' ? f.places : null, timeZones: orNull(f.zones),
-      } as ProfilePatchReq),
-      data.saveMe({
-        currentLocation: f.country ? { country: f.country, city: f.city || undefined } : null, workAuthorizations: orNull(f.auths),
-      } as MePatchReq),
-    ])
+    await data.saveProfile({
+      compensation: hasComp ? {
+        cashMin: min, cashTarget: target, currency: f.currency || undefined, period: f.period || undefined, grossNet: f.tax || undefined,
+        crypto: f.crypto || undefined, equityOnTop: f.equity || null,
+        dayRates: drMin != null || drTarget != null ? { min: drMin, target: drTarget, currency: f.drCurrency || undefined } : null,
+      } : null,
+    } as ProfilePatchReq)
   })
 
   const c = eff?.compensation
-  const place = (l: Location) => geoLabel(l, ref?.countries ?? [], ref?.regions ?? [])
-  const zone = (code: string) => ref?.timeZoneBands.find((b) => b.code === code)?.label ?? code
   const paid = (c?.cashMin != null || c?.cashTarget != null)
   const day = c?.dayRates && (c.dayRates.min != null || c.dayRates.target != null) ? c.dayRates : null
-  const can = [
-    (me?.workAuthorizations ?? []).map((w) => place({ country: w.country }) + (w.status && w.status !== 'eligible' ? ` (${labelOf(opts?.workAuthorization ?? [], w.status)})` : '')).join(', '),
-    eff?.timeZones?.length ? `time zones ${eff.timeZones.map(zone).join(', ')}` : '',
-  ].filter(Boolean).join(' · ')
-  const lives = me?.currentLocation?.country ? place(me.currentLocation) : ''
-  const placeName = (code: string) => ref?.regions.find((r) => r.name.toUpperCase() === code.toUpperCase() || r.code.toUpperCase() === code.toUpperCase())?.name ?? countryName(ref?.countries ?? [], code)
-  const relocation = { no: 'not open to relocation', yes: 'open to relocation anywhere' }[eff?.relocation ?? ''] ??
-    (eff?.relocation === 'places' && eff.relocationPlaces?.length ? `open to relocation to ${eff.relocationPlaces.map(placeName).join(', ')}` : '')
 
-  return <Editable title="Money and place" text="Used for the fit and to answer application forms." editor={editor}
+  return <Editable title="Money" text="Used for the fit and to answer application forms." editor={editor}
     rows={<>
       <Row label="Salary" hint={inherited.has('compensation') ? `from ${firstProfileName() || 'your first profile'}` : undefined} tone={inherited.has('compensation') ? 'dim' : undefined}>
         {paid ? <><b>{range(c?.cashMin, c?.cashTarget, c?.currency)}</b>{` ${[PERIODS.find((p) => p.value === c?.period)?.label, TAXES.find((t) => t.value === c?.grossNet)?.label].filter(Boolean).join(', ')}`}</> : <None/>}
       </Row>
       <Row label="Day rate">{day ? <b>{range(day.min, day.target, day.currency)}</b> : <None/>}</Row>
       <Row label="Payment">{[labelOf(opts?.paymentMethods ?? [], c?.crypto || 'crypto_accepted'), c?.equityOnTop ? 'equity or tokens welcome on top of base pay' : ''].filter(Boolean).join(' · ')}</Row>
-      <Row label="Lives in">{lives || relocation ? <>{lives ? <b>{lives}</b> : null}{lives && relocation ? ' · ' : ''}{relocation}</> : <None/>}</Row>
-      <Row label="Can work in">{can || <None/>}</Row>
     </>}
     form={<>
-      <div className="pf-cap">Pay</div>
       <Frow label="Salary">
         <span className="pf-pair">
           <input className="pf-in" type="number" min={0} aria-label="Minimum salary" value={f.min} onChange={(e) => set({ min: e.target.value })}/><span>–</span>
@@ -316,7 +296,42 @@ function MoneySection({ data }: { data: ProfilePageData }) {
       <Frow label="Equity, tokens">
         <Seg label="Equity or tokens" value={f.equity ? 'top' : ''} options={[['', 'No'], ['top', 'On top of base pay']]} onChange={(v) => set({ equity: v === 'top' })}/>
       </Frow>
-      <div className="pf-cap far">Place</div>
+    </>}/>
+}
+
+function PlaceSection({ data }: { data: ProfilePageData }) {
+  const { profile, me, ref } = data
+  const eff = profile?.effective
+  const opts = ref?.options
+  const items = useGeoItems(ref)
+  const [f, setF] = useState<Form>(() => formOf(eff, me))
+  const set = (p: Partial<Form>) => setF((x) => ({ ...x, ...p }))
+
+  const editor = useSectionEditor(() => setF(formOf(eff, me)), async () => {
+    await Promise.all([
+      data.saveProfile({ relocation: f.relocation || null, relocationPlaces: f.relocation === 'places' ? f.places : null, timeZones: orNull(f.zones) } as ProfilePatchReq),
+      data.saveMe({
+        currentLocation: f.country ? { country: f.country, city: f.city || undefined } : null, workAuthorizations: orNull(f.auths),
+      } as MePatchReq),
+    ])
+  })
+
+  const place = (l: Location) => geoLabel(l, ref?.countries ?? [], ref?.regions ?? [])
+  const zone = (code: string) => ref?.timeZoneBands.find((b) => b.code === code)?.label ?? code
+  const can = (me?.workAuthorizations ?? []).map((w) => place({ country: w.country }) + (w.status && w.status !== 'eligible' ? ` (${labelOf(opts?.workAuthorization ?? [], w.status)})` : '')).join(', ')
+  const lives = me?.currentLocation?.country ? place(me.currentLocation) : ''
+  const placeName = (code: string) => ref?.regions.find((r) => r.name.toUpperCase() === code.toUpperCase() || r.code.toUpperCase() === code.toUpperCase())?.name ?? countryName(ref?.countries ?? [], code)
+  const relocation = { no: 'not open to relocation', yes: 'open to relocation anywhere' }[eff?.relocation ?? ''] ??
+    (eff?.relocation === 'places' && eff.relocationPlaces?.length ? `open to relocation to ${eff.relocationPlaces.map(placeName).join(', ')}` : '')
+
+  return <Editable title="Place" text="Used for the fit, the Shortlist check and application forms." editor={editor}
+    rows={<>
+      <Row label="Lives in">{lives ? <b>{lives}</b> : <None/>}</Row>
+      <Row label="Relocation">{relocation || <None/>}</Row>
+      <Row label="Can work in">{can || <None/>}</Row>
+      <Row label="Time zones">{eff?.timeZones?.length ? eff.timeZones.map(zone).join(', ') : <None/>}</Row>
+    </>}
+    form={<>
       <Frow label="Lives in">
         <span className="pf-pair">
           <input className="pf-in" aria-label="City" placeholder="City" value={f.city} onChange={(e) => set({ city: e.target.value })}/><span/>
@@ -352,6 +367,7 @@ export function ProfileTab(data: ProfilePageData) {
     <GoalsSection data={data}/>
     <SearchSection data={data}/>
     <MoneySection data={data}/>
+    <PlaceSection data={data}/>
     <SkillsSection data={data}/>
     <ExperienceSection data={data}/>
     <AvailabilitySection data={data}/>
