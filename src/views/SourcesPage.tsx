@@ -10,7 +10,7 @@ import { AdvancedPanel } from './AdvancedPanel.tsx'
 import { LogsPanel } from './LogsPanel.tsx'
 import { ModelsPanel } from './ModelsPanel.tsx'
 import { OfflineNotice } from './OfflineNotice.tsx'
-import { Band, Row, SettingsHead, Switch } from './SettingsBand.tsx'
+import { Band, Choice, Row, SettingsHead, Switch } from './SettingsBand.tsx'
 import { VacancyPagePanel } from './VacancyPagePanel.tsx'
 import { WebSearchPanel } from './WebSearchPanel.tsx'
 import { WorkPanel } from './WorkPanel.tsx'
@@ -353,51 +353,36 @@ function ExclusionsPanel() {
 
   return (
     <>
-      <h1>Exclusions</h1>
-      <p className="lead">Words and companies hidden in every list.</p>
-
-      <form className="sites-add-form" onSubmit={(e) => void handleAdd(e)}>
-        <select value={kind} onChange={(e) => setKind(e.target.value as 'word' | 'company')} aria-label="Kind">
-          <option value="word">Word</option>
-          <option value="company">Company</option>
-        </select>
-        <input
-          type="text"
-          placeholder={kind === 'word' ? 'Word or phrase in title or company' : 'Company name'}
-          aria-label="Exclusion value"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          required
-        />
-        <button type="submit">Add</button>
-        {preview && <p className="muted">{preview}</p>}
-        <Refusal note={note} />
-      </form>
-
-      {exclusions.length > 0 && (
-        <table className="sites-table" style={{ marginTop: 16 }}>
-          <thead>
-            <tr>
-              <th>Kind</th>
-              <th>Value</th>
-              <th>Scope</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {exclusions.map((ex) => (
-              <tr key={ex.id}>
-                <td>{ex.kind}</td>
-                <td>{ex.value}</td>
-                <td>{ex.scope}</td>
-                <td>
-                  <button onClick={() => void remove(ex.id)}>Remove</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <SettingsHead title="Exclusions" lead="Companies and words that hide a vacancy." />
+      <Band title="Exclusions" note="Hidden in every list; for all profiles or for one.">
+        {exclusions.length === 0 && <p className="muted">No exclusions yet.</p>}
+        {exclusions.map((ex) => (
+          <Row key={ex.id} label={ex.value} small={`${ex.kind} · ${ex.scope}`}>
+            <button type="button" className="row-remove" title="Remove" aria-label={`Remove ${ex.value}`} onClick={() => void remove(ex.id)}>
+              <Icon name="trash" size={16} />
+            </button>
+          </Row>
+        ))}
+        <form className="sites-add-form add-exclusion" onSubmit={(e) => void handleAdd(e)}>
+          <Choice
+            value={kind}
+            label="Kind"
+            options={[{ value: 'word', label: 'Word' }, { value: 'company', label: 'Company' }]}
+            onChange={setKind}
+          />
+          <input
+            type="text"
+            placeholder={kind === 'word' ? 'Word or phrase in title or company' : 'Company name'}
+            aria-label="Exclusion value"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            required
+          />
+          <button type="submit">Add</button>
+          {preview && <p className="muted">{preview}</p>}
+          <Refusal note={note} />
+        </form>
+      </Band>
     </>
   )
 }

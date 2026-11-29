@@ -4,17 +4,11 @@
 .catalogue{display:flex;flex-direction:column;min-height:0}.catalogue>.job-list{flex:1;min-height:0}.catalogue>.list-toolbar,.catalogue>.unread-note{flex-shrink:0}
 .job-row.seen .score{color:#74747e}
 @media(max-width:767px){.list-toolbar{padding:10px 12px;gap:6px}.list-toolbar .filter-popover{position:fixed;top:196px;left:16px;max-height:calc(100dvh - 220px)}.list-toolbar button{padding:7px 9px}}
-.sites-table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px}
-.sites-table th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#a3a3aa;font-weight:600;padding:0 12px 10px 0}
-.sites-table td{padding:8px 12px 8px 0;border-top:1px solid #222225;vertical-align:middle}
-.sites-table td:last-child{text-align:right;padding-right:0}
-.sites-table .site-url{color:#a3a3aa;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px;display:block}
 .sites-add-form{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:16px}
 .sites-add-form label{font-size:12px;font-weight:600;color:#a3a3aa;display:flex;flex-direction:column;gap:4px}
 .sites-add-form input{width:100%}
 @media(max-width:767px){.sites-add-form{grid-template-columns:1fr}}
 .sites-add-form .refusal{grid-column:1/-1;margin:0}
-.s-card .refusal{margin:14px 0 0}
 
 @keyframes spin{to{transform:rotate(360deg)}}
 
@@ -84,9 +78,7 @@
 .status-bar.offline{background:#2a1512}
 @media(max-width:767px){.status-right{min-width:0;flex:0 1 auto}.status-left{flex:1 1 0;overflow:hidden;margin-right:0}.status-left>.status-block{flex:0 1 auto;min-width:0;overflow:hidden}.status-bar>button,.status-model>button{padding:0 12px}.status-main{padding-left:12px!important}.status-switch{padding-left:16px!important}.status-model>button{padding-right:16px}.status-model>button>span{max-width:30vw}.status-switch-word{display:none}.status-switch{padding:0 12px!important}.status-queue{display:none!important}.status-track{width:60px}.status-next,.status-right>.status-block,.status-done{display:none!important}.status-text{flex:0 1 auto}.status-problem{flex:none}.status-ticker,.status-of,.status-calls,.status-load,.status-new{display:none!important}.status-picker{right:16px}}
 .settings-file{width:100%;min-height:360px;padding:12px;font:13px/1.6 'IBM Plex Mono',monospace;resize:vertical;white-space:pre}
-.settings-file-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.sites-table td.key-cell{text-align:left;padding-top:0}
+.settings-file-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .key-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .key-line input{width:min(360px,100%)}
 .key-also{margin:6px 0 0;font-size:12px}
-.key-cell .refusal{margin:8px 0 0}

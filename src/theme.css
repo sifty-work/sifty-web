@@ -128,9 +128,6 @@
 .settings-content{padding:56px 64px 96px 64px;max-width:1120px}
 .settings-content h1{margin:0;font-size:32px;font-weight:700;letter-spacing:-.02em;color:#111}
 .settings-content .lead{margin:6px 0 32px;font-size:14px;color:var(--ink-3)}
-.s-card{background:var(--soft);border-radius:14px;padding:18px 22px;margin-bottom:14px}
-.s-card h2{margin:0 0 12px;font-size:15px;color:#111}
-.s-card pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);border-radius:8px;padding:10px 12px;font-size:12px}
 .settings-page button{background:var(--well);color:var(--ink)}
 .settings-page button:hover:not(:disabled){background:var(--well-2)}
 .settings-page .settings-nav button{background:transparent}.settings-page .settings-nav button:hover{background:var(--paper)}.settings-page .settings-nav button.active{background:#141416;color:#fff}
@@ -138,7 +135,6 @@
 .settings-page :is(input,select,textarea){background:var(--well);color:var(--ink);border:0}
 .settings-page .muted{color:var(--ink-3)}.settings-page a{color:var(--ink)}
 .settings-page select{appearance:none;-webkit-appearance:none;padding:9px 34px 9px 12px;border-radius:8px;font-weight:500;background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center}
-.s-switch-row{display:flex;align-items:center;gap:12px}
 .settings-page .s-switch{display:inline-flex;align-items:center;gap:9px;font-weight:600;background:transparent!important;padding:4px 0}
 .s-track{width:34px;height:20px;border-radius:12px;background:#d4d4d8;padding:3px;display:flex;transition:background .15s}
 .s-track span{width:14px;height:14px;border-radius:50%;background:#fff;transition:margin .15s}
@@ -149,11 +145,6 @@
 
 .app-header .brand strong{font-size:23px;line-height:18px;height:18px;text-transform:uppercase;letter-spacing:.02em;display:flex;align-items:center}
 @media(max-width:900px){.settings-page{grid-template-columns:minmax(0,1fr)}.settings-nav{display:flex;gap:4px;overflow-x:auto;padding:10px}.settings-nav>div{display:flex;gap:4px}.settings-nav p{display:none}.settings-nav button{white-space:nowrap;width:auto}.settings-nav button small{display:none}.settings-content{padding:20px 16px 48px}}
-.settings-main .sites-table{width:100%;border-collapse:separate;border-spacing:0 4px;margin:8px 0 16px}
-.settings-main .sites-table th{text-align:left;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#a1a1aa;padding:0 12px 4px;border:0}
-.settings-main .sites-table td{background:var(--soft);padding:10px 12px;border:0;vertical-align:middle}
-.settings-main .sites-table td:first-child{border-radius:9px 0 0 9px;font-weight:600}.settings-main .sites-table td:last-child{border-radius:0 9px 9px 0;text-align:right}
-.settings-main .sites-table.work-table td:last-child{text-align:left}
 
 @font-face{font-family:'Tiny5';src:url('/fonts/tiny5.woff2') format('woff2');font-display:block}
 .app-header .brand{padding:6px 4px;display:flex;align-items:center}
@@ -275,7 +266,7 @@ html .settings-page>.settings-main{background:var(--card)!important}
 .band-label small{font-size:12px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .band-row.setting{justify-content:flex-start}
 .band-row.setting .band-label{flex:none;width:200px}
-.band-row.setting .band-label small{overflow:visible;text-overflow:clip;white-space:normal}
+.band-row:is(.setting,.wrap) .band-label small{overflow:visible;text-overflow:clip;white-space:normal}
 .band-row.setting .band-note{text-align:left}
 .band-note{font-size:13px;color:var(--ink-3);text-align:right;display:inline-flex;align-items:center;gap:6px}
 .band-note .attention{color:var(--warn-ink)}
@@ -289,11 +280,15 @@ html .settings-page>.settings-main{background:var(--card)!important}
 .settings-page .row-remove:hover:not(:disabled){background:var(--danger-bg);color:var(--danger-solid)}
 .settings-page .band-rows .sites-add-form{background:var(--soft);border-radius:12px;padding:14px;margin-top:8px}
 .settings-page .band-rows .sites-add-form :is(input){background:var(--card)}
+.settings-page .band-rows .sites-add-form.add-exclusion{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+.band-rows input[type=radio]{accent-color:var(--ink);width:18px;height:18px;margin:0}
+.log-line{margin:0 0 6px;font:12px/1.5 'IBM Plex Mono',monospace;color:var(--ink-3);overflow-wrap:anywhere}
 .age-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
 .age-form input{width:88px}
 .choice{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--soft)}
 .settings-page .choice button{background:transparent;color:var(--ink-3);font-size:13px;font-weight:500;padding:6px 14px;border-radius:8px}
 .settings-page .choice button:hover:not(:disabled){background:transparent;color:var(--ink)}
 .settings-page .choice button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px #0002}
+@media(max-width:767px){.settings-page .band-rows .sites-add-form.add-exclusion{grid-template-columns:1fr}}
 @media(max-width:900px){.band{grid-template-columns:minmax(0,1fr);margin-bottom:40px}.settings-content{padding:24px 16px 48px}}
 @media(hover:none){.settings-page .row-remove{opacity:1}}

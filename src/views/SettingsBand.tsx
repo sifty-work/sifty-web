@@ -24,9 +24,9 @@ export function Band({ title, note, children }: { title: string; note?: string; 
   )
 }
 
-export function Row({ label, small, note, setting, children }: { label: ReactNode; small?: string; note?: ReactNode; setting?: boolean; children?: ReactNode }) {
+export function Row({ label, small, note, setting, wrap, children }: { label: ReactNode; small?: string; note?: ReactNode; setting?: boolean; wrap?: boolean; children?: ReactNode }) {
   return (
-    <div className={setting ? 'band-row setting' : 'band-row'}>
+    <div className={['band-row', setting && 'setting', wrap && 'wrap'].filter(Boolean).join(' ')}>
       <div className="band-label">
         <strong>{label}</strong>
         {small && <small>{small}</small>}

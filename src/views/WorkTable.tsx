@@ -7,36 +7,3 @@ export function duration(seconds: number): string {
   const minutes = Math.max(1, Math.round(seconds / 60))
   return minutes < 60 ? `~${minutes} min` : `~${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`
 }
-
-interface Props {
-  title: string
-  empty: string
-  columns: string[]
-  rows: { key: string | number; cells: string[] }[]
-}
-
-export function WorkSection({ title, empty, columns, rows }: Props) {
-  return (
-    <section className="s-card">
-      <h2>{title}</h2>
-      {rows.length === 0
-        ? <p className="muted">{empty}</p>
-        : (
-          <table className="sites-table work-table">
-            <thead>
-              <tr>
-                {columns.map((name) => <th key={name}>{name}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.key}>
-                  {row.cells.map((cell, i) => <td key={columns[i]}>{cell || <span className="muted">—</span>}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-    </section>
-  )
-}
