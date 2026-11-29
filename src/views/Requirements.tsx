@@ -33,7 +33,7 @@ function joinNames(names: string[]): string {
 }
 
 function entryKey(entry: SkillEntry): string {
-  return entry.line + '|' + entry.skills.map((s) => s.name).join()
+  return entry.lines[0] + '|' + entry.skills.map((s) => s.name).join()
 }
 
 interface SkillsProps {
@@ -106,7 +106,7 @@ function SkillColumn({ label, skills, rows, check, open, onOpen, onPick }: Skill
               const kind = CHIP_MARKS[skillClass(entry, skill.have)]
               return (
                 <span key={skill.name} className={`skill${open === key ? ' open' : ''}`}>
-                  <button type="button" className="skill-chip" aria-expanded={open === key} title={skill.assumed ? `Assumed from ${skill.from}` : coveredBy(entry, skill.name) || entry.line} onClick={() => onOpen(open === key ? null : key)}>
+                  <button type="button" className="skill-chip" aria-expanded={open === key} title={skill.assumed ? `Assumed from ${skill.from}` : coveredBy(entry, skill.name) || entry.lines[0]} onClick={() => onOpen(open === key ? null : key)}>
                     {kind && <Mark kind={kind} />}
                     {skill.name}
                   </button>
@@ -121,7 +121,7 @@ function SkillColumn({ label, skills, rows, check, open, onOpen, onPick }: Skill
           key={open}
           entry={current}
           name={currentName}
-          checked={check?.answers.find((a) => a.requirement === current.line && (a.skills?.length ?? 0) > 0)}
+          checked={check?.answers.find((a) => a.requirement === current.lines[0] && (a.skills?.length ?? 0) > 0)}
           onPick={onPick}
         />
       )}
@@ -144,7 +144,7 @@ function LevelPicker({ entry, name, checked, onPick }: LevelPickerProps) {
   return (
     <div className="skill-picker">
       <strong>{name}</strong>
-      <q>{entry.line}</q>
+      {entry.lines.map((line) => <q key={line}>{line}</q>)}
       <span className="skill-picker-facts">
         {demanded(entry) && <span>They ask: {demanded(entry)}</span>}
         <span>You: {skill?.assumed ? `${have}, assumed from ${skill.from}` : have || 'not set'}</span>

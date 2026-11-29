@@ -1484,7 +1484,7 @@ export interface components {
         };
         SkillEntry: {
             demand: string;
-            line: string;
+            lines: string[];
             skills: components["schemas"]["SkillHave"][];
             verdict: string;
         };
