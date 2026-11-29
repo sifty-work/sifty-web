@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   addDocument, analyzeDocument, cancelDocument, deleteDocument, getDocumentOriginal, getDocumentText,
-  OfflineError, refreshDocument, setDocumentEvidence, uploadDocument, type DocumentItem, type MeData, type MePatchReq,
+  OfflineError, refreshDocument, setDocumentCV, setDocumentEvidence, uploadDocument, type DocumentItem, type MeData, type MePatchReq,
 } from '../api/client.ts'
 import { OFFLINE_MESSAGE, trouble, useDocuments, type UseDocumentsResult } from '../state/documents.ts'
 import { announce, describe, failure, retract } from '../state/messages.ts'
@@ -27,7 +27,7 @@ const FILE_KINDS = /\.(pdf|md|txt)$/i
 const REFUSED_KIND = 'The file must be a PDF, Markdown or plain text file.'
 
 function meta(doc: DocumentItem): string {
-  const parts = [KINDS[doc.kind] ?? doc.kind, `${number(doc.charCount)} characters`]
+  const parts = [KINDS[doc.kind] ?? doc.kind, ...(doc.cv ? ['CV'] : []), `${number(doc.charCount)} characters`]
   if (doc.state === 'analysed') {
     const facts = Number(doc.stateReason)
     if (Number.isFinite(facts)) parts.push(`${facts} ${facts === 1 ? 'fact' : 'facts'} found`)
@@ -52,9 +52,10 @@ function ErrorReason({ reason, onOpenSettings }: { reason: string; onOpenSetting
   </div>
 }
 
-export function DocumentCard({ doc, onChange, onRemove, onOpenSettings }: {
+export function DocumentCard({ doc, onChange, onReload, onRemove, onOpenSettings }: {
   doc: DocumentItem
   onChange: (item: DocumentItem) => void
+  onReload: () => Promise<void>
   onRemove: (id: number) => void
   onOpenSettings: () => void
 }) {
@@ -135,6 +136,13 @@ export function DocumentCard({ doc, onChange, onRemove, onOpenSettings }: {
         onClick={() => void run(() => setDocumentEvidence(doc.id, !doc.evidence), 'Could not save')}>
         <span className="files-switch-track"><span/></span>Use as evidence
       </button>
+      {doc.kind === 'pdf'
+        ? plain(doc.cv ? 'Not the CV' : 'Use as CV', () => void run(async () => {
+          const item = await setDocumentCV(doc.id, !doc.cv)
+          void onReload()
+          return item
+        }, 'Could not save'))
+        : null}
       {analyse}
       {hasText ? plain(text !== null ? 'Hide text' : 'View text', () => void toggleText()) : null}
       {!doc.address && doc.state !== 'analysing' && (doc.state === 'unavailable' || !hasText)
@@ -168,7 +176,7 @@ function Listing({ documents, items, empty, onOpenSettings }: {
   if (state.status === 'error') return <Refusal note={failure(state.message)}/>
   if (items.length === 0) return empty ? <p className="profile-hint">{empty}</p> : null
   return <div className="files-list">{items.map((doc) => <DocumentCard key={doc.id} doc={doc}
-    onChange={documents.replace} onRemove={documents.drop} onOpenSettings={onOpenSettings}/>)}</div>
+    onChange={documents.replace} onReload={documents.reload} onRemove={documents.drop} onOpenSettings={onOpenSettings}/>)}</div>
 }
 
 function FilesSection({ documents, items, onOpenSettings }: {

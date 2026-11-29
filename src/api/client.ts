@@ -386,6 +386,9 @@ export function refreshDocument(id: number): Promise<DocumentItem> {
 export function setDocumentEvidence(id: number, evidence: boolean): Promise<DocumentItem> {
   return request<DocumentItem>('PATCH', `/api/documents/${id}`, { evidence })
 }
+export function setDocumentCV(id: number, cv: boolean): Promise<DocumentItem> {
+  return request<DocumentItem>('PATCH', `/api/documents/${id}`, { cv })
+}
 export function deleteDocument(id: number): Promise<void> {
   return request<void>('DELETE', `/api/documents/${id}`)
 }

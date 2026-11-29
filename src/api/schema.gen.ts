@@ -1088,6 +1088,7 @@ export interface components {
             /** Format: int64 */
             charCount: number;
             createdAt: string;
+            cv: boolean;
             evidence: boolean;
             /** Format: int64 */
             id: number;
@@ -1100,6 +1101,7 @@ export interface components {
             documents: components["schemas"]["DocumentItem"][];
         };
         DocumentPatchReq: {
+            cv?: boolean | null;
             evidence?: boolean | null;
         };
         Exclusion: {
