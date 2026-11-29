@@ -195,7 +195,7 @@ export function getStatus(): Promise<StatusResponse> {
 }
 
 export function triggerCollect(force: boolean): Promise<StatusExtra> {
-  return request<StatusExtra>('POST', '/api/collect', { force })
+  return request<StatusExtra>('POST', '/api/collection/start', { force })
 }
 
 export function listSources(): Promise<SourceListResponse> {

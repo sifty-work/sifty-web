@@ -20,7 +20,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/collect": {
+    "/api/collection/start": {
         parameters: {
             query?: never;
             header?: never;
@@ -29,7 +29,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["postApiCollect"];
+        post: operations["postApiCollectionStart"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1835,7 +1835,7 @@ export interface operations {
             "4XX": components["responses"]["Error"];
         };
     };
-    postApiCollect: {
+    postApiCollectionStart: {
         parameters: {
             query?: never;
             header?: never;
