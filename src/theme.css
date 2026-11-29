@@ -184,7 +184,6 @@
 .filter-popover .fp-seg{background:var(--well)}
 .filter-popover .fp-seg button{color:var(--ink-2)!important}
 .filter-popover .fp-seg button[aria-pressed=true]{background:var(--card)!important;color:var(--ink)!important}
-.profile-tabs-seg{background:var(--well)}
 
 .s-switch[aria-checked=true] .s-track{background:var(--accent-strong)}
 
@@ -221,7 +220,7 @@ html :is(.state-expired){background:var(--decide-pill)!important;color:var(--dec
 }
 
 :root{--paper:#ececef;--well:#dfdfe3;--well-2:#d4d4d9;--well-hover:#d4d4d9}
-html .profile-screen,html .settings-page>.settings-main,html .workspace>.detail{background:var(--paper)!important}
+html .settings-page>.settings-main,html .workspace>.detail{background:var(--paper)!important}
 
 
 

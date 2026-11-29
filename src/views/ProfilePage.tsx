@@ -286,6 +286,7 @@ function ProfileHeader({ me, profile, onClose, onReload }: {
 
   return <header className="profile-identity">
     <button type="button" className="profile-avatar" disabled={photoBusy}
+      title={photoExists ? 'Change photo. Offered when an application form asks for a photo' : 'Add a photo'}
       aria-label={photoExists ? 'Change profile photo' : 'Upload profile photo'}
       onClick={() => photoRef.current?.click()}>
       {photoExists ? <img src={PHOTO_URL} alt=""/> : initials(me.displayName ?? '') ? <span>{initials(me.displayName ?? '')}</span> : <Icon name="user" size={28}/>}
@@ -302,12 +303,12 @@ function ProfileHeader({ me, profile, onClose, onReload }: {
         <p className="profile-hint">Legal name is optional; used only where a form asks for it.</p>
         <Refusal note={idNote}/>
         <div className="profile-identity-actions">
-          <button type="button" onClick={() => setEditing(false)} disabled={savingId}>Cancel</button>
-          <button type="button" className="primary" onClick={() => void saveIdentity()} disabled={savingId}>{savingId ? 'Saving…' : 'Save'}</button>
+          <button type="button" className="flat-btn is-dark" onClick={() => void saveIdentity()} disabled={savingId}>{savingId ? 'Saving…' : 'Save'}</button>
+          <button type="button" className="flat-btn" onClick={() => setEditing(false)} disabled={savingId}>Cancel</button>
         </div>
       </div> : <>
         <h1>{name}
-          <button type="button" className="profile-pencil profile-inline-edit" title="Edit name" aria-label="Edit name" onClick={beginEdit}><Icon name="pencil" size={15}/></button>
+          <button type="button" className="profile-pencil" title="Edit name" aria-label="Edit name" onClick={beginEdit}><Icon name="pencil" size={16}/></button>
         </h1>
         {headlineEditing ? <div className="profile-headline-editor">
           <input className="profile-headline-input" value={headlineDraft} maxLength={160} aria-label="Headline"
@@ -315,24 +316,21 @@ function ProfileHeader({ me, profile, onClose, onReload }: {
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void saveHeadline() } if (e.key === 'Escape') { e.preventDefault(); setHeadlineEditing(false) } }}/>
           <Refusal note={hlNote}/>
           <div className="profile-headline-actions">
-            <button type="button" onClick={() => setHeadlineEditing(false)} disabled={savingHL}>Cancel</button>
-            <button type="button" className="primary" onClick={() => void saveHeadline()} disabled={savingHL}>{savingHL ? 'Saving…' : 'Save'}</button>
+            <button type="button" className="flat-btn is-dark" onClick={() => void saveHeadline()} disabled={savingHL}>{savingHL ? 'Saving…' : 'Save'}</button>
+            <button type="button" className="flat-btn" onClick={() => setHeadlineEditing(false)} disabled={savingHL}>Cancel</button>
           </div>
         </div> : <p className="profile-identity-meta">
           {headline}
           <button type="button" className="profile-pencil" title="Edit headline" aria-label="Edit headline"
-            onClick={() => { setHeadlineDraft(profile.headline || ''); setHeadlineEditing(true) }}><Icon name="pencil" size={13}/></button>
+            onClick={() => { setHeadlineDraft(profile.headline || ''); setHeadlineEditing(true) }}><Icon name="pencil" size={16}/></button>
         </p>}
-        <p className="profile-identity-note">
-          {me.legalName ? `Legal name: ${me.legalName} · ` : ''}
-          {photoExists ? 'Offered when an application form asks for a photo' : 'No photo · click the avatar to add one…'}
-        </p>
+        {me.legalName ? <p className="profile-identity-note">Legal name: {me.legalName}</p> : null}
       </>}
     </div>
     <Refusal note={photoNote}/>
     {!editing ? <div className="profile-identity-actions">
-      {photoExists ? <button type="button" onClick={() => void handleRemovePhoto()} disabled={photoBusy}>Remove photo</button> : null}
-      <button type="button" className="profile-close" onClick={onClose}>Close</button>
+      {photoExists ? <button type="button" className="flat-btn" onClick={() => void handleRemovePhoto()} disabled={photoBusy}>Remove photo</button> : null}
+      <button type="button" className="flat-btn" onClick={onClose}>Close</button>
     </div> : null}
   </header>
 }
@@ -568,73 +566,6 @@ function AnswersColumn({ round }: { round: number }) {
   </section>
 }
 
-const LINKEDIN_PREFIX = 'https://www.linkedin.com/in/'
-const GITHUB_PREFIX = 'https://github.com/'
-const X_PREFIX = 'https://x.com/'
-
-function toHandle(url: string, prefix: string): string {
-  if (!url) return ''
-  return url.startsWith(prefix) ? url.slice(prefix.length).replace(/\/$/, '') : url
-}
-function toUrl(handle: string, prefix: string): string {
-  if (!handle) return ''
-  return handle.startsWith('https://') || handle.startsWith('http://') ? handle : prefix + handle.replace(/\/$/, '')
-}
-
-export function ContactsSection({ me, onSave, extra }: { me: MeData; onSave: (patch: MePatchReq) => Promise<void>; extra?: (editing: boolean) => React.ReactNode }) {
-  const [d, setD] = useState({ email: '', phone: '', linkedin: '', github: '', x: '', website: '' })
-
-  const editor = useSectionEditor(
-    () => setD({
-      email: me.email ?? '', phone: me.phone ?? '',
-      linkedin: toHandle(me.linkedin ?? '', LINKEDIN_PREFIX),
-      github: toHandle(me.github ?? '', GITHUB_PREFIX),
-      x: toHandle(me.x ?? '', X_PREFIX),
-      website: me.website ?? '',
-    }),
-    () => onSave({
-      email: d.email || null, phone: d.phone || null,
-      linkedin: toUrl(d.linkedin, LINKEDIN_PREFIX) || null,
-      github: toUrl(d.github, GITHUB_PREFIX) || null,
-      x: toUrl(d.x, X_PREFIX) || null,
-      website: d.website || null,
-    }),
-  )
-
-  const anyContact = !!(me.email || me.phone || me.linkedin || me.github || me.x || me.website)
-  const liHandle = toHandle(me.linkedin ?? '', LINKEDIN_PREFIX)
-  const ghHandle = toHandle(me.github ?? '', GITHUB_PREFIX)
-  const xHandle = toHandle(me.x ?? '', X_PREFIX)
-
-  return <SectionShell id="profile-contacts" title="Contacts and links"
-    description="Contact details used only when an application form asks. LinkedIn, GitHub and X take a handle; the full URL is stored."
-    {...editor}>
-    {editor.editing ? <div className="profile-fields">
-      <Field label="Email"><input type="email" value={d.email} onChange={(e) => setD({ ...d, email: e.target.value })}/></Field>
-      <Field label="Phone"><input type="tel" value={d.phone} onChange={(e) => setD({ ...d, phone: e.target.value })}/></Field>
-      <Field label="LinkedIn" hint={LINKEDIN_PREFIX + 'your-handle'}>
-        <input value={d.linkedin} placeholder="your-handle" onChange={(e) => setD({ ...d, linkedin: e.target.value })}/>
-      </Field>
-      <Field label="GitHub" hint={GITHUB_PREFIX + 'your-handle'}>
-        <input value={d.github} placeholder="your-handle" onChange={(e) => setD({ ...d, github: e.target.value })}/>
-      </Field>
-      <Field label="X" hint={X_PREFIX + 'your-handle'}>
-        <input value={d.x} placeholder="your-handle" onChange={(e) => setD({ ...d, x: e.target.value })}/>
-      </Field>
-      <Field label="Website"><input type="url" value={d.website} placeholder="https://" onChange={(e) => setD({ ...d, website: e.target.value })}/></Field>
-    </div> : <div className="profile-read">
-      {me.email ? <div className="profile-read-line"><strong>Email</strong> {me.email}</div> : null}
-      {me.phone ? <div className="profile-read-line"><strong>Phone</strong> {me.phone}</div> : null}
-      {liHandle ? <div className="profile-read-line"><strong>LinkedIn</strong> <a href={me.linkedin} target="_blank" rel="noreferrer">{liHandle}</a></div> : null}
-      {ghHandle ? <div className="profile-read-line"><strong>GitHub</strong> <a href={me.github} target="_blank" rel="noreferrer">{ghHandle}</a></div> : null}
-      {xHandle ? <div className="profile-read-line"><strong>X</strong> <a href={me.x} target="_blank" rel="noreferrer">{xHandle}</a></div> : null}
-      {me.website ? <div className="profile-read-line"><strong>Website</strong> <a href={me.website} target="_blank" rel="noreferrer">{me.website.replace(/^https?:\/\/(www\.)?/, '')}</a></div> : null}
-      {!anyContact ? <NotSet/> : null}
-    </div>}
-    {extra?.(editor.editing)}
-  </SectionShell>
-}
-
 type Tab = 'files' | 'profile' | 'facts'
 
 export type FilesTabProps = {
@@ -672,7 +603,7 @@ export function ProfilePage({ profileId, onClose, onOpenSettings, profileTab: Pr
       {!loading && me && profile ? <>
         <div className="profile-tabs">
           <div className="profile-tabs-seg">
-            <button type="button" aria-pressed={tab === 'files'} onClick={() => setTab('files')}>Files{proposals.count ? <span className="profile-tab-badge">{proposals.count}</span> : null}</button>
+            <button type="button" aria-pressed={tab === 'files'} onClick={() => setTab('files')}>Files</button>
             <button type="button" aria-pressed={tab === 'profile'} onClick={() => setTab('profile')}>Profile</button>
             <button type="button" aria-pressed={tab === 'facts'} onClick={() => setTab('facts')}>Facts and answers</button>
           </div>

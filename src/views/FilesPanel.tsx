@@ -1,30 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   addDocument, analyzeDocument, cancelDocument, deleteDocument, getDocumentOriginal, getDocumentText,
-  OfflineError, refreshDocument, setDocumentEvidence, uploadDocument, type DocumentItem,
+  OfflineError, refreshDocument, setDocumentEvidence, uploadDocument, type DocumentItem, type MeData, type MePatchReq,
 } from '../api/client.ts'
 import { OFFLINE_MESSAGE, trouble, useDocuments, type UseDocumentsResult } from '../state/documents.ts'
 import { announce, describe, failure, retract } from '../state/messages.ts'
 import { Icon } from './Icon.tsx'
 import { Refusal } from './Refusal.tsx'
 import { SuggestionsPanel } from './SuggestionsPanel.tsx'
-import { ContactsSection, Field, SectionShell, useSectionEditor, type FilesTabProps } from './ProfilePage.tsx'
+import { Field, NotSet, useSectionEditor, type FilesTabProps } from './ProfilePage.tsx'
 
 const OPEN_SETTINGS = 'Open Settings.'
 const DELETE_WARNING = 'Suggestions from it are removed; facts you already accepted stay in your profile.'
 const BADGES: Record<string, { text: string; tone: string }> = {
-  analysing: { text: 'Analysing…', tone: 'state-analysing' },
+  analysing: { text: 'Analysing…', tone: '' },
   analysed: { text: 'Analyzed', tone: 'state-analysed' },
   error: { text: 'Failed', tone: 'state-error' },
-  unavailable: { text: 'No text', tone: 'state-unavailable' },
+  unavailable: { text: 'No text', tone: 'state-error' },
 }
+const KINDS: Record<string, string> = { pdf: 'PDF', md: 'Markdown', txt: 'Text', text: 'Pasted text', docx: 'Word' }
 const ORIGINAL_REVOKE_MS = 60000
 const FILES_LEAD = 'CVs and notes. Nothing is analyzed until you choose Analyze.'
 const FILE_KINDS = /\.(pdf|md|txt)$/i
 const REFUSED_KIND = 'The file must be a PDF, Markdown or plain text file.'
 
 function meta(doc: DocumentItem): string {
-  const parts = [doc.kind, `${doc.charCount.toLocaleString('en-US')} characters`]
+  const parts = [KINDS[doc.kind] ?? doc.kind, `${doc.charCount.toLocaleString('en-US')} characters`]
   if (doc.state === 'analysed') {
     const facts = Number(doc.stateReason)
     if (Number.isFinite(facts)) parts.push(`${facts} ${facts === 1 ? 'fact' : 'facts'} found`)
@@ -33,7 +34,7 @@ function meta(doc: DocumentItem): string {
 }
 
 function badge(doc: DocumentItem): { text: string; tone: string } {
-  if (doc.state === 'ready') return { text: doc.charCount > 0 ? 'Text ready' : 'Not read yet', tone: '' }
+  if (doc.state === 'ready') return { text: doc.charCount > 0 ? 'Not analyzed' : 'Not read yet', tone: '' }
   return BADGES[doc.state] ?? { text: doc.state, tone: '' }
 }
 
@@ -97,52 +98,50 @@ export function DocumentCard({ doc, onChange, onRemove, onOpenSettings }: {
   }
 
   const hasText = doc.charCount > 0
+  const state = badge(doc)
+  const soft = (label: string, call: () => void) => <button type="button" className="flat-btn is-soft" disabled={busy} onClick={call}>{label}</button>
+  const plain = (label: string, call: () => void) => <button type="button" className="flat-btn" disabled={busy} onClick={call}>{label}</button>
   const analyse = doc.state === 'analysing'
-    ? <button type="button" disabled={busy} onClick={() => void run(() => cancelDocument(doc.id), 'Could not cancel')}>Cancel analysis</button>
+    ? soft('Cancel analysis', () => void run(() => cancelDocument(doc.id), 'Could not cancel'))
     : hasText && doc.state === 'error'
-      ? <button type="button" disabled={busy} onClick={() => void run(() => analyzeDocument(doc.id), 'Could not start the analysis')}>Retry analysis</button>
+      ? soft('Retry analysis', () => void run(() => analyzeDocument(doc.id), 'Could not start the analysis'))
       : hasText && (doc.state === 'ready' || doc.state === 'analysed')
-        ? <button type="button" disabled={busy} onClick={() => void run(() => analyzeDocument(doc.id), 'Could not start the analysis')}>Analyze</button>
+        ? soft(doc.state === 'analysed' ? 'Analyze again' : 'Analyze', () => void run(() => analyzeDocument(doc.id), 'Could not start the analysis'))
         : null
 
-  return <article className="profile-document">
-    <div className="profile-document-head">
+  return <article className="files-file">
+    <div className="files-file-name">
       <strong>{doc.name}</strong>
-      <span className={`profile-state ${badge(doc).tone}`.trim()}>{badge(doc).text}</span>
-      <button type="button" className="profile-doc-delete" title="Delete" aria-label={`Delete ${doc.name}`}
-        disabled={busy} onClick={() => setConfirming(true)}><Icon name="trash" size={15}/></button>
+      <small>{meta(doc)}</small>
+      {doc.address ? <small className="profile-link-url">
+        <a href={doc.address} target="_blank" rel="noreferrer">{doc.address.replace(/^https?:\/\/(www\.)?/, '')} ↗</a>
+      </small> : null}
     </div>
+    <span className={`files-file-state ${state.tone}`.trim()}>{state.text}</span>
     {confirming ? <div className="profile-doc-confirm" role="alertdialog" aria-label={`Delete ${doc.name}?`}>
       <p><strong>Delete this {doc.address ? 'link' : 'file'}?</strong> {DELETE_WARNING}</p>
-      <div className="profile-document-actions">
+      <div className="files-file-actions">
         <button type="button" className="profile-doc-confirm-delete" disabled={busy} onClick={() => void remove()}>{busy ? 'Deleting…' : 'Delete'}</button>
-        <button type="button" disabled={busy} onClick={() => setConfirming(false)}>Cancel</button>
+        <button type="button" className="flat-btn" disabled={busy} onClick={() => setConfirming(false)}>Cancel</button>
       </div>
     </div> : null}
-    <p className="muted">{meta(doc)}</p>
-    {doc.address ? <p className="muted profile-link-url">
-      <a href={doc.address} target="_blank" rel="noreferrer">{doc.address.replace(/^https?:\/\/(www\.)?/, '')} ↗</a>
-    </p> : null}
     {doc.state === 'analysing' ? <p className="profile-hint">Analysing…</p> : null}
     {doc.state === 'ready' || doc.state === 'unavailable' ? (reason ? <p className="profile-hint">{reason}</p> : null) : null}
     {doc.state === 'error' ? <ErrorReason reason={reason} onOpenSettings={onOpenSettings}/> : null}
-    <div className="profile-document-actions">
+    <div className="files-file-actions">
+      <button type="button" role="switch" aria-checked={doc.evidence} className="files-switch" disabled={busy}
+        onClick={() => void run(() => setDocumentEvidence(doc.id, !doc.evidence), 'Could not save')}>
+        <span className="files-switch-track"><span/></span>Use as evidence
+      </button>
       {analyse}
-      {doc.state === 'ready'
-        ? <button type="button" disabled={busy} onClick={() => void toggleText()}>{text !== null ? 'Hide text' : 'View text'}</button>
-        : null}
+      {doc.state === 'ready' ? plain(text !== null ? 'Hide text' : 'View text', () => void toggleText()) : null}
       {!doc.address && doc.state !== 'analysing' && (doc.state === 'unavailable' || !hasText)
-        ? <button type="button" disabled={busy} onClick={() => { setText(null); void run(() => refreshDocument(doc.id), 'Could not read the file again') }}>Refresh</button>
+        ? plain('Refresh', () => { setText(null); void run(() => refreshDocument(doc.id), 'Could not read the file again') })
         : null}
-      {doc.address
-        ? <button type="button" disabled={busy} onClick={() => { setText(null); void run(() => refreshDocument(doc.id), 'Could not read the page again') }}>Refresh source</button>
-        : null}
-      {doc.kind !== 'text' ? <button type="button" disabled={busy} onClick={() => void openOriginal()}>Original</button> : null}
-      <label className="profile-inline-check">
-        <input type="checkbox" checked={doc.evidence} disabled={busy}
-          onChange={(e) => void run(() => setDocumentEvidence(doc.id, e.target.checked), 'Could not save')}/>
-        Use as evidence
-      </label>
+      {doc.address ? plain('Refresh source', () => { setText(null); void run(() => refreshDocument(doc.id), 'Could not read the page again') }) : null}
+      {doc.kind !== 'text' ? plain('Original', () => void openOriginal()) : null}
+      <button type="button" className="files-file-delete" title="Delete" aria-label={`Delete ${doc.name}`}
+        disabled={busy} onClick={() => setConfirming(true)}><Icon name="trash" size={16}/></button>
     </div>
     {text !== null && doc.state === 'ready' ? <div className="profile-document-text"><pre>{text}</pre></div> : null}
   </article>
@@ -156,6 +155,13 @@ async function addAndReload(source: { name: string; text: string } | { url: stri
   await reload()
 }
 
+function Part({ id, title, description, children }: { id: string; title: string; description: string; children: React.ReactNode }) {
+  return <section className="files-part" id={id}>
+    <div className="files-part-title"><h2>{title}</h2><p>{description}</p></div>
+    <div className="files-part-body">{children}</div>
+  </section>
+}
+
 function Listing({ documents, items, empty, onOpenSettings }: {
   documents: UseDocumentsResult
   items: DocumentItem[]
@@ -166,7 +172,7 @@ function Listing({ documents, items, empty, onOpenSettings }: {
   if (state.status === 'loading') return <p className="profile-hint">Loading…</p>
   if (state.status === 'error') return <Refusal note={failure(state.message)}/>
   if (items.length === 0) return empty ? <p className="profile-hint">{empty}</p> : null
-  return <div className="document-list">{items.map((doc) => <DocumentCard key={doc.id} doc={doc}
+  return <div className="files-list">{items.map((doc) => <DocumentCard key={doc.id} doc={doc}
     onChange={documents.replace} onRemove={documents.drop} onOpenSettings={onOpenSettings}/>)}</div>
 }
 
@@ -207,30 +213,33 @@ function FilesSection({ documents, items, onOpenSettings }: {
     else announce(failure(`${failed} of ${files.length} uploads failed. Successful files are kept.`), 'upload', { label: 'Refresh', onClick: () => { retract('upload'); void documents.reload() } })
   }
 
-  const adding = <button type="button" className="primary" disabled={uploading} onClick={() => chooser.current?.click()}>
-    {uploading ? 'Uploading…' : '+ Add files'}
-  </button>
-
-  return <SectionShell id="profile-files" title="Files" editLabel="Paste text instead" actions={adding} {...editor}>
-    <p className="profile-hint">{FILES_LEAD}</p>
-    {editor.editing ? <div className="profile-fields">
-      <Field label="Name"><input value={name} onChange={(e) => setName(e.target.value)}/></Field>
-      <Field label="Text"><textarea rows={8} value={body} onChange={(e) => setBody(e.target.value)}/></Field>
-    </div> : null}
-    <div className={`files-drop${over ? ' over' : ''}`}
+  return <Part id="profile-files" title="Files" description={FILES_LEAD}>
+    <div className={`files-dropzone${over ? ' over' : ''}`}
       onDragOver={(e) => { e.preventDefault(); setOver(true) }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false) }}
       onDrop={(e) => { e.preventDefault(); setOver(false); void upload(Array.from(e.dataTransfer.files)) }}>
       <input ref={chooser} type="file" multiple accept=".pdf,.md,.txt" hidden aria-label="Choose files"
         onChange={(e) => { const chosen = Array.from(e.target.files ?? []); e.target.value = ''; void upload(chosen) }}/>
-      <button type="button" className={`profile-dropzone${uploading ? ' busy' : ''}`} disabled={uploading}
-        onClick={() => chooser.current?.click()}>
-        <strong>{uploading ? 'Uploading…' : 'Drop files here'}</strong>
-        <span>pdf, md, txt · up to 2 MB</span>
-      </button>
+      <div className="files-drop">
+        <b>{uploading ? 'Uploading…' : 'Drop files here'}</b>
+        <span>PDF, Markdown or text, up to 2 MB</span>
+        {editor.editing ? <div className="profile-fields">
+          <Field label="Name"><input value={name} onChange={(e) => setName(e.target.value)}/></Field>
+          <Field label="Text"><textarea rows={8} value={body} onChange={(e) => setBody(e.target.value)}/></Field>
+        </div> : null}
+        <div className="files-drop-actions">
+          {editor.editing ? <>
+            <button type="button" className="flat-btn is-dark" disabled={editor.saving} onClick={editor.onSave}>{editor.saving ? 'Saving…' : 'Save'}</button>
+            <button type="button" className="flat-btn" disabled={editor.saving} onClick={editor.onCancel}>Cancel</button>
+          </> : <>
+            <button type="button" className="flat-btn is-dark" disabled={uploading} onClick={() => chooser.current?.click()}>Add files</button>
+            <button type="button" className="flat-btn" onClick={editor.onEdit}>Paste text instead</button>
+          </>}
+        </div>
+      </div>
       <Listing documents={documents} items={items} empty="No documents yet." onOpenSettings={onOpenSettings}/>
     </div>
-  </SectionShell>
+  </Part>
 }
 
 function FetchedPages({ documents, items, editing, onOpenSettings }: {
@@ -253,18 +262,89 @@ function FetchedPages({ documents, items, editing, onOpenSettings }: {
   if (!editing && items.length === 0) return null
 
   return <div className="profile-links-docs">
-    <p className="profile-links-docs-heading muted">Fetched pages</p>
+    <p className="profile-links-docs-heading">Fetched pages</p>
     <Listing documents={documents} items={items} onOpenSettings={onOpenSettings}/>
     {editing ? <div className="profile-link-add">
       <div className="profile-link-add-row">
         <input type="url" placeholder="https://example.com/about" value={address} disabled={adding} aria-label="URL to add"
           onChange={(e) => { setAddress(e.target.value); setError('') }}
           onKeyDown={(e) => { if (e.key === 'Enter') void add() }}/>
-        <button type="button" disabled={adding || !address.trim()} onClick={() => void add()}>{adding ? 'Adding…' : '+ Add link'}</button>
+        <button type="button" className="flat-btn is-soft" disabled={adding || !address.trim()} onClick={() => void add()}>{adding ? 'Adding…' : '+ Add link'}</button>
       </div>
       {error ? <p className="profile-link-add-error" role="alert">{error}</p> : null}
     </div> : null}
   </div>
+}
+
+const LINKEDIN_PREFIX = 'https://www.linkedin.com/in/'
+const GITHUB_PREFIX = 'https://github.com/'
+const X_PREFIX = 'https://x.com/'
+const bare = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
+
+function toHandle(url: string, prefix: string): string {
+  if (!url) return ''
+  return url.startsWith(prefix) ? url.slice(prefix.length).replace(/\/$/, '') : url
+}
+function toUrl(handle: string, prefix: string): string {
+  if (!handle) return ''
+  return handle.startsWith('https://') || handle.startsWith('http://') ? handle : prefix + handle.replace(/\/$/, '')
+}
+
+function ContactsSection({ me, onSave, extra }: { me: MeData; onSave: (patch: MePatchReq) => Promise<void>; extra?: (editing: boolean) => React.ReactNode }) {
+  const [d, setD] = useState({ email: '', phone: '', linkedin: '', github: '', x: '', website: '' })
+
+  const editor = useSectionEditor(
+    () => setD({
+      email: me.email ?? '', phone: me.phone ?? '',
+      linkedin: toHandle(me.linkedin ?? '', LINKEDIN_PREFIX),
+      github: toHandle(me.github ?? '', GITHUB_PREFIX),
+      x: toHandle(me.x ?? '', X_PREFIX),
+      website: me.website ?? '',
+    }),
+    () => onSave({
+      email: d.email || null, phone: d.phone || null,
+      linkedin: toUrl(d.linkedin, LINKEDIN_PREFIX) || null,
+      github: toUrl(d.github, GITHUB_PREFIX) || null,
+      x: toUrl(d.x, X_PREFIX) || null,
+      website: d.website || null,
+    }),
+  )
+
+  const rows: [string, string, boolean][] = [
+    ['Email', me.email ?? '', false], ['Phone', me.phone ?? '', false],
+    ['LinkedIn', me.linkedin ?? '', true], ['GitHub', me.github ?? '', true], ['X', me.x ?? '', true], ['Website', me.website ?? '', true],
+  ]
+  const field = (label: string, key: keyof typeof d, prefix: string, type = 'text', placeholder = '') => <div className="files-band-row">
+    <label>{label}</label>
+    <div>{prefix ? <span>{prefix}</span> : null}
+      <input type={type} value={d[key]} placeholder={placeholder} className={prefix ? 'is-handle' : undefined}
+        onChange={(e) => setD({ ...d, [key]: e.target.value })}/>
+    </div>
+  </div>
+
+  return <Part id="profile-contacts" title="Contacts and links" description="Used to fill in application forms.">
+    {editor.editing ? <div className="files-band">
+      {field('Email', 'email', '', 'email')}
+      {field('Phone', 'phone', '', 'tel')}
+      {field('LinkedIn', 'linkedin', 'linkedin.com/in/', 'text', 'your-handle')}
+      {field('GitHub', 'github', 'github.com/', 'text', 'your-handle')}
+      {field('X', 'x', 'x.com/', 'text', 'your-handle')}
+      {field('Website', 'website', '', 'url', 'https://')}
+      <div className="files-band-actions">
+        <button type="button" className="flat-btn is-dark" disabled={editor.saving} onClick={editor.onSave}>{editor.saving ? 'Saving…' : 'Save'}</button>
+        <button type="button" className="flat-btn" disabled={editor.saving} onClick={editor.onCancel}>Cancel</button>
+      </div>
+    </div> : <div className="files-contact-list" onClick={(e) => { if (!(e.target as HTMLElement).closest('a,button')) editor.onEdit() }}>
+      {rows.map(([label, value, link]) => <div className="files-contact-row" key={label}>
+        <span className="files-contact-label">{label}</span>
+        <span className="files-contact-value">
+          {!value ? <NotSet/> : link ? <a href={value} target="_blank" rel="noreferrer">{bare(value)}</a> : value}
+        </span>
+        <button type="button" className="profile-pencil" title={`Edit ${label}`} aria-label={`Edit ${label}`} onClick={editor.onEdit}><Icon name="pencil" size={16}/></button>
+      </div>)}
+    </div>}
+    {extra?.(editor.editing)}
+  </Part>
 }
 
 export function FilesTab({ me, saveMe, proposals, onOpenSettings }: FilesTabProps) {
@@ -287,8 +367,6 @@ export function FilesTab({ me, saveMe, proposals, onOpenSettings }: FilesTabProp
       <ContactsSection me={me} onSave={saveMe}
         extra={(editing) => <FetchedPages documents={documents} items={all.filter((d) => d.address)} editing={editing} onOpenSettings={onOpenSettings}/>}/>
     </div>
-    <div className="profile-col-files-facts">
-      <SuggestionsPanel proposals={proposals}/>
-    </div>
+    <SuggestionsPanel proposals={proposals}/>
   </div>
 }
