@@ -532,6 +532,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getApiSettingsFile"];
+        put: operations["putApiSettingsFile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sources": {
         parameters: {
             query?: never;
@@ -1747,6 +1763,14 @@ export interface components {
         secretsResp: {
             keys: components["schemas"]["secretView"][];
         };
+        settingsFile: {
+            backups: string;
+            ignored?: string;
+            text: string;
+        };
+        settingsFilePut: {
+            text: string;
+        };
         toggleSourceReq: {
             enabled: boolean;
             key: string;
@@ -2917,6 +2941,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["secretsResp"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    getApiSettingsFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["settingsFile"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    putApiSettingsFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["settingsFilePut"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["settingsFile"];
                 };
             };
             "4XX": components["responses"]["Error"];

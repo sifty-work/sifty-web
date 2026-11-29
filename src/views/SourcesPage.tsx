@@ -6,6 +6,7 @@ import { type UseRemoteResult } from '../state/work.ts'
 import { announce, failure, retract, type Note } from '../state/messages.ts'
 import { Refusal } from './Refusal.tsx'
 import { Icon } from './Icon.tsx'
+import { AdvancedPanel } from './AdvancedPanel.tsx'
 import { LogsPanel } from './LogsPanel.tsx'
 import { ModelsPanel } from './ModelsPanel.tsx'
 import { OfflineNotice } from './OfflineNotice.tsx'
@@ -41,6 +42,8 @@ const MODELS_ICON = (
     <path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" />
   </>
 )
+
+const ADVANCED_ICON = <path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6" />
 
 const MONITOR_ICON = <path d="M3 12h4l3-7 4 14 3-7h4" />
 
@@ -161,6 +164,13 @@ export function SourcesPage({ startPanel, opened, status, applyStatus, statusTex
       panels: [
         { id: 'monitor', label: 'Background work', body: <WorkPanel work={work} /> },
         { id: 'logs', label: 'Logs', body: <LogsPanel /> },
+      ],
+    },
+    {
+      title: 'Advanced',
+      icon: ADVANCED_ICON,
+      panels: [
+        { id: 'advanced', label: 'Settings file', body: <AdvancedPanel /> },
       ],
     },
   ]

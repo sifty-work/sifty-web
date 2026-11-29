@@ -74,6 +74,7 @@ export type FactSetting = components['schemas']['factSetting']
 export type VacancyPageResponse = components['schemas']['vacancyPageResp']
 export type ProviderView = components['schemas']['providerView']
 export type WorkView = components['schemas']['workView']
+export type SettingsFile = components['schemas']['settingsFile']
 export type WebSearchResponse = components['schemas']['webSearchResp']
 export type SearchProvider = components['schemas']['searchProvider']
 export type SecretsResponse = components['schemas']['secretsResp']
@@ -445,6 +446,10 @@ export function patchModels(patch: ModelsPatch): Promise<ModelsResponse> {
 export const getVacancyPage = (): Promise<VacancyPageResponse> => request('GET', '/api/vacancy-page')
 
 export const patchVacancyPage = (setting: FactSetting): Promise<VacancyPageResponse> => request('PATCH', '/api/vacancy-page', setting)
+
+export const getSettingsFile = (): Promise<SettingsFile> => request('GET', '/api/settings/file')
+
+export const putSettingsFile = (text: string): Promise<SettingsFile> => request('PUT', '/api/settings/file', { text })
 
 export const getWebSearch = (): Promise<WebSearchResponse> => request('GET', '/api/web-search')
 
