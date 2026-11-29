@@ -110,7 +110,7 @@
 .app-asm-a small{display:block;margin-top:2px;font-size:13px;font-weight:400;color:var(--warn-ink)}
 .app-asm-table td.app-asm-s{padding-left:16px;font-size:13px;text-align:right;white-space:nowrap;color:var(--ov-mute)}
 .app-asm-table td.app-asm-s.ok{color:var(--ov-ok)}
-.app-asm-table td.app-asm-e{width:28px;text-align:right}
+.app-asm-table td.app-asm-e{width:40px;padding-left:12px;text-align:right}
 .app-asm-e .app-edit-button{padding:0}
 
 .app-steps{display:grid;gap:14px;margin:8px 0 0;padding:0;list-style:none}
