@@ -1533,6 +1533,7 @@ export interface components {
             catalogue: number;
             collecting: components["schemas"]["CollectProgress"] | null;
             lastRun: components["schemas"]["LastRun"] | null;
+            nextRun: string | null;
         };
         StatusResp: {
             attention: components["schemas"]["Attention"] | null;
@@ -1543,6 +1544,7 @@ export interface components {
             extension_id: string;
             lastRun: components["schemas"]["LastRun"] | null;
             models?: components["schemas"]["ModelsStatus"] | null;
+            nextRun: string | null;
             offline: boolean;
             recovered: components["schemas"]["RecoveredFile"][];
             version: string;

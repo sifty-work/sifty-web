@@ -56,6 +56,7 @@
 .status-bar .status-problem>.status-dot{background:#e0b45a!important;animation:none!important}
 .status-problem:hover{background:#1c1810!important}
 .status-text{flex:none;min-width:4em;overflow:hidden;text-overflow:ellipsis;color:#ececee}
+.status-text.quiet{color:#a3a3aa;font-weight:400}
 .status-dot{flex:none;width:10px;height:10px;border-radius:50%;background:#8a8a92}
 .status-bar.running .status-dot{background:#8ab4ff;animation:pulse 1.6s ease-in-out infinite}
 .status-bar.offline .status-dot{background:#f08a76}

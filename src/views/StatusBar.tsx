@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { listSources, ModelsPatch, ModelsResponse, StatusExtra, WorkResponse } from '../api/client.ts'
-import { silent } from '../state/messages.ts'
+import { ModelsPatch, ModelsResponse, StatusExtra, WorkResponse } from '../api/client.ts'
 import { useModels } from '../state/models.ts'
 import { useDismiss } from '../dismiss.ts'
 import { type StatusState } from '../state/status.ts'
@@ -26,14 +25,6 @@ interface Phrase {
 
 type Waiting = WorkResponse['waiting'][number]
 
-function intervalMs(text: string): number {
-  let total = 0
-  for (const [, n, unit] of text.matchAll(/(\d+(?:\.\d+)?)(h|m|s)/g)) {
-    total += Number(n) * (unit === 'h' ? 3600 : unit === 'm' ? 60 : 1) * 1000
-  }
-  return total
-}
-
 function clock(date: Date): string {
   return date.toDateString() === new Date().toDateString()
     ? date.toLocaleTimeString(undefined, { timeStyle: 'short' })
@@ -45,11 +36,9 @@ function collectedText(status: StatusExtra): string {
   return !last || last.state === 'failed' ? 'No collection yet' : `Last collection ${clock(new Date(last.finished))}`
 }
 
-function nextText(status: StatusExtra, everyMs: number | null): string | null {
-  const last = status.lastRun
-  const finished = last ? new Date(last.finished) : null
-  if (!everyMs || !finished || Number.isNaN(finished.getTime())) return null
-  const next = new Date(finished.getTime() + everyMs)
+function nextText(status: StatusExtra): string | null {
+  const next = status.nextRun ? new Date(status.nextRun) : null
+  if (!next || Number.isNaN(next.getTime())) return null
   return `Next ${next.getTime() <= Date.now() ? 'soon' : clock(next)}`
 }
 
@@ -173,17 +162,10 @@ function ModelPicker({ models, save, onSettings }: {
 export function StatusBar({ status, work, newToday, onOpen }: Props) {
   const { state: modelState, save } = useModels(30000)
   const [open, setOpen] = useState(false)
-  const [everyMs, setEveryMs] = useState<number | null>(null)
   const models = modelState.status === 'ok' ? modelState.models : null
   const pickerRef = useRef<HTMLDivElement>(null)
 
   useDismiss(open, () => setOpen(false), pickerRef)
-
-  useEffect(() => {
-    listSources()
-      .then((s) => setEveryMs(s.auto ? intervalMs(s.interval) : null))
-      .catch(silent('without the schedule the bar only omits the next collection time'))
-  }, [status.status === 'ok' ? status.data.lastRun?.finished : null])
 
   const paused = models?.paused ?? false
   const offline = status.status === 'offline' || work.status === 'offline'
@@ -203,7 +185,7 @@ export function StatusBar({ status, work, newToday, onOpen }: Props) {
   const model = job?.model?.model ?? models?.providers.find((p) => p.name === reading)?.model ?? ''
   const label = provider ? modelLabel(provider, model) : 'Choose a model'
   const collecting = extra?.collecting ?? null
-  const next = extra ? nextText(extra, everyMs) : null
+  const next = extra ? nextText(extra) : null
 
   return (
     <div className={`status-bar${offline ? ' offline' : collecting || pending > 0 ? ' running' : ''}`}>
@@ -232,7 +214,7 @@ export function StatusBar({ status, work, newToday, onOpen }: Props) {
               </>
             ) : (
               <>
-                <span className="status-text">{extra ? collectedText(extra) : ''}</span>
+                <span className="status-text quiet">{extra ? collectedText(extra) : ''}</span>
                 {newToday !== null && newToday > 0 && <span className="status-new">+{number(newToday)} in Inbox</span>}
                 {next && <span className="status-next" title="Next collection"><Icon name="clock" size={14} /> {next}</span>}
               </>
