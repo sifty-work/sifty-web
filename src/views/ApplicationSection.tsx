@@ -4,7 +4,7 @@ import { DIRECT_ACTION, PASTE_ACTION, RETRY_ACTION, useApplication, useFacts, us
 import { failure } from '../state/messages.ts'
 import { ApplicationSteps } from './ApplicationSteps.tsx'
 import { AnswerCard } from './AnswerCard.tsx'
-import { answerText, canEdit, EditButton, FieldEditor, FieldMarks, isLong, plural, useEditing } from './ApplicationEdit.tsx'
+import { answerText, canEdit, EditButton, FieldEditor, FieldMarks, plural, useEditing } from './ApplicationEdit.tsx'
 import { EmailAddress } from './EmailAddress.tsx'
 import { FactsPanel } from './FactsPanel.tsx'
 import { PasteForm } from './PasteForm.tsx'
@@ -17,8 +17,7 @@ const movedText = (applied?: string) => {
   return date ? `Moved to Applied on ${date}.` : 'Moved to Applied.'
 }
 
-const isCard = (f: ApplicationField) => isLong(f) && canEdit(f)
-const isPending = (f: ApplicationField) => f.source === 'drafted' && !isLong(f) && !f.ready
+const isCard = (f: ApplicationField) => f.long && canEdit(f)
 
 interface RowProps {
   field: ApplicationField
@@ -88,7 +87,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate
   const email = view?.system === 'email'
   const open = (email ? view?.fields : view?.fields.filter(isCard)) ?? []
   const filled = (email ? [] : view?.fields.filter((f) => !isCard(f))) ?? []
-  const pending = filled.filter(isPending)
+  const pending = filled.filter((f) => f.confirm)
   const [confirming, setConfirming] = useState(false)
   const [confirmError, setConfirmError] = useState<string | null>(null)
 

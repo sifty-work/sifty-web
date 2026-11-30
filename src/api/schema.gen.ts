@@ -1143,12 +1143,14 @@ export interface components {
         Field: {
             asks: string[];
             changed?: boolean;
+            confirm: boolean;
             generic: string[];
             key: string;
             kind: string;
             label: string;
             /** Format: int64 */
             limit?: number;
+            long: boolean;
             note: string;
             options: string[];
             ready: boolean;

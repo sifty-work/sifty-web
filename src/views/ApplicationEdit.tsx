@@ -7,11 +7,6 @@ import { Icon } from './Icon.tsx'
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 export const answerText = (f: ApplicationField) => f.values.join(', ')
 export const isMulti = (f: ApplicationField) => /multi/i.test(f.kind)
-const ESSAY_WORDS = 12
-const wordCount = (values: string[]) => values.join(' ').split(/\s+/).filter(Boolean).length
-export const isLong = (f: ApplicationField) =>
-  f.kind === 'long_text' ||
-  (f.kind === 'short_text' && [f.values, ...f.versions.map((v) => v.values)].some((v) => wordCount(v) > ESSAY_WORDS))
 export const canEdit = (f: ApplicationField) => f.kind !== 'file' && f.note !== 'Your consent'
 
 function draftOf(f: ApplicationField): string {
@@ -102,7 +97,7 @@ export function FieldEditor({ field, onSave, onClose }: Props) {
             <label key={o}><input type="checkbox" checked={picks.includes(o)} onChange={() => toggle(o)} />{o}</label>
           ))}
         </div>
-      ) : isLong(field) || multi ? (
+      ) : field.long || multi ? (
         <textarea
           value={draft}
           autoFocus
