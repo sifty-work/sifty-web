@@ -174,6 +174,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
       {step === 3 && auto && !sent && again && !running && <p className="app-next-hint">Press again to send a second application</p>}
       {step === 1 && long && <p className="app-next-hint">Too long for a mail link.</p>}
       {step !== 2 && live && extension === null && apply && !letter && <p className="app-next-hint">Install the Sifty extension to fill it for you.</p>}
+      {step !== 2 && live && extension?.elsewhere && apply && !letter && <p className="app-next-hint">The Sifty extension is set to another Sifty address. Add {window.location.origin} in its options.</p>}
       {note && <p className="app-next-hint" role="status">{note}</p>}
       {(showApplied || showOpen || showFillAgain || showSearch || showMail || (shut && apply)) && (
         <div className="app-step-links">

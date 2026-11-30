@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 export interface Extension {
   id: string
   hosts: string[]
+  elsewhere?: boolean
 }
 
 interface Runtime {
@@ -58,7 +59,8 @@ function send(id: string, message: unknown, timeoutMs?: number): Promise<unknown
 async function ping(id: string): Promise<Extension | null> {
   if (!id) return null
   try {
-    const reply = (await send(id, { kind: 'ping' }, PING_TIMEOUT_MS)) as { hosts?: string[] } | undefined
+    const reply = (await send(id, { kind: 'ping' }, PING_TIMEOUT_MS)) as { hosts?: string[]; error?: string } | undefined
+    if (reply?.error === 'address') return { id, hosts: [], elsewhere: true }
     return reply?.hosts ? { id, hosts: reply.hosts } : null
   } catch {
     return null
