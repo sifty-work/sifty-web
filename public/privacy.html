@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sifty browser extension: privacy</title>
+<style>
+@font-face{font-family:'IBM Plex Sans';font-weight:400;font-display:swap;src:url('/fonts/ibm-plex-sans/ibm-plex-sans-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:600;font-display:swap;src:url('/fonts/ibm-plex-sans/ibm-plex-sans-latin-600-normal.woff2') format('woff2')}
+:root{color-scheme:dark}
+body{margin:0;background:#0e0e10;color:#ececee;font:15px/1.65 'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:680px;margin:0 auto;padding:48px 16px 64px}
+h1{font-size:28px;line-height:1.2;letter-spacing:-.01em;margin:0 0 8px}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:#a3a3aa;margin:32px 0 8px}
+p{margin:0 0 12px;color:#d4d4d8}
+code{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:13px;background:#222225;border-radius:4px;padding:1px 5px}
+a{color:#a6e39b}
+.lead{color:#a3a3aa}
+</style>
+</head>
+<body>
+<main>
+<h1>Sifty browser extension: privacy</h1>
+<p class="lead">The Sifty browser extension works only for your own Sifty account. What it sends goes to your Sifty — the site <a href="https://www.sifty.work">https://www.sifty.work</a> under your account, or a Sifty server on your own computer — where it is kept with your account and used only to prepare your applications. The extension has no analytics, no third parties and no advertising, and nothing it sends is sold, shared or used for anything else.</p>
+
+<h2>What it reads</h2>
+<p>When you press the extension's button, or Auto-fill or Submit application in Sifty, it reads the fields of the open application form and the page's text. It sends them only to your Sifty: the Sifty site <a href="https://www.sifty.work">https://www.sifty.work</a>, where you are signed in, or a Sifty server on your own computer (<code>127.0.0.1</code> or <code>localhost</code>), at an address listed in the extension's options.</p>
+
+<h2>How it signs in</h2>
+<p>The extension has no sign-in of its own and never sees your password. It uses the session your browser holds after you sign in to Sifty in that browser; signing out of Sifty ends it for the extension too.</p>
+
+<h2>What it receives and does with it</h2>
+<p>It receives from your Sifty the answers prepared for the form and, on Submit application, the CV you marked in Sifty. It puts them into the form in your browser.</p>
+
+<h2>What leaves your browser</h2>
+<p>The extension itself sends nothing to anyone but your Sifty. The form, with the answers and the CV, goes to the employer only when you press Submit application in Sifty; the extension then presses the form's submit button in your browser, once. Auto-fill and the toolbar button never submit a form, attach a file or tick a consent box.</p>
+
+<h2>What it stores</h2>
+<p>It stores in your browser only the Sifty addresses listed in its options and, for each form you submitted through Sifty, the form's address with the time and outcome of the press, so that a form is not sent twice by accident; until the browser closes it also keeps which tab it is working in. It stores no answers, no CV, no page text and no password.</p>
+
+<h2>Remote code</h2>
+<p>The extension runs only the code in its package. It loads no code from the network.</p>
+
+<h2>Contact</h2>
+<p>Questions and reports: <a href="https://github.com/sifty-works/sifty-server/issues">https://github.com/sifty-works/sifty-server/issues</a></p>
+</main>
+</body>
+</html>
