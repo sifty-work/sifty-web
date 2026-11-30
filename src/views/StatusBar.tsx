@@ -195,7 +195,7 @@ export function StatusBar({ status, work, newToday, onOpen }: Props) {
         </button>
       )}
       {offline ? (
-        <span className="status-main"><span className="status-dot" aria-hidden="true" /><span className="status-text">Offline — Sifty is not running</span></span>
+        <span className="status-main"><span className="status-dot" aria-hidden="true" /><span className="status-text">Offline — Sifty is not reachable right now</span></span>
       ) : (
         <span className="status-left">
           <button className="status-block" onClick={() => onOpen('sources')} title={newToday ? `Collection; ${newToday} new roles in this profile's Inbox since midnight` : 'Collection'}>

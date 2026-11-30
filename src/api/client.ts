@@ -113,11 +113,44 @@ export class ServerError extends Error {
   }
 }
 
+export const UNREACHABLE_TEXT = 'Sifty is not reachable right now. Try again in a minute.'
+
 export class OfflineError extends Error {
   constructor() {
-    super('Server unreachable')
+    super(UNREACHABLE_TEXT)
     this.name = 'OfflineError'
   }
+}
+
+export type Session = components['schemas']['signedIn']
+type SignInRequest = components['schemas']['signInReq']
+type ErrorBody = components['responses']['Error']['content']['application/json']
+
+let onUnauthorized: () => void = () => {}
+let signedOut = false
+const SIGN_IN_TEXT = 'Sign in to Sifty.'
+
+export function setUnauthorizedHandler(handler: () => void) {
+  onUnauthorized = handler
+}
+
+function guard(res: Response) {
+  if (res.status !== 401) return
+  signedOut = true
+  onUnauthorized()
+  throw new ServerError(SIGN_IN_TEXT)
+}
+
+async function send(method: string, url: string, init: RequestInit = {}, signing = false): Promise<Response> {
+  if (signedOut && !signing) throw new ServerError(SIGN_IN_TEXT)
+  let res: Response
+  try {
+    res = await fetch(url, { method, ...init })
+  } catch {
+    throw new OfflineError()
+  }
+  if (!signing) guard(res)
+  return res
 }
 
 async function parseErrorBody(res: Response): Promise<string | null> {
@@ -129,25 +162,27 @@ async function parseErrorBody(res: Response): Promise<string | null> {
   }
 }
 
-async function request<T>(method: string, url: string, body?: unknown, missing?: T): Promise<T> {
-  let res: Response
-  try {
-    const init: RequestInit = { method }
-    if (method !== 'GET') {
-      init.headers = { 'Content-Type': 'application/json' }
-    }
-    if (body !== undefined) {
-      init.body = JSON.stringify(body)
-    }
-    res = await fetch(url, init)
-  } catch {
-    throw new OfflineError()
+async function refusal(res: Response): Promise<Error> {
+  const message = await parseErrorBody(res)
+  return message !== null ? new ServerError(message) : new OfflineError()
+}
+
+function jsonInit(method: string, body?: unknown): RequestInit {
+  const init: RequestInit = {}
+  if (method !== 'GET') {
+    init.headers = { 'Content-Type': 'application/json' }
   }
+  if (body !== undefined) {
+    init.body = JSON.stringify(body)
+  }
+  return init
+}
+
+async function request<T>(method: string, url: string, body?: unknown, missing?: T): Promise<T> {
+  const res = await send(method, url, jsonInit(method, body))
   if (!res.ok) {
     if (missing !== undefined && res.status === 404) return missing
-    const message = await parseErrorBody(res)
-    if (message !== null) throw new ServerError(message)
-    throw new OfflineError()
+    throw await refusal(res)
   }
   if (res.status === 204) return undefined as unknown as T
   return res.json() as Promise<T>
@@ -323,15 +358,37 @@ export function patchMe(req: MePatchReq): Promise<MeData> {
   return request<MeData>('PATCH', '/api/me', req)
 }
 
+const SESSION_URL = '/api/session'
+
+export async function getSession(): Promise<Session | string | null> {
+  const res = await send('GET', SESSION_URL, jsonInit('GET'), true)
+  if (res.status === 401) {
+    const body = await res.json().catch(() => null) as ErrorBody | null
+    return body?.noAccount ? body.error : null
+  }
+  if (!res.ok) throw await refusal(res)
+  return res.json() as Promise<Session>
+}
+
+export async function signIn(login: string, password: string): Promise<Session> {
+  const res = await send('POST', SESSION_URL, jsonInit('POST', { login, password } satisfies SignInRequest), true)
+  if (!res.ok) throw await refusal(res)
+  return res.json() as Promise<Session>
+}
+
+export async function signOut(): Promise<void> {
+  const res = await send('DELETE', SESSION_URL, jsonInit('DELETE'), true)
+  if (!res.ok && res.status !== 401) throw await refusal(res)
+}
+
 export const PHOTO_URL = '/api/me/photo'
 export async function checkPhoto(): Promise<boolean> {
   try {
-    const res = await fetch(PHOTO_URL, { method: 'HEAD' })
-    return res.status === 200
+    return (await send('HEAD', PHOTO_URL)).status === 200
   } catch { return false }
 }
 export async function uploadPhoto(file: File): Promise<void> {
-  const res = await fetch(PHOTO_URL, { method: 'PUT', body: file })
+  const res = await send('PUT', PHOTO_URL, { body: file })
   if (!res.ok) {
     const body = await res.json().catch(() => null) as Record<string, unknown> | null
     throw new ServerError(typeof body?.error === 'string' ? body.error : 'Upload failed')
@@ -342,16 +399,9 @@ export function removePhoto(): Promise<void> {
 }
 
 async function rawRequest(method: string, url: string, init: RequestInit = {}): Promise<Response> {
-  let res: Response
-  try {
-    res = await fetch(url, { method, ...init })
-  } catch {
-    throw new OfflineError()
-  }
+  const res = await send(method, url, init)
   if (!res.ok) {
-    const message = await parseErrorBody(res)
-    if (message !== null) throw new ServerError(message)
-    throw new OfflineError()
+    throw await refusal(res)
   }
   return res
 }

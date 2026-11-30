@@ -548,6 +548,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getApiSession"];
+        put?: never;
+        post: operations["postApiSession"];
+        delete: operations["deleteApiSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/file": {
         parameters: {
             query?: never;
@@ -1672,6 +1688,7 @@ export interface components {
         };
         VersionResp: {
             api: string;
+            collecting: boolean;
             version: string;
         };
         WorkAuthorization: {
@@ -1799,6 +1816,13 @@ export interface components {
         settingsFilePut: {
             text: string;
         };
+        signInReq: {
+            login: string;
+            password: string;
+        };
+        signedIn: {
+            login: string;
+        };
         toggleSourceReq: {
             enabled: boolean;
             key: string;
@@ -1883,6 +1907,8 @@ export interface components {
             content: {
                 "application/json": {
                     error: string;
+                    noAccount?: boolean;
+                    retryAfter?: number;
                 };
             };
         };
@@ -2999,6 +3025,71 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["secretsResp"];
                 };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    getApiSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["signedIn"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    postApiSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["signInReq"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["signedIn"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    deleteApiSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             "4XX": components["responses"]["Error"];
         };

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  acceptProposal, listProposals, OfflineError, rejectProposal, type ProposalItem, type ProposalListResp,
+  acceptProposal, listProposals, OfflineError, rejectProposal, UNREACHABLE_TEXT, type ProposalItem, type ProposalListResp,
 } from '../api/client.ts'
-import { OFFLINE_MESSAGE, trouble } from './documents.ts'
+import { trouble } from './documents.ts'
 import { announce, describe, retract, type Note } from './messages.ts'
 
 const FADE_MS = 450
@@ -58,7 +58,7 @@ export function useProposals(onAccepted: () => void): UseProposalsResult {
       if (loaded.current) announce(trouble(err, 'Could not refresh suggestions'), 'suggestions')
       else {
         setStatus('error')
-        setNote({ kind: 'failure', text: err instanceof OfflineError ? OFFLINE_MESSAGE : describe(err, 'Could not load suggestions') })
+        setNote({ kind: 'failure', text: err instanceof OfflineError ? UNREACHABLE_TEXT : describe(err, 'Could not load suggestions') })
       }
     }
   }, [apply])

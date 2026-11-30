@@ -5,6 +5,7 @@ import {
   putSecret,
   SecretView,
   ServerError,
+  UNREACHABLE_TEXT,
 } from '../api/client.ts'
 import { announce, failure, retract, type Note } from './messages.ts'
 
@@ -14,7 +15,6 @@ export interface UseSecretsResult {
   remove: (name: string) => Promise<Note | null>
 }
 
-const OFFLINE_MESSAGE = 'Sifty is not running. Start it and refresh the page.'
 
 export function useSecrets(): UseSecretsResult {
   const [keys, setKeys] = useState<SecretView[]>([])
@@ -35,7 +35,7 @@ export function useSecrets(): UseSecretsResult {
       return null
     } catch (err) {
       if (err instanceof ServerError) return failure(err)
-      announce(failure(OFFLINE_MESSAGE), 'secrets')
+      announce(failure(UNREACHABLE_TEXT), 'secrets')
       return null
     }
   }, [])

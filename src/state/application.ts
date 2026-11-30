@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   deleteSaid, findPastedQuestions, getApplication, getModels, getSaid, markApplicationReady, OfflineError, patchApplicationField, patchModels, patchSaid, pickApplicationVersion,
-  putApplicationEmail, retryApplication, reviseApplicationField, ServerError, submitPastedQuestions,
+  putApplicationEmail, retryApplication, reviseApplicationField, ServerError, submitPastedQuestions, UNREACHABLE_TEXT,
   type ApplicationField, type ApplicationView, type PastedQuestion, type ProviderView, type ReviseRequest, type ReviseResponse, type SaidItem, type SaidPatch,
 } from '../api/client.ts'
 import { announce, describe, failure, retract } from './messages.ts'
@@ -12,7 +12,6 @@ export type ApplicationState =
   | { status: 'ok'; view: ApplicationView }
 
 const POLL_MS = 3000
-const OFFLINE_MESSAGE = 'Sifty is not running. Start it and refresh the page.'
 
 export const RETRY_ACTION = 'Retry preparation'
 export const DIRECT_ACTION = 'Apply directly'
@@ -33,7 +32,7 @@ export function useApplication(id: number) {
       retract('application')
     } catch (err) {
       if (mine !== latest.current) return
-      const message = err instanceof OfflineError ? OFFLINE_MESSAGE : describe(err, 'Could not load the application')
+      const message = err instanceof OfflineError ? UNREACHABLE_TEXT : describe(err, 'Could not load the application')
       if (loaded.current) announce(failure(message), 'application')
       else setState({ status: 'error', message })
     }
@@ -120,7 +119,7 @@ export function useApplication(id: number) {
 }
 
 const errorText = (err: unknown, fallback: string) =>
-  err instanceof OfflineError ? OFFLINE_MESSAGE : describe(err, fallback)
+  err instanceof OfflineError ? UNREACHABLE_TEXT : describe(err, fallback)
 
 function withField(view: ApplicationView, field: ApplicationField): ApplicationView {
   return { ...view, fields: view.fields.map((f) => (f.key === field.key ? field : f)) }

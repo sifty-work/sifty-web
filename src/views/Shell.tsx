@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { triggerCollect, VacancyCounts } from '../api/client.ts'
+import { getSession, OfflineError, setUnauthorizedHandler, signOut, triggerCollect, VacancyCounts } from '../api/client.ts'
 import { ExtensionIdContext } from '../state/extension.ts'
-import { silent } from '../state/messages.ts'
+import { announce, describe, failure, silent } from '../state/messages.ts'
 import { useStatus } from '../state/status.ts'
 import { useWork } from '../state/work.ts'
 import { Brand } from './Brand.tsx'
@@ -11,6 +11,7 @@ import { InboxList } from './InboxList.tsx'
 import { ProfilePage } from './ProfilePage.tsx'
 import { ProfileTab } from './ProfileSearch.tsx'
 import { ProfileSwitcher } from './ProfileSwitcher.tsx'
+import { SignIn } from './SignIn.tsx'
 import { SourcesPage } from './SourcesPage.tsx'
 import { StatusBar } from './StatusBar.tsx'
 import { Toasts } from './Toasts.tsx'
@@ -19,7 +20,46 @@ type Page = 'inbox' | 'settings' | 'profile'
 type MainTab = 'inbox' | 'shortlist' | 'archive'
 type ArchiveTab = 'applied' | 'dismissed'
 
+type Gate = { state: 'checking' } | { state: 'stuck'; text: string } | { state: 'out'; hint?: string } | { state: 'in'; login: string }
+
 export function Shell() {
+  const [gate, setGate] = useState<Gate>({ state: 'checking' })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => setGate({ state: 'out' }))
+    const restored = (e: PageTransitionEvent) => { if (e.persisted) location.reload() }
+    window.addEventListener('pageshow', restored)
+    return () => window.removeEventListener('pageshow', restored)
+  }, [])
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    getSession().then(
+      (s) => setGate(typeof s === 'object' && s ? { state: 'in', login: s.login } : { state: 'out', hint: s ?? undefined }),
+      (err) => {
+        setGate({ state: 'stuck', text: describe(err) })
+        if (err instanceof OfflineError) timer = setTimeout(() => setAttempt((n) => n + 1), 5000)
+      },
+    )
+    return () => clearTimeout(timer)
+  }, [attempt])
+
+  if (gate.state === 'in') return <Workspace login={gate.login} />
+  if (gate.state === 'out') return <SignIn hint={gate.hint} />
+  return <main className="signin"><p className="muted">{gate.state === 'stuck' ? gate.text : ''}</p></main>
+}
+
+async function leave() {
+  try {
+    await signOut()
+    location.replace('/')
+  } catch (e) {
+    announce(failure(e), 'sign-out')
+  }
+}
+
+function Workspace({ login }: { login: string }) {
   const [page, setPage] = useState<Page>('inbox')
   const [profileId, setProfileId] = useState<number | null>(null)
   const [activeProfileId, setActiveProfileId] = useState<number | null>(null)
@@ -108,12 +148,14 @@ export function Shell() {
               onOpenProfile={(id) => { setProfileId(id); setPage('profile') }}
               onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }}
             />
+            <span className="session-login">{login}</span>
             <button
               className={page === 'settings' ? 'settings-button active' : 'settings-button'}
               onClick={() => (page === 'settings' ? setPage('inbox') : openSettings())}
             >
               <Icon name="settings" size={16} /> Settings
             </button>
+            <button className="settings-button" onClick={() => void leave()}>Sign out</button>
           </div>
         </header>
 

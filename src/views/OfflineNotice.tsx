@@ -1,5 +1,5 @@
-export const OFFLINE_TEXT = 'Sifty is not running. Start it and refresh the page.'
+import { UNREACHABLE_TEXT } from '../api/client.ts'
 
 export function OfflineNotice() {
-  return <p className="muted">{OFFLINE_TEXT}</p>
+  return <p className="muted">{UNREACHABLE_TEXT}</p>
 }

@@ -6,6 +6,7 @@ import {
   ModelsResponse,
   patchModels,
   ServerError,
+  UNREACHABLE_TEXT,
 } from '../api/client.ts'
 import { announce, failure, retract, silent } from './messages.ts'
 
@@ -20,7 +21,6 @@ export interface UseModelsResult {
   check: (name: string) => Promise<void>
 }
 
-const OFFLINE_MESSAGE = 'Sifty is not running. Start it and refresh the page.'
 
 let counter = 0
 let applied = 0
@@ -33,7 +33,7 @@ function publish(n: number, models: ModelsResponse) {
 }
 
 function trouble(err: unknown) {
-  announce(failure(err instanceof ServerError ? err : OFFLINE_MESSAGE), 'models')
+  announce(failure(err instanceof ServerError ? err : UNREACHABLE_TEXT), 'models')
 }
 
 export function useModels(refreshMs = 0): UseModelsResult {

@@ -315,7 +315,7 @@ export function useVacancies(stage: string, reloadTrigger = 0, profile: number |
         })
         .catch((err: unknown) => {
           if (generation !== generationRef.current) return
-          announce(failure(err instanceof OfflineError ? 'Server unreachable' : err, 'Could not load more roles'), 'more-roles')
+          announce(failure(err, 'Could not load more roles'), 'more-roles')
         })
         .finally(() => {
           if (generation !== generationRef.current) return

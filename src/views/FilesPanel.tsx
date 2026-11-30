@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   addDocument, analyzeDocument, cancelDocument, deleteDocument, getDocumentOriginal, getDocumentText,
-  OfflineError, refreshDocument, setDocumentCV, setDocumentEvidence, uploadDocument, type DocumentItem, type MeData, type MePatchReq,
+  OfflineError, refreshDocument, setDocumentCV, setDocumentEvidence, UNREACHABLE_TEXT, uploadDocument, type DocumentItem, type MeData, type MePatchReq,
 } from '../api/client.ts'
-import { OFFLINE_MESSAGE, trouble, useDocuments, type UseDocumentsResult } from '../state/documents.ts'
+import { trouble, useDocuments, type UseDocumentsResult } from '../state/documents.ts'
 import { announce, describe, failure, retract } from '../state/messages.ts'
 import { Icon } from './Icon.tsx'
 import { Refusal } from './Refusal.tsx'
@@ -160,7 +160,7 @@ export function DocumentCard({ doc, onChange, onReload, onRemove, onOpenSettings
 async function addAndReload(source: { name: string; text: string } | { url: string }, reload: () => Promise<void>) {
   try { await addDocument(source) }
   catch (e) {
-    throw e instanceof OfflineError ? new Error(OFFLINE_MESSAGE) : e
+    throw e instanceof OfflineError ? new Error(UNREACHABLE_TEXT) : e
   }
   await reload()
 }

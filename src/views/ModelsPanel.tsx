@@ -1,4 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react'
+import { OfflineNotice } from './OfflineNotice.tsx'
 import { ModelsPatch, ModelsResponse, ProviderView, SecretView, WorkView } from '../api/client.ts'
 import { type Note } from '../state/messages.ts'
 import { useModels } from '../state/models.ts'
@@ -37,7 +38,7 @@ export function ModelsPanel() {
 
   if (state.status === 'loading') return <p className="muted">Loading…</p>
   if (state.status === 'offline') {
-    return <p className="muted">Sifty is not running. Start it and refresh the page.</p>
+    return <OfflineNotice />
   }
 
   const models = state.models

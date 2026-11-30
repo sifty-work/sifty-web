@@ -7,6 +7,7 @@ import './application.css'
 import './theme.css'
 import './polish.css'
 import './profile.css'
+import './signin.css'
 import { Shell } from './views/Shell.tsx'
 
 const root = document.getElementById('root')

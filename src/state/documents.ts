@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { listDocuments, OfflineError, type DocumentItem } from '../api/client.ts'
+import { listDocuments, OfflineError, UNREACHABLE_TEXT, type DocumentItem } from '../api/client.ts'
 import { announce, describe, failure, retract } from './messages.ts'
 
 export type DocumentsState =
@@ -16,10 +16,9 @@ export interface UseDocumentsResult {
 
 const POLL_MS = 2000
 
-export const OFFLINE_MESSAGE = 'Sifty is not running. Start it and refresh the page.'
 
 export function trouble(err: unknown, fallback?: string) {
-  return failure(err instanceof OfflineError ? OFFLINE_MESSAGE : err, fallback)
+  return failure(err instanceof OfflineError ? UNREACHABLE_TEXT : err, fallback)
 }
 
 export function useDocuments(): UseDocumentsResult {
@@ -45,7 +44,7 @@ export function useDocuments(): UseDocumentsResult {
       } else {
         setState({
           status: 'error',
-          message: err instanceof OfflineError ? OFFLINE_MESSAGE : describe(err, 'Could not load documents'),
+          message: err instanceof OfflineError ? UNREACHABLE_TEXT : describe(err, 'Could not load documents'),
         })
       }
     }

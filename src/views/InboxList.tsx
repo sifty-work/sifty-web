@@ -6,7 +6,6 @@ import {
   getVacancy,
   listSources,
   markSeen,
-  OfflineError,
   postDecision,
   postLocate,
   postShortlistCheckRetry,
@@ -202,7 +201,7 @@ export function InboxList({
         })
         .catch((err: unknown) => {
           if (selectedIdRef.current !== id) return
-          setPageError(failure(err instanceof OfflineError ? 'Server unreachable' : err, 'Could not load vacancy'))
+          setPageError(failure(err, 'Could not load vacancy'))
         })
     },
     [profile],
