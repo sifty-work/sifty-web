@@ -94,7 +94,7 @@ export function ProfileSwitcher({ profileOpen, onOpenProfile, onSwitch }: {
   return <div className="profile-switcher" ref={box}>
     <button type="button" className={`settings-button profile-button${profileOpen ? ' active' : ''}`}
       aria-haspopup="menu" aria-expanded={menu} title="Profiles" onClick={() => setMenu(!menu)}>
-      <span className="profile-user-icon" style={{ color }}><Icon name="user" size={16}/></span>
+      <span className="profile-user-icon" style={{ color }}><Icon name="target" size={16}/></span>
       <span className="profile-switcher-name">{active?.name || 'Profile 1'}</span>
       <span className="profile-switcher-caret" aria-hidden="true">▾</span>
     </button>

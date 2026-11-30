@@ -15,6 +15,7 @@ import { SignIn } from './SignIn.tsx'
 import { SourcesPage } from './SourcesPage.tsx'
 import { StatusBar } from './StatusBar.tsx'
 import { Toasts } from './Toasts.tsx'
+import { UserMenu } from './UserMenu.tsx'
 
 type Page = 'inbox' | 'settings' | 'profile'
 type MainTab = 'inbox' | 'shortlist' | 'archive'
@@ -148,14 +149,13 @@ function Workspace({ login }: { login: string }) {
               onOpenProfile={(id) => { setProfileId(id); setPage('profile') }}
               onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }}
             />
-            <span className="session-login">{login}</span>
+            <UserMenu login={login} onSignOut={() => void leave()} />
             <button
               className={page === 'settings' ? 'settings-button active' : 'settings-button'}
               onClick={() => (page === 'settings' ? setPage('inbox') : openSettings())}
             >
               <Icon name="settings" size={16} /> Settings
             </button>
-            <button className="settings-button" onClick={() => void leave()}>Sign out</button>
           </div>
         </header>
 

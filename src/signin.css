@@ -5,5 +5,3 @@
 .signin input{font-size:14px;font-weight:400;color:#ececee}
 .signin button{padding:10px 12px}
 .signin-error{margin:0;font-size:13px;line-height:1.45;color:var(--error)}
-.session-login{color:#a3a3aa;font-size:13px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:767px){.session-login{display:none}}
