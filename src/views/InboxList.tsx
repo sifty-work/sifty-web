@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   addExclusion,
   deleteVacancy,
@@ -99,6 +99,11 @@ export function InboxList({
   const heldRowDataRef = useRef<VacancyRowData | null>(null)
   const [heldRowId, setHeldRowId] = useState<number | null>(null)
   const [pageView, setPageView] = useState<VacancyView | null>(null)
+  const lastViewRef = useRef<VacancyView | null>(null)
+  if (pageView) lastViewRef.current = pageView
+  const shownView = pageView ?? (selectedId !== null ? lastViewRef.current : null)
+  const detailRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => { if (pageView) detailRef.current?.scrollTo(0, 0) }, [pageView?.id])
   const [pageError, setPageError] = useState<Note | null>(null)
   const [listWidth, setListWidth] = useListWidth()
   const [sessionDecisions, setSessionDecisions] = useState<Map<number, SessionDecision>>(new Map())
@@ -209,11 +214,12 @@ export function InboxList({
     [profile],
   )
 
+  const keepIfOpen = (v: VacancyView) => setPageView((cur) => (cur?.id === v.id ? v : cur))
   const reloadOpen = useCallback(
     async (id: number) => {
       try {
         const v = await getVacancy(id, profile)
-        setPageView((cur) => (cur?.id === id ? v : cur))
+        keepIfOpen(v)
       } catch {
         silent('the refresh retries on the next visit: the open page keeps what it shows')()
       }
@@ -445,7 +451,7 @@ export function InboxList({
         ...answer,
         vacancyId: pageView.id,
       })
-      setPageView(vacancyView)
+      keepIfOpen(vacancyView)
       setRowFitUpdates((prev) => {
         const next = new Map(prev)
         next.set(vacancyView.id, vacancyView.fit)
@@ -460,7 +466,7 @@ export function InboxList({
     if (!pageView || profile === null) return
     retract('vacancy-action')
     try {
-      setPageView(await postLocate(pageView.id, profile))
+      keepIfOpen(await postLocate(pageView.id, profile))
     } catch (err) {
       announce(failure(err instanceof ServerError ? err : null, 'Could not start the search'), 'vacancy-action')
     }
@@ -470,7 +476,7 @@ export function InboxList({
     if (!pageView || profile === null) return
     retract('vacancy-action')
     try {
-      setPageView(await postShortlistCheckRetry(pageView.id, profile))
+      keepIfOpen(await postShortlistCheckRetry(pageView.id, profile))
     } catch (err) {
       announce(failure(err instanceof ServerError ? err : null, 'Could not retry the check'), 'vacancy-action')
     }
@@ -608,18 +614,19 @@ export function InboxList({
         )}
       </aside>
 
-      <main className="detail" aria-label="Selected vacancy">
+      <main className="detail" aria-label="Selected vacancy" ref={detailRef}>
         <div className="detail-inner">
           <Refusal note={listNote} />
 
           {pageError ? (
             <Refusal note={pageError} />
-          ) : pageView ? (
-            <VacancyPage
-              view={pageView}
-              sessionDecision={sessionDecisions.get(pageView.id) ?? null}
+          ) : shownView ? (
+            <div className={pageView ? undefined : 'detail-held'} inert={!pageView}><VacancyPage
+              key={shownView.id}
+              view={shownView}
+              sessionDecision={sessionDecisions.get(shownView.id) ?? null}
               onAction={(key, reason) => void handleAction(key, reason)}
-              employerOpened={openedIds.has(pageView.id)}
+              employerOpened={openedIds.has(shownView.id)}
               reasonsOpen={reasonsOpen}
               onReasonsOpen={setReasonsOpen}
               onUndoDecision={() => void handleUndoDecision()}
@@ -627,8 +634,8 @@ export function InboxList({
               onCheckRetry={handleCheckRetry}
               onLocate={handleLocate}
               onOpenRole={(id, roleStage) => onOpenRole?.(id, roleStage)}
-            />
-          ) : loading || listNote ? null : (
+            /></div>
+          ) : loading || listNote || displayRows.length > 0 ? null : (
             <div className="empty">
               <h1>No roles</h1>
               <p>This stage has no visible roles. Change stage or filters{admin ? ', or collect jobs in Sources' : ''}.</p>
