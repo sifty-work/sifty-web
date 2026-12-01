@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useDismiss } from '../dismiss.ts'
 import { SourceCount, VacancyFilters } from '../api/client.ts'
+import { Switch } from './SettingsBand.tsx'
 
 interface SourceEntry {
   key: string
@@ -16,6 +17,7 @@ interface Props {
   onChange: (f: VacancyFilters) => void
   onReset: () => void
   onClose: () => void
+  listing: boolean
 }
 
 const FIT_OPTIONS = [
@@ -34,6 +36,7 @@ export function FilterPanel({
   onChange,
   onReset,
   onClose,
+  listing,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null)
 
@@ -110,6 +113,12 @@ export function FilterPanel({
                 30 days
               </button>
             </div>
+            {listing && (
+              <label className="fp-toggle">
+                <Switch on={filters.includeUnlisted} label="Show delisted" onChange={(on) => onChange({ ...filters, includeUnlisted: on })} />
+                Show delisted
+              </label>
+            )}
           </div>
         </div>
 

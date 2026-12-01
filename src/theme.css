@@ -291,3 +291,9 @@ html .settings-page>.settings-main{background:var(--card)!important}
 @media(max-width:767px){.settings-page .band-rows .sites-add-form.add-exclusion{grid-template-columns:1fr}}
 @media(max-width:900px){.band{grid-template-columns:minmax(0,1fr);margin-bottom:40px}.settings-content{padding:24px 16px 48px}}
 @media(hover:none){.settings-page .row-remove{opacity:1}}
+:root{--unlisted-ink-list:#d2463a;--unlisted-ink:#9b1c1c}
+.unlisted-note{color:var(--unlisted-ink);font-weight:600}
+.job-row:is(.seen,.unseen) .row-location.unlisted-note{color:var(--unlisted-ink-list)}
+.overview-grid.unlisted>div>:not(.ov-head),.overview-grid.unlisted :is(.ov-eyebrow,h1),.overview-grid.unlisted [aria-label=Fit]{opacity:.55}
+.filter-popover .fp-toggle{display:inline-flex;align-items:center;gap:8px;margin-left:6px;font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer}
+.filter-popover .s-switch{display:inline-flex;padding:0;background:transparent!important}

@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
+  countActiveFilters,
   addExclusion,
   deleteVacancy,
   FitMark,
@@ -130,13 +131,7 @@ export function InboxList({
     [state],
   )
 
-  const activeFilterCount = [
-    filters.published !== '',
-    filters.remote,
-    filters.leadership,
-    ...filters.sources.map(() => true),
-    ...filters.fit.map(() => true),
-  ].filter(Boolean).length
+  const activeFilterCount = countActiveFilters(mainTab === 'archive' ? { ...filters, includeUnlisted: false } : filters)
 
   useEffect(() => {
     void listSources().then((resp) => {
@@ -313,6 +308,7 @@ export function InboxList({
         from: decision.to,
         to: back?.to ?? decision.from,
         reason: '',
+        includeUnlisted: filters.includeUnlisted,
       })
       onCounts?.(newCounts)
       if (!rows.some((r) => r.id === id)) {
@@ -408,7 +404,7 @@ export function InboxList({
     }
 
     try {
-      onCounts?.((await postDecision(id, { profile, from, to, reason: reason ?? '' })).counts)
+      onCounts?.((await postDecision(id, { profile, from, to, reason: reason ?? '', includeUnlisted: filters.includeUnlisted })).counts)
       if (!stays) {
         forget()
         setBlockCount((n) => n + 1)
@@ -429,8 +425,7 @@ export function InboxList({
     setDeleteDialogSaving(true)
     setDeleteDialogNote(null)
     try {
-      const { counts: newCounts } = await deleteVacancy(pageView.id, profile)
-      onCounts?.(newCounts)
+      await deleteVacancy(pageView.id, profile)
       setActiveDialog({ kind: 'none' })
       setBlockCount((n) => n + 1)
       selectAfterRemoval((r) => r.id === pageView.id)
@@ -502,7 +497,7 @@ export function InboxList({
       if (dialogOpen || (settingsOpen ?? false) || !pageView) return false
       if (sessionDecisions.get(pageView.id) != null) return false
       const key = Object.keys(ACTIONS).find((k) => ACTIONS[k].code === code)
-      if (!key || !pageView.actions?.some((a) => a.key === key)) return false
+      if (!key || !pageView.actions?.some((a) => a.key === key && !a.disabled)) return false
       handleActionRef.current(key)
       return true
     })
@@ -542,6 +537,7 @@ export function InboxList({
                 onChange={setFilters}
                 onReset={() => { resetAll(); setPanelOpen(false) }}
                 onClose={() => setPanelOpen(false)}
+                listing={!isArchive}
               />
             )}
           </div>

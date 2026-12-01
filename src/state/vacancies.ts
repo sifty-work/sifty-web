@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  countActiveFilters,
   DEFAULT_FILTERS,
   LIST_WINDOW,
   LIST_WINDOW_MAX,
@@ -51,6 +52,7 @@ function loadSavedFilters(): VacancyFilters {
       published: (parsed.published === '7' || parsed.published === '30') ? parsed.published : '',
       remote: parsed.remote === true,
       leadership: parsed.leadership === true,
+      includeUnlisted: parsed.includeUnlisted === true,
       sources: Array.isArray(parsed.sources) ? parsed.sources.filter((v): v is string => typeof v === 'string') : [],
       fit: Array.isArray(parsed.fit) ? parsed.fit.filter((v): v is string => typeof v === 'string') : [],
     }
@@ -61,8 +63,7 @@ function loadSavedFilters(): VacancyFilters {
 
 function saveFilters(f: VacancyFilters): void {
   try {
-    const isDefault = !f.published && !f.remote && !f.leadership && f.sources.length === 0 && f.fit.length === 0
-    if (isDefault) {
+    if (countActiveFilters(f) === 0) {
       localStorage.removeItem(FILTERS_KEY)
     } else {
       localStorage.setItem(FILTERS_KEY, JSON.stringify(f))

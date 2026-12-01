@@ -1171,6 +1171,7 @@ export interface components {
         Action: {
             /** @enum {string} */
             confirm?: "delete";
+            disabled?: boolean;
             key: string;
             label: string;
             message?: string;
@@ -1319,6 +1320,7 @@ export interface components {
         DecisionReq: {
             /** @enum {string} */
             from: "inbox" | "shortlist" | "applied" | "dismissed";
+            includeUnlisted?: boolean;
             /** Format: int64 */
             profile: number;
             reason: string;
@@ -3857,6 +3859,7 @@ export interface operations {
                 sources?: string;
                 unread?: boolean;
                 fit?: string;
+                includeUnlisted?: boolean;
                 sort?: string;
                 limit?: number;
                 offset?: number;

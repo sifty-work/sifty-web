@@ -99,6 +99,7 @@ export interface VacancyFilters {
   published: '' | '7' | '30'
   remote: boolean
   leadership: boolean
+  includeUnlisted: boolean
   sources: string[]
   fit: string[]
 }
@@ -107,8 +108,13 @@ export const DEFAULT_FILTERS: VacancyFilters = {
   published: '',
   remote: false,
   leadership: false,
+  includeUnlisted: false,
   sources: [],
   fit: [],
+}
+
+export function countActiveFilters(f: VacancyFilters): number {
+  return [f.published !== '', f.remote, f.leadership, f.includeUnlisted, ...f.sources, ...f.fit].filter(Boolean).length
 }
 
 export class ServerError extends Error {
@@ -213,6 +219,7 @@ export function listVacancies(
   if (filters.published) params.set('published', filters.published)
   if (filters.remote) params.set('remote', 'true')
   if (filters.leadership) params.set('leadership', 'true')
+  if (filters.includeUnlisted) params.set('includeUnlisted', 'true')
   if (filters.sources.length > 0) params.set('sources', filters.sources.join(','))
   if (unread) params.set('unread', 'true')
   if (filters.fit.length > 0) params.set('fit', filters.fit.join(','))

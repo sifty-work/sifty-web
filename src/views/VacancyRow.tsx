@@ -46,7 +46,7 @@ export function VacancyRow({ row, selected, onSelect, decidedTo }: Props) {
         {row.location}
         {row.applied && <span> · {row.applied}</span>}
       </div>
-      <div className="row-location">{row.published}{row.unlisted && ' · No longer on the site'}</div>
+      <div className={row.unlisted ? 'row-location unlisted-note' : 'row-location'}>{row.published}{row.unlisted && ' · No longer on the site'}</div>
     </button>
   )
 }

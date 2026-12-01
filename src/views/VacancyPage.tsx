@@ -72,14 +72,14 @@ export function VacancyPage({ view, sessionDecision, onAction, employerOpened, r
   const actions = view.actions ?? []
 
   return (
-    <div className="overview-grid">
+    <div className={view.unlisted ? 'overview-grid unlisted' : 'overview-grid'}>
       <div>
         <div className="ov-head">
           <div className="ov-eyebrow">{view.company}</div>
           <h1>{view.title}</h1>
           <div className="ov-meta">
             {view.expired && <span className="state-expired">Listing expired</span>}
-            {view.unlisted && <span className="state-expired">No longer on the site</span>}
+            {view.unlisted && <span className="unlisted-note">No longer on the site</span>}
             {view.original && (
               <a href={view.original} target="_blank" rel="noreferrer">
                 Original listing ↗
@@ -181,7 +181,7 @@ interface ActionButtonProps {
 function ActionButton({ action, first, onAction }: ActionButtonProps) {
   const { lead, code } = ACTIONS[action.key] ?? {}
   return (
-    <button className={first ? 'ov-btn primary' : 'ov-btn'} onClick={() => onAction(action.key)}>
+    <button className={first ? 'ov-btn primary' : 'ov-btn'} disabled={action.disabled} title={action.note} onClick={() => onAction(action.key)}>
       {lead ? `${lead} ` : ''}{action.label}{code && <kbd className={first ? undefined : 'light'}>{code.replace('Key', '')}</kbd>}
     </button>
   )
