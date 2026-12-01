@@ -272,6 +272,8 @@ html .settings-page>.settings-main{background:var(--card)!important}
 .band-note .attention{color:var(--warn-ink)}
 .band-rows .refusal{margin:0 0 8px}
 .band-note .ok{color:var(--ok-ink)}
+.accounts .band-row{flex-wrap:wrap;justify-content:flex-end;row-gap:8px;padding:6px 0}
+.accounts .band-label{flex-basis:160px}
 .band-key{padding:0 0 12px}
 .settings-page .link-button{padding:0;background:none;color:var(--ink-3);font-size:13px;font-weight:400;text-decoration:underline #c8c8cd;text-underline-offset:3px}
 .settings-page .link-button:hover:not(:disabled){background:none;color:var(--ink)}

@@ -160,15 +160,14 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
             <UserMenu
               session={session}
               onSession={onSession}
-              pending={pendingRequests}
-              onAccounts={admin ? () => openSettings(pendingRequests > 0 ? 'requests' : 'accounts') : undefined}
               onSignOut={() => void leave()}
             />
             <button
               className={page === 'settings' ? 'settings-button active' : 'settings-button'}
-              onClick={() => (page === 'settings' ? setPage('inbox') : openSettings())}
+              onClick={() => (page === 'settings' ? setPage('inbox') : openSettings(admin && pendingRequests > 0 ? 'requests' : undefined))}
             >
               <Icon name="settings" size={16} /> Settings
+              {admin && pendingRequests > 0 && <span className="filter-count" aria-label={`${pendingRequests} access requests`}>{pendingRequests}</span>}
             </button>
           </div>
         </header>

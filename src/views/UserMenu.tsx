@@ -9,7 +9,7 @@ import { PasswordForm } from './SignIn.tsx'
 
 type Item = { label: string; run: () => void; title?: string; disabled?: boolean }
 
-export function UserMenu({ session, onSession, pending, onAccounts, onSignOut }: { session: Session; onSession: () => void; pending: number; onAccounts?: () => void; onSignOut: () => void }) {
+export function UserMenu({ session, onSession, onSignOut }: { session: Session; onSession: () => void; onSignOut: () => void }) {
   const [open, setOpen] = useState(false)
   const [changing, setChanging] = useState(false)
   const [changed, setChanged] = useState(false)
@@ -17,7 +17,6 @@ export function UserMenu({ session, onSession, pending, onAccounts, onSignOut }:
   const { login, hasPassword, identities } = session
   const { providers } = useSignIn()
   const items: Item[] = [
-    ...(onAccounts ? [{ label: pending > 0 ? `Accounts · ${pending}` : 'Accounts', run: onAccounts }] : []),
     ...(hasPassword ? [{ label: 'Change password', run: () => { setChanged(false); setChanging(true) } }] : []),
     ...providers.map((p): Item => identities.includes(p)
       ? {
@@ -37,7 +36,6 @@ export function UserMenu({ session, onSession, pending, onAccounts, onSignOut }:
       aria-haspopup="menu" aria-expanded={open} title="Account" onClick={() => setOpen(!open)}>
       <span className="profile-user-icon"><Icon name="user" size={16}/></span>
       <span className="profile-switcher-name">{login}</span>
-      {onAccounts && pending > 0 ? <span className="filter-count" aria-label={`${pending} access requests`}>{pending}</span> : null}
       <span className="profile-switcher-caret" aria-hidden="true">▾</span>
     </button>
     {open ? <div className="profile-menu" role="menu" aria-label="Account">

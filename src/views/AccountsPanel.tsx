@@ -12,7 +12,7 @@ export function RequestsPanel({ onChanged }: { onChanged: () => void }) {
   const [models, setModels] = useState<Record<number, boolean>>({})
 
   return (
-    <>
+    <div className="accounts">
       <SettingsHead title="Access requests" lead="People who asked for an account. They can sign in once you approve them." />
       <Band title="Waiting" note="Decline removes the request and frees its login.">
         <Refusal note={loadNote} />
@@ -29,7 +29,7 @@ export function RequestsPanel({ onChanged }: { onChanged: () => void }) {
           </Fragment>
         ))}
       </Band>
-    </>
+    </div>
   )
 }
 
@@ -50,7 +50,7 @@ export function AccountsPanel({ onChanged }: { onChanged: () => void }) {
   }
 
   return (
-    <>
+    <div className="accounts">
       <SettingsHead title="Accounts" lead="Everyone who can sign in to this Sifty. Vacancies are shared; everything else is per account." />
       <Band title="People" note="Mac Mini model: the account may use Sifty's models on the owner's Mac Mini.">
         <Refusal note={loadNote} />
@@ -61,6 +61,7 @@ export function AccountsPanel({ onChanged }: { onChanged: () => void }) {
               small={[a.email, a.admin ? 'Administrator' : 'Member'].filter(Boolean).join(' · ')}
               note={a.disabled ? 'Disabled' : a.lastSignIn ? `Last sign-in ${shortDate(a.lastSignIn)}` : 'Never signed in'}
             >
+              <span className="band-note">Mac Mini model</span>
               <Switch on={a.models} label={`Mac Mini model for ${a.login}`} onChange={(on) => void act(a.id, () => patchAccount(a.id, { models: on }))} />
               {!a.you && <button onClick={() => void act(a.id, async () => setReset({ login: a.login, password: await resetAccountPassword(a.id) }))}>Reset password</button>}
               {!a.you && <button onClick={() => void act(a.id, () => patchAccount(a.id, { disabled: !a.disabled }))}>{a.disabled ? 'Enable' : 'Disable'}</button>}
@@ -98,6 +99,6 @@ export function AccountsPanel({ onChanged }: { onChanged: () => void }) {
           </div>
         </Modal>
       )}
-    </>
+    </div>
   )
 }
