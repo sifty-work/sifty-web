@@ -145,7 +145,6 @@
 .app-header .brand strong{font-size:23px;line-height:18px;height:18px;text-transform:uppercase;letter-spacing:.02em;display:flex;align-items:center}
 @media(max-width:900px){.settings-page{grid-template-columns:minmax(0,1fr)}.settings-nav{display:flex;gap:4px;overflow-x:auto;padding:10px}.settings-nav>div{display:flex;gap:4px}.settings-nav p{display:none}.settings-nav button{white-space:nowrap;width:auto}.settings-nav button small{display:none}.settings-content{padding:20px 16px 48px}}
 
-@font-face{font-family:'Tiny5';src:url('/fonts/tiny5.woff2') format('woff2');font-display:block}
 .app-header .brand{padding:6px 4px;display:flex;align-items:center}
 @media (prefers-reduced-motion:reduce){.brand-sheen{display:none}}
 
@@ -291,7 +290,7 @@ html .settings-page>.settings-main{background:var(--card)!important}
 @media(max-width:767px){.settings-page .band-rows .sites-add-form.add-exclusion{grid-template-columns:1fr}}
 @media(max-width:900px){.band{grid-template-columns:minmax(0,1fr);margin-bottom:40px}.settings-content{padding:24px 16px 48px}}
 @media(hover:none){.settings-page .row-remove{opacity:1}}
-:root{--unlisted-ink-list:#d2463a;--unlisted-ink:#9b1c1c}
+:root{--unlisted-ink-list:#b2b04f;--unlisted-ink:var(--warn-ink)}
 .unlisted-note{color:var(--unlisted-ink);font-weight:600}
 .job-row:is(.seen,.unseen) .row-location.unlisted-note{color:var(--unlisted-ink-list)}
 .overview-grid.unlisted>div>:not(.ov-head),.overview-grid.unlisted :is(.ov-eyebrow,h1),.overview-grid.unlisted [aria-label=Fit]{opacity:.55}

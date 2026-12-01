@@ -1,14 +1,14 @@
 .signin{--si-page:#000;--si-ink:#f4f4f5;--si-soft:#a1a1aa;--si-quiet:#86868e;--si-faint:#6b6b72;--si-field:#1b1b1f;--si-raised:#26262b;--si-raised-hover:#303035;--si-focus:#2b8a1c;--si-card:#18181c;--si-card-lit:#303036;--si-card-place:#6b6b72;--si-card-text:#55555b;--si-tier0:#3a95d0;--si-tier1:#258f99;--si-tier2:#f2a900;--si-tier3:#e06a10;--si-tier4:#c8321e}
 .signin{position:relative;min-height:100dvh;display:grid;place-items:center;padding:48px 16px;background:var(--si-page);color:var(--si-ink);overflow:hidden}
 .signin-panel{position:relative;z-index:2;width:100%;max-width:320px}
-.signin .brand{justify-content:center;margin:0;transform:scale(1.55);transform-origin:center}
-.signin-tag{text-align:center;font-size:15px;line-height:22px;color:var(--si-soft);margin:28px -60px 0}
+.signin .brand{width:fit-content;margin:5px auto 0;transform:scale(1.55);transform-origin:center}
+.signin-tag{text-align:center;font-size:15px;line-height:22px;color:var(--si-soft);margin:24px -60px 0}
 .signin-tag+form,.signin-tag+.signin-providers{margin-top:40px}
 .signin-providers{display:grid;gap:8px}
 .signin .provider{display:flex;align-items:center;justify-content:center;gap:10px;padding:12px;border-radius:8px;background:var(--si-raised);color:var(--si-ink);font-size:15px;font-weight:500}
 .signin .provider:hover{background:var(--si-raised-hover);color:var(--si-ink)}
 .signin .provider svg{width:18px;height:18px;flex:none}
-.signin-or{text-align:center;font-size:13px;color:var(--si-faint);margin:20px 0 8px}
+.signin-or{text-align:center;font-size:13px;line-height:17px;color:var(--si-faint);margin:20px 0 16px}
 .signin form{display:grid;gap:14px}
 .signin label{display:grid;gap:6px;font-size:13px;color:var(--si-soft)}
 .delete-role label{display:grid;gap:6px;font-size:12px;font-weight:600;color:#a3a3aa}
@@ -17,7 +17,7 @@
 .signin .primary{margin-top:6px;padding:12px;font-size:15px;font-weight:500;background:var(--si-ink);color:#141416}
 .signin .primary:hover:not(:disabled){background:#fff}
 .signin-error{margin:0;font-size:13px;line-height:1.45;color:var(--error)}
-.signin-foot{text-align:center;font-size:14px;color:var(--si-quiet);margin:36px 0 0}
+.signin-foot{text-align:center;font-size:14px;line-height:18px;color:var(--si-quiet);margin:36px 0 0}
 .signin-foot button{padding:0;background:none;font-size:inherit;font-weight:400;color:var(--si-ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--si-card-text)}
 .signin-foot button:hover{background:none;color:#fff}
 .delete-role form{display:grid;gap:14px}
@@ -39,4 +39,4 @@
 @keyframes sb-lit{10%,45%{opacity:1}}
 .sb-veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse var(--sb-veil-w,34%) 52% at 50% 50%,rgba(0,0,0,.94) 0%,rgba(0,0,0,.82) 45%,rgba(0,0,0,.2) 100%)}
 @media(prefers-reduced-motion:reduce){.sb-track{animation:none}}
-@media(max-width:480px){.signin-tag{margin:24px 0 0}.sb-veil{--sb-veil-w:60%}}
+@media(max-width:480px){.signin-panel{max-width:none}.signin-tag{margin-inline:0}.sb-veil{--sb-veil-w:60%}}
