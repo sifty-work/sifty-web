@@ -545,7 +545,12 @@ export function InboxList({
               />
             )}
           </div>
-          {!isArchive && (
+          {isArchive ? (
+            <div className="sort-toggle" role="group" aria-label="Archive">
+              <button aria-pressed={archiveTab === 'applied'} onClick={() => onArchiveTab?.('applied')}>Applied</button>
+              <button aria-pressed={archiveTab === 'dismissed'} onClick={() => onArchiveTab?.('dismissed')}>Dismissed</button>
+            </div>
+          ) : (
             <div className="sort-toggle" role="group" aria-label="Sort roles">
               <button aria-pressed={sort === 'fit'} onClick={() => setSort('fit')}>Best fit</button>
               <button aria-pressed={sort === 'newest'} onClick={() => setSort('newest')}>Newest</button>
@@ -554,24 +559,6 @@ export function InboxList({
         </div>
         {unread && !isArchive && (
           <p className="unread-note">Opening marks a role read. It stays here until you choose another role.</p>
-        )}
-        {isArchive && (
-          <div className="archive-tabs">
-            <button
-              className={archiveTab === 'applied' ? 'active' : undefined}
-              aria-pressed={archiveTab === 'applied'}
-              onClick={() => onArchiveTab?.('applied')}
-            >
-              Applied
-            </button>
-            <button
-              className={archiveTab === 'dismissed' ? 'active' : undefined}
-              aria-pressed={archiveTab === 'dismissed'}
-              onClick={() => onArchiveTab?.('dismissed')}
-            >
-              Dismissed
-            </button>
-          </div>
         )}
 
         <div className="job-list">
