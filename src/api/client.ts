@@ -184,8 +184,8 @@ function jsonInit(method: string, body?: unknown): RequestInit {
   return init
 }
 
-async function request<T>(method: string, url: string, body?: unknown, missing?: T): Promise<T> {
-  const res = await send(method, url, jsonInit(method, body))
+async function request<T>(method: string, url: string, body?: unknown, missing?: T, extra?: RequestInit): Promise<T> {
+  const res = await send(method, url, { ...jsonInit(method, body), ...extra })
   if (!res.ok) {
     if (missing !== undefined && res.status === 404) return missing
     throw await refusal(res)
@@ -281,7 +281,7 @@ export function previewExclusion(kind: string, value: string): Promise<{ text: s
 }
 
 export function postDecision(id: number, req: DecisionRequest): Promise<DecisionResponse> {
-  return request<DecisionResponse>('POST', `/api/vacancies/${id}/decision`, req)
+  return request<DecisionResponse>('POST', `/api/vacancies/${id}/decision`, req, undefined, { keepalive: true })
 }
 
 export function postShortlistCheckRetry(id: number, profile: number): Promise<VacancyView> {

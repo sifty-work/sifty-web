@@ -376,51 +376,50 @@ export function InboxList({
 
     const to = action.to
     if (!to) return
-    const from = pageView.stage
+    const { id, stage: from } = pageView
+    const stays = from === 'inbox' && (to === 'shortlist' || to === 'dismissed')
+    const listed = displayRows.some((r) => r.id === id)
+    const forget = () => setSessionDecisions((prev) => new Map([...prev].filter(([k]) => k !== id)))
+    if (stays) {
+      const originalRow = rows.find((r) => r.id === id) ?? {
+        id,
+        company: pageView.company,
+        title: pageView.title,
+        location: pageView.location,
+        locationFull: pageView.locationFull,
+        published: pageView.published,
+        unread: pageView.unread,
+        stage: from,
+        fit: pageView.fit,
+      }
+      const idx = displayRows.findIndex((r) => r.id === id)
+      const nextDecisions = new Map(sessionDecisions)
+      nextDecisions.set(id, { row: originalRow, from, to, idx: idx >= 0 ? idx : displayRows.length })
+      setSessionDecisions(nextDecisions)
+      const nextId = findNextUndecided(id, displayRows, nextDecisions)
+      if (nextId !== null) {
+        selectRow(nextId)
+      } else {
+        setSelectedId(null)
+        setPageView(null)
+      }
+    } else {
+      selectAfterRemoval((r) => r.id === id)
+    }
 
     try {
-      const { counts: newCounts } = await postDecision(pageView.id, { profile, from, to, reason: reason ?? '' })
-      onCounts?.(newCounts)
-
-      if (pageView.stage === 'inbox' && (to === 'shortlist' || to === 'dismissed')) {
-        const originalRow = rows.find((r) => r.id === pageView.id) ?? {
-          id: pageView.id,
-          company: pageView.company,
-          title: pageView.title,
-          location: pageView.location,
-          locationFull: pageView.locationFull,
-          published: pageView.published,
-          unread: pageView.unread,
-          stage: pageView.stage,
-          fit: pageView.fit,
-        }
-        const idx = displayRows.findIndex((r) => r.id === pageView.id)
-        const newDecision: SessionDecision = {
-          row: originalRow,
-          from,
-          to,
-          idx: idx >= 0 ? idx : displayRows.length,
-        }
-        const nextDecisions = new Map(sessionDecisions)
-        nextDecisions.set(pageView.id, newDecision)
-        setSessionDecisions(nextDecisions)
-        const nextId = findNextUndecided(pageView.id, displayRows, nextDecisions)
-        if (nextId !== null) {
-          selectRow(nextId)
-        } else {
-          setSelectedId(null)
-          setPageView(null)
-        }
-      } else {
-        setSessionDecisions((prev) => {
-          const next = new Map(prev)
-          next.delete(pageView.id)
-          return next
-        })
+      onCounts?.((await postDecision(id, { profile, from, to, reason: reason ?? '' })).counts)
+      if (!stays) {
+        forget()
         setBlockCount((n) => n + 1)
-        selectAfterRemoval((r) => r.id === pageView.id)
       }
     } catch (err) {
+      if (stays) forget()
+      else goneRef.current = new Set([...goneRef.current].filter((g) => g !== id))
+      setActiveDialog({ kind: 'none' })
+      setReasonsOpen(false)
+      selectRow(id)
+      if (!listed) openedByIdRef.current = id
       announce(failure(err instanceof ServerError ? err : null, 'Could not save decision'), 'vacancy-action')
     }
   }
