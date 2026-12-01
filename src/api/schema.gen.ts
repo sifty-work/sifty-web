@@ -1887,7 +1887,6 @@ export interface components {
         };
         Tile: {
             bucket?: string;
-            converted?: string;
             full?: string;
             line: string;
             name: string;

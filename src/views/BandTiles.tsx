@@ -67,7 +67,6 @@ export function FitFacts({ tiles, published, publishedAt }: { tiles: Tile[], pub
             <dt>{tile.name}</dt>
             <dd className={stated ? undefined : 'unknown'} title={tile.full}>
               {stated ? capitalised(tile.value) : 'Not stated'}
-              {tile.converted && <span className="ov-approx">{tile.converted}</span>}
               {kind && <Mark kind={kind} label={(tile.verdict === '≈' || tile.verdict === '✕') && tile.line ? tile.line : undefined} />}
             </dd>
           </div>
