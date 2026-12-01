@@ -89,6 +89,10 @@ export type DocumentItem = components['schemas']['DocumentItem']
 export type DocumentListResp = components['schemas']['DocumentListResp']
 export type ProposalItem = components['schemas']['ProposalItem']
 export type ProposalListResp = components['schemas']['ProposalListResp']
+export type Account = components['schemas']['Account']
+export type AccessChallenge = components['schemas']['challengeResp']
+export type AccessRequest = components['schemas']['AccessRequest']
+export type AccountChange = components['schemas']['Change']
 
 export interface VacancyFilters {
   published: '' | '7' | '30'
@@ -376,6 +380,21 @@ export async function signIn(login: string, password: string): Promise<Session> 
   return res.json() as Promise<Session>
 }
 
+export async function getAccessChallenge(): Promise<AccessChallenge> {
+  const res = await send('GET', '/api/access/challenge', jsonInit('GET'), true)
+  if (!res.ok) throw await refusal(res)
+  return res.json() as Promise<AccessChallenge>
+}
+
+export async function requestAccess(req: AccessRequest): Promise<void> {
+  const res = await send('POST', '/api/access-requests', jsonInit('POST', req), true)
+  if (!res.ok) throw await refusal(res)
+}
+
+export function changePassword(current: string, next: string): Promise<void> {
+  return request<void>('PUT', '/api/session/password', { current, new: next } satisfies components['schemas']['passwordReq'])
+}
+
 export async function signOut(): Promise<void> {
   const res = await send('DELETE', SESSION_URL, jsonInit('DELETE'), true)
   if (!res.ok && res.status !== 401) throw await refusal(res)
@@ -540,4 +559,26 @@ export function getWork(): Promise<WorkResponse> {
 
 export function getLogs(): Promise<LogsResponse> {
   return request<LogsResponse>('GET', '/api/logs')
+}
+
+export function listAccessRequests(): Promise<Account[]> {
+  return request<components['schemas']['accountList']>('GET', '/api/admin/requests').then((r) => r.accounts)
+}
+export function listAccounts(): Promise<Account[]> {
+  return request<components['schemas']['accountList']>('GET', '/api/admin/accounts').then((r) => r.accounts)
+}
+export function approveRequest(id: number, models: boolean): Promise<void> {
+  return request<void>('POST', `/api/admin/requests/${id}/approve`, { models })
+}
+export function declineRequest(id: number): Promise<void> {
+  return request<void>('POST', `/api/admin/requests/${id}/decline`)
+}
+export function patchAccount(id: number, change: Partial<AccountChange>): Promise<void> {
+  return request<void>('PATCH', `/api/admin/accounts/${id}`, { disabled: null, models: null, ...change })
+}
+export function resetAccountPassword(id: number): Promise<string> {
+  return request<Record<string, string>>('POST', `/api/admin/accounts/${id}/reset-password`).then((r) => r.password)
+}
+export function deleteAccount(id: number): Promise<void> {
+  return request<void>('DELETE', `/api/admin/accounts/${id}`)
 }

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { ModelsPatch, ModelsResponse, StatusExtra, WorkResponse } from '../api/client.ts'
+import { AdminContext } from '../state/accounts.ts'
 import { useModels } from '../state/models.ts'
 import { useDismiss } from '../dismiss.ts'
 import { type StatusState } from '../state/status.ts'
@@ -153,7 +154,8 @@ function ModelPicker({ models, save, onSettings }: {
 }
 
 export function StatusBar({ status, work, newToday, onOpen }: Props) {
-  const { state: modelState, save } = useModels(30000)
+  const admin = useContext(AdminContext)
+  const { state: modelState, save } = useModels(30000, admin)
   const [open, setOpen] = useState(false)
   const models = modelState.status === 'ok' ? modelState.models : null
   const pickerRef = useRef<HTMLDivElement>(null)
@@ -165,7 +167,7 @@ export function StatusBar({ status, work, newToday, onOpen }: Props) {
   const data = work.status === 'ok' ? work.data : null
   const extra = status.status === 'ok' ? status.data : null
   const load = data?.load ?? null
-  const problems = offline ? [] : problemsOf(status, work, paused)
+  const problems = offline || !admin ? [] : problemsOf(status, work, paused)
   const waiting = data ? data.waiting.filter((row) => row.count > 0) : []
   const analysing = waiting.filter((row) => ANALYSIS.has(row.kind))
   const other = waiting.filter((row) => !ANALYSIS.has(row.kind))
@@ -218,9 +220,9 @@ export function StatusBar({ status, work, newToday, onOpen }: Props) {
       {problems.length > 0 ? (
         <Ticker items={problems} onOpen={onOpen} />
       ) : (
-        !offline && load !== null && <span className="status-load" title="Processor load of this computer">CPU {load}%</span>
+        !offline && admin && load !== null && <span className="status-load" title="Processor load of this computer">CPU {load}%</span>
       )}
-      <div className="status-right">
+      {admin && <div className="status-right">
       {pending > 0 && (
         <button className="status-block" onClick={() => onOpen('monitor')} title={analysing.map((row) => `${row.label}: ${row.count}`).join('\n')}>
           <span className="status-text">Analyzing</span>
@@ -262,7 +264,7 @@ export function StatusBar({ status, work, newToday, onOpen }: Props) {
           {open && <ModelPicker models={models} save={save} onSettings={() => { setOpen(false); onOpen('models') }} />}
         </div>
       )}
-      </div>
+      </div>}
     </div>
   )
 }

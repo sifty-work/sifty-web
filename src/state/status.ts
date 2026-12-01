@@ -11,7 +11,8 @@ export interface UseStatusResult {
   state: StatusState
   recovered: RecoveredFile[]
   extensionId: string | undefined
-
+  pendingRequests: number
+  refresh: () => Promise<void>
   applyStatus: (data: StatusExtra) => void
 }
 
@@ -19,6 +20,7 @@ export function useStatus(onCatalogueChange: () => void): UseStatusResult {
   const [state, setState] = useState<StatusState>({ status: 'unknown' })
   const [recovered, setRecovered] = useState<RecoveredFile[]>([])
   const [extensionId, setExtensionId] = useState<string>()
+  const [pendingRequests, setPendingRequests] = useState(0)
   const callbackRef = useRef(onCatalogueChange)
   const prevCatalogueRef = useRef<number | null>(null)
 
@@ -34,16 +36,19 @@ export function useStatus(onCatalogueChange: () => void): UseStatusResult {
     setState({ status: 'ok', data })
   }, [])
 
-  usePoll(async () => {
+  const refresh = useCallback(async () => {
     try {
       const data = await getStatus()
       setRecovered(data.recovered)
       setExtensionId(data.extension_id)
+      setPendingRequests(data.pendingRequests)
       applyStatus(data)
     } catch {
       setState({ status: 'offline' })
     }
-  }, 5000)
+  }, [applyStatus])
 
-  return { state, recovered, extensionId, applyStatus }
+  usePoll(refresh, 5000)
+
+  return { state, recovered, extensionId, pendingRequests, refresh, applyStatus }
 }

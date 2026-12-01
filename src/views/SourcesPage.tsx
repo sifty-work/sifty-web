@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { previewExclusion, Source, StatusExtra, triggerCollect, WorkResponse } from '../api/client.ts'
+import { AdminContext } from '../state/accounts.ts'
 import { useExclusions } from '../state/exclusions.ts'
 import { useSources } from '../state/sources.ts'
 import { type UseRemoteResult } from '../state/work.ts'
 import { announce, failure, retract, type Note } from '../state/messages.ts'
 import { Icon } from './Icon.tsx'
 import { Refusal } from './Refusal.tsx'
+import { AccountsPanel, RequestsPanel } from './AccountsPanel.tsx'
 import { AdvancedPanel } from './AdvancedPanel.tsx'
 import { LogsPanel } from './LogsPanel.tsx'
 import { ModelsPanel } from './ModelsPanel.tsx'
@@ -23,6 +25,8 @@ interface Props {
   applyStatus: (data: StatusExtra) => void
   statusText: string | null
   work: UseRemoteResult<WorkResponse>
+  pendingRequests: number
+  onAccountsChanged: () => void
 }
 
 const INTERVAL_OPTIONS = [
@@ -36,7 +40,8 @@ const INTERVAL_OPTIONS = [
   { label: '7 days', value: '168h' },
 ]
 
-export function SourcesPage({ startPanel, opened, status, applyStatus, statusText, work }: Props) {
+export function SourcesPage({ startPanel, opened, status, applyStatus, statusText, work, pendingRequests, onAccountsChanged }: Props) {
+  const admin = useContext(AdminContext)
   const { state, add, toggle, remove, updateSchedule, setAgeLimit, addNote } = useSources()
   const [nameVal, setNameVal] = useState('')
   const [urlVal, setUrlVal] = useState('')
@@ -85,7 +90,8 @@ export function SourcesPage({ startPanel, opened, status, applyStatus, statusTex
     ? INTERVAL_OPTIONS
     : [...INTERVAL_OPTIONS, { label: interval, value: interval }]
 
-  const groups = [
+  const exclusions = { id: 'exclusions', label: 'Exclusions', body: <ExclusionsPanel /> }
+  const everything = [
     {
       title: 'Collection',
       panels: [
@@ -122,7 +128,7 @@ export function SourcesPage({ startPanel, opened, status, applyStatus, statusTex
               />
             ),
         },
-        { id: 'exclusions', label: 'Exclusions', body: <ExclusionsPanel /> },
+        exclusions,
         { id: 'web-search', label: 'Web search', body: <WebSearchPanel /> },
       ],
     },
@@ -146,7 +152,15 @@ export function SourcesPage({ startPanel, opened, status, applyStatus, statusTex
         { id: 'advanced', label: 'Settings file', body: <AdvancedPanel /> },
       ],
     },
+    {
+      title: 'Administration',
+      panels: [
+        { id: 'requests', label: pendingRequests > 0 ? `Requests · ${pendingRequests}` : 'Requests', body: <RequestsPanel onChanged={onAccountsChanged} /> },
+        { id: 'accounts', label: 'Accounts', body: <AccountsPanel onChanged={onAccountsChanged} /> },
+      ],
+    },
   ]
+  const groups = admin ? everything : [{ title: 'Collection', panels: [exclusions] }]
   const panels = groups.flatMap((g) => g.panels)
   const active = panels.find((p) => p.id === nav) ?? panels[0]
 

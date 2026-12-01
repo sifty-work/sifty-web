@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { getSession, OfflineError, setUnauthorizedHandler, signOut, triggerCollect, VacancyCounts } from '../api/client.ts'
+import { AdminContext } from '../state/accounts.ts'
 import { ExtensionIdContext } from '../state/extension.ts'
 import { announce, describe, failure, silent } from '../state/messages.ts'
 import { useStatus } from '../state/status.ts'
@@ -21,7 +22,7 @@ type Page = 'inbox' | 'settings' | 'profile'
 type MainTab = 'inbox' | 'shortlist' | 'archive'
 type ArchiveTab = 'applied' | 'dismissed'
 
-type Gate = { state: 'checking' } | { state: 'stuck'; text: string } | { state: 'out'; hint?: string } | { state: 'in'; login: string }
+type Gate = { state: 'checking' } | { state: 'stuck'; text: string } | { state: 'out'; hint?: string } | { state: 'in'; login: string; admin: boolean; temporary: boolean }
 
 export function Shell() {
   const [gate, setGate] = useState<Gate>({ state: 'checking' })
@@ -37,7 +38,7 @@ export function Shell() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
     getSession().then(
-      (s) => setGate(typeof s === 'object' && s ? { state: 'in', login: s.login } : { state: 'out', hint: s ?? undefined }),
+      (s) => setGate(typeof s === 'object' && s ? { state: 'in', login: s.login, admin: s.admin === true, temporary: s.mustChangePassword === true } : { state: 'out', hint: s ?? undefined }),
       (err) => {
         setGate({ state: 'stuck', text: describe(err) })
         if (err instanceof OfflineError) timer = setTimeout(() => setAttempt((n) => n + 1), 5000)
@@ -46,7 +47,8 @@ export function Shell() {
     return () => clearTimeout(timer)
   }, [attempt])
 
-  if (gate.state === 'in') return <Workspace login={gate.login} />
+  if (gate.state === 'in' && gate.temporary) return <SignIn change onChanged={() => setAttempt((n) => n + 1)} onSignOut={() => void leave()} />
+  if (gate.state === 'in') return <AdminContext.Provider value={gate.admin}><Workspace login={gate.login} /></AdminContext.Provider>
   if (gate.state === 'out') return <SignIn hint={gate.hint} />
   return <main className="signin"><p className="muted">{gate.state === 'stuck' ? gate.text : ''}</p></main>
 }
@@ -61,6 +63,7 @@ async function leave() {
 }
 
 function Workspace({ login }: { login: string }) {
+  const admin = useContext(AdminContext)
   const [page, setPage] = useState<Page>('inbox')
   const [profileId, setProfileId] = useState<number | null>(null)
   const [activeProfileId, setActiveProfileId] = useState<number | null>(null)
@@ -79,7 +82,7 @@ function Workspace({ login }: { login: string }) {
   const stage = mainTab === 'archive' ? archiveTab : mainTab
 
   const handleCatalogueChange = useCallback(() => setReloadCount((n) => n + 1), [])
-  const { state: statusState, recovered, extensionId, applyStatus } = useStatus(handleCatalogueChange)
+  const { state: statusState, recovered, extensionId, pendingRequests, refresh, applyStatus } = useStatus(handleCatalogueChange)
   const status = statusState.status === 'ok' ? statusState.data : null
   const work = useWork()
 
@@ -107,8 +110,9 @@ function Workspace({ login }: { login: string }) {
   }
 
   useEffect(() => {
+    if (!admin) return
     void triggerCollect(false).then(applyStatus).catch(silent('automatic collection on start was not asked for by the user'))
-  }, [applyStatus])
+  }, [admin, applyStatus])
 
   const collecting = status?.collecting != null
   const modelJob = work.state.status === 'ok' ? work.state.data.running.find((r) => r.model) : undefined
@@ -149,7 +153,12 @@ function Workspace({ login }: { login: string }) {
               onOpenProfile={(id) => { setProfileId(id); setPage('profile') }}
               onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }}
             />
-            <UserMenu login={login} onSignOut={() => void leave()} />
+            <UserMenu
+              login={login}
+              pending={pendingRequests}
+              onAccounts={admin ? () => openSettings(pendingRequests > 0 ? 'requests' : 'accounts') : undefined}
+              onSignOut={() => void leave()}
+            />
             <button
               className={page === 'settings' ? 'settings-button active' : 'settings-button'}
               onClick={() => (page === 'settings' ? setPage('inbox') : openSettings())}
@@ -198,6 +207,8 @@ function Workspace({ login }: { login: string }) {
             applyStatus={applyStatus}
             statusText={collectText}
             work={work}
+            pendingRequests={pendingRequests}
+            onAccountsChanged={() => void refresh()}
           />
         )}
 

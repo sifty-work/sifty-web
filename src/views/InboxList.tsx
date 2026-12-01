@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   addExclusion,
   deleteVacancy,
@@ -17,6 +17,7 @@ import {
   VacancyView,
 } from '../api/client.ts'
 import { installActionShortcuts, installNavShortcuts } from '../keyboard.ts'
+import { AdminContext } from '../state/accounts.ts'
 import { ReturnedRow, SessionDecision } from '../state/decisions.ts'
 import { announce, failure, retract, type Note, silent } from '../state/messages.ts'
 import { useViewRefresh, useVacancies } from '../state/vacancies.ts'
@@ -80,6 +81,7 @@ export function InboxList({
   onOpenRole,
   onWantedHandled,
 }: Props) {
+  const admin = useContext(AdminContext)
   const [blockCount, setBlockCount] = useState(0)
   const {
     state, query, setQuery, filters, setFilters, unread, setUnread, sort, setSort, resetAll, loadMore, loadingMore,
@@ -629,7 +631,7 @@ export function InboxList({
           ) : loading || listNote ? null : (
             <div className="empty">
               <h1>No roles</h1>
-              <p>This stage has no visible roles. Change stage or filters, or collect jobs in Sources.</p>
+              <p>This stage has no visible roles. Change stage or filters{admin ? ', or collect jobs in Sources' : ''}.</p>
             </div>
           )}
         </div>

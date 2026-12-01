@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import {
   deleteSaid, findPastedQuestions, getApplication, getModels, getSaid, markApplicationReady, OfflineError, patchApplicationField, patchModels, patchSaid, pickApplicationVersion,
   putApplicationEmail, retryApplication, reviseApplicationField, ServerError, submitPastedQuestions, UNREACHABLE_TEXT,
   type ApplicationField, type ApplicationView, type PastedQuestion, type ProviderView, type ReviseRequest, type ReviseResponse, type SaidItem, type SaidPatch,
 } from '../api/client.ts'
+import { AdminContext } from './accounts.ts'
 import { announce, describe, failure, retract } from './messages.ts'
 
 export type ApplicationState =
@@ -177,6 +178,7 @@ export interface Rewriting {
 }
 
 export function useRewriting() {
+  const admin = useContext(AdminContext)
   const [rewriting, setRewriting] = useState<Rewriting | null>(null)
 
   const apply = useCallback((models: Awaited<ReturnType<typeof getModels>>) => {
@@ -188,10 +190,11 @@ export function useRewriting() {
   }, [])
 
   useEffect(() => {
+    if (!admin) return
     let current = true
     getModels().then((models) => { if (current) apply(models) }, () => { if (current) setRewriting(null) })
     return () => { current = false }
-  }, [apply])
+  }, [apply, admin])
 
   const choose = useCallback(async (name: string): Promise<string | null> => {
     try {

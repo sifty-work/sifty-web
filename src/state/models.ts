@@ -36,7 +36,7 @@ function trouble(err: unknown) {
   announce(failure(err instanceof ServerError ? err : UNREACHABLE_TEXT), 'models')
 }
 
-export function useModels(refreshMs = 0): UseModelsResult {
+export function useModels(refreshMs = 0, enabled = true): UseModelsResult {
   const [state, setState] = useState<ModelsState>({ status: 'loading' })
   const chain = useRef<Promise<void>>(Promise.resolve())
   const checkSeq = useRef(new Map<string, number>())
@@ -50,6 +50,7 @@ export function useModels(refreshMs = 0): UseModelsResult {
   }, [])
 
   useEffect(() => {
+    if (!enabled) return
     let cancelled = false
     const load = () => {
       chain.current = chain.current.then(async () => {
@@ -67,7 +68,7 @@ export function useModels(refreshMs = 0): UseModelsResult {
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [refreshMs])
+  }, [refreshMs, enabled])
 
   const save = useCallback((patch: ModelsPatch): Promise<void> => {
     const run = chain.current.then(async () => {
