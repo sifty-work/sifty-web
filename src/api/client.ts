@@ -127,6 +127,7 @@ export class OfflineError extends Error {
 }
 
 export type Session = components['schemas']['signedIn']
+export type VersionInfo = components['schemas']['VersionResp']
 type SignInRequest = components['schemas']['signInReq']
 type ErrorBody = components['responses']['Error']['content']['application/json']
 
@@ -378,6 +379,16 @@ export async function signIn(login: string, password: string): Promise<Session> 
   const res = await send('POST', SESSION_URL, jsonInit('POST', { login, password } satisfies SignInRequest), true)
   if (!res.ok) throw await refusal(res)
   return res.json() as Promise<Session>
+}
+
+export async function getVersion(): Promise<VersionInfo> {
+  const res = await send('GET', '/api/version', jsonInit('GET'), true)
+  if (!res.ok) throw await refusal(res)
+  return res.json() as Promise<VersionInfo>
+}
+
+export function disconnectIdentity(provider: string): Promise<void> {
+  return request<void>('DELETE', `/api/session/identities/${provider}`)
 }
 
 export async function getAccessChallenge(): Promise<AccessChallenge> {

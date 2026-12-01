@@ -1,8 +1,9 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { getSession, OfflineError, setUnauthorizedHandler, signOut, triggerCollect, VacancyCounts } from '../api/client.ts'
+import { getSession, type Session, OfflineError, setUnauthorizedHandler, signOut, triggerCollect, VacancyCounts } from '../api/client.ts'
 import { AdminContext } from '../state/accounts.ts'
 import { ExtensionIdContext } from '../state/extension.ts'
 import { announce, describe, failure, silent } from '../state/messages.ts'
+import { useSignIn } from '../state/signin.ts'
 import { useStatus } from '../state/status.ts'
 import { useWork } from '../state/work.ts'
 import { Brand } from './Brand.tsx'
@@ -22,7 +23,7 @@ type Page = 'inbox' | 'settings' | 'profile'
 type MainTab = 'inbox' | 'shortlist' | 'archive'
 type ArchiveTab = 'applied' | 'dismissed'
 
-type Gate = { state: 'checking' } | { state: 'stuck'; text: string } | { state: 'out'; hint?: string } | { state: 'in'; login: string; admin: boolean; temporary: boolean }
+type Gate = { state: 'checking' } | { state: 'stuck'; text: string } | { state: 'out'; hint?: string } | { state: 'in'; session: Session }
 
 export function Shell() {
   const [gate, setGate] = useState<Gate>({ state: 'checking' })
@@ -38,7 +39,7 @@ export function Shell() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
     getSession().then(
-      (s) => setGate(typeof s === 'object' && s ? { state: 'in', login: s.login, admin: s.admin === true, temporary: s.mustChangePassword === true } : { state: 'out', hint: s ?? undefined }),
+      (s) => setGate(typeof s === 'object' && s ? { state: 'in', session: s } : { state: 'out', hint: s ?? undefined }),
       (err) => {
         setGate({ state: 'stuck', text: describe(err) })
         if (err instanceof OfflineError) timer = setTimeout(() => setAttempt((n) => n + 1), 5000)
@@ -47,8 +48,8 @@ export function Shell() {
     return () => clearTimeout(timer)
   }, [attempt])
 
-  if (gate.state === 'in' && gate.temporary) return <SignIn change onChanged={() => setAttempt((n) => n + 1)} onSignOut={() => void leave()} />
-  if (gate.state === 'in') return <AdminContext.Provider value={gate.admin}><Workspace login={gate.login} /></AdminContext.Provider>
+  if (gate.state === 'in' && gate.session.mustChangePassword) return <SignIn change onChanged={() => setAttempt((n) => n + 1)} onSignOut={() => void leave()} />
+  if (gate.state === 'in') return <AdminContext.Provider value={gate.session.admin === true}><Workspace session={gate.session} onSession={() => setAttempt((n) => n + 1)} /></AdminContext.Provider>
   if (gate.state === 'out') return <SignIn hint={gate.hint} />
   return <main className="signin"><p className="muted">{gate.state === 'stuck' ? gate.text : ''}</p></main>
 }
@@ -62,7 +63,7 @@ async function leave() {
   }
 }
 
-function Workspace({ login }: { login: string }) {
+function Workspace({ session, onSession }: { session: Session; onSession: () => void }) {
   const admin = useContext(AdminContext)
   const [page, setPage] = useState<Page>('inbox')
   const [profileId, setProfileId] = useState<number | null>(null)
@@ -85,6 +86,9 @@ function Workspace({ login }: { login: string }) {
   const { state: statusState, recovered, extensionId, pendingRequests, refresh, applyStatus } = useStatus(handleCatalogueChange)
   const status = statusState.status === 'ok' ? statusState.data : null
   const work = useWork()
+  const { note } = useSignIn()
+
+  useEffect(() => { if (note) announce(note, 'sign-in-return') }, [note])
 
   const prevStatusRef = useRef<string>('unknown')
   useEffect(() => {
@@ -154,7 +158,8 @@ function Workspace({ login }: { login: string }) {
               onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }}
             />
             <UserMenu
-              login={login}
+              session={session}
+              onSession={onSession}
               pending={pendingRequests}
               onAccounts={admin ? () => openSettings(pendingRequests > 0 ? 'requests' : 'accounts') : undefined}
               onSignOut={() => void leave()}

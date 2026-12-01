@@ -1,0 +1,35 @@
+import { useEffect, useMemo, useState } from 'react'
+import { getVersion, type VersionInfo } from '../api/client.ts'
+import type { Note } from './messages.ts'
+
+export const PROVIDER_NAMES: Record<string, string> = { google: 'Google', github: 'GitHub' }
+
+const GENERIC = 'Something went wrong. Try again.'
+
+const back = (() => {
+  const query = new URLSearchParams(location.search)
+  const link = query.get('link')
+  const code = link ?? query.get('signin')
+  if (query.has('link') || query.has('signin')) {
+    query.delete('link')
+    query.delete('signin')
+    const rest = query.toString()
+    history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : '') + location.hash)
+  }
+  return code === null ? null : { code, linked: link !== null && Object.hasOwn(PROVIDER_NAMES, link) }
+})()
+
+const version = getVersion().catch(() => null)
+
+export function useSignIn(): { providers: string[]; note: Note | null } {
+  const [seen, setSeen] = useState<VersionInfo | null>()
+  useEffect(() => { void version.then(setSeen) }, [])
+  return useMemo(() => ({ providers: seen?.signIn.filter((p) => Object.hasOwn(PROVIDER_NAMES, p)) ?? [], note: returnNote(seen) }), [seen])
+}
+
+function returnNote(info: VersionInfo | null | undefined): Note | null {
+  if (back === null || info === undefined) return null
+  if (back.linked) return { kind: 'report', text: `${PROVIDER_NAMES[back.code]} connected.` }
+  const said = info?.signInMessages && Object.hasOwn(info.signInMessages, back.code) ? info.signInMessages[back.code] : undefined
+  return { kind: 'failure', text: typeof said === 'string' && said.trim() ? said : GENERIC }
+}

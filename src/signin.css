@@ -4,6 +4,7 @@
 .signin label,.delete-role label{display:grid;gap:6px;font-size:12px;font-weight:600;color:#a3a3aa}
 .signin input,.delete-role input{font-size:14px;font-weight:400;color:#ececee}
 .signin button{padding:10px 12px}
+.signin .provider{padding:10px 12px;border-radius:8px;background:#222225;text-align:center;font-weight:500}.signin .provider:hover{background:#2b2b2f}
 .signin-error{margin:0;font-size:13px;line-height:1.45;color:var(--error)}
 .delete-role form{display:grid;gap:14px}
 .delete-role input{background:#2b2b2f;border:0;border-radius:8px;padding:10px 12px}

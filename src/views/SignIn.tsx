@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { type AccessChallenge, changePassword, getAccessChallenge, requestAccess, signIn } from '../api/client.ts'
 import { describe } from '../state/messages.ts'
+import { PROVIDER_NAMES, useSignIn } from '../state/signin.ts'
 import { Brand } from './Brand.tsx'
 
 const BATCH = 512
@@ -74,6 +75,10 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
   const [round, setRound] = useState(0)
   const [proof, setProof] = useState<{ challenge: string; nonce: string; at: number } | null>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
+  const { providers, note } = useSignIn()
+  const via = providers.map((p) => <a key={p} className="provider" href={`/api/oauth/${p}/start`}>Continue with {PROVIDER_NAMES[p]}</a>)
+
+  useEffect(() => { if (note) setError(note.text) }, [note])
 
   useEffect(() => {
     if (mode !== 'ask') return
@@ -139,6 +144,7 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
             <input ref={passwordRef} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
           </label>
           <button className="primary" type="submit" disabled={waiting}>{waiting ? 'Signing in…' : 'Sign in'}</button>
+          {via}
           {error && <p className="signin-error" role="alert">{error}</p>}
         </form>
         <button type="button" className="settings-button" onClick={() => switchTo('ask')}>Request access</button>
@@ -157,6 +163,7 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
           </label>
           <button className="primary" type="submit" disabled={!proof || waiting}>{!proof || waiting ? 'Checking…' : 'Request access'}</button>
+          {via}
           {error && <p className="signin-error" role="alert">{error}</p>}
         </form>
         <div className="trap" aria-hidden="true">
