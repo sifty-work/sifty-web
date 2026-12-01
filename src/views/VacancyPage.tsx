@@ -79,6 +79,7 @@ export function VacancyPage({ view, sessionDecision, onAction, employerOpened, r
           <h1>{view.title}</h1>
           <div className="ov-meta">
             {view.expired && <span className="state-expired">Listing expired</span>}
+            {view.unlisted && <span className="state-expired">No longer on the site</span>}
             {view.original && (
               <a href={view.original} target="_blank" rel="noreferrer">
                 Original listing ↗

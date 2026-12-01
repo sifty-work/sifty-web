@@ -1780,6 +1780,7 @@ export interface components {
             /** @enum {string} */
             stage: "inbox" | "shortlist" | "applied" | "dismissed";
             title: string;
+            unlisted?: boolean;
             unread: boolean;
         };
         SaidItem: {
@@ -1921,6 +1922,7 @@ export interface components {
             stage: "inbox" | "shortlist" | "applied" | "dismissed";
             status?: string;
             title: string;
+            unlisted?: boolean;
             unread: boolean;
         };
         Version: {
