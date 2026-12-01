@@ -3,9 +3,15 @@ import { type AccessChallenge, changePassword, getAccessChallenge, requestAccess
 import { describe } from '../state/messages.ts'
 import { PROVIDER_NAMES, useSignIn } from '../state/signin.ts'
 import { Brand } from './Brand.tsx'
+import { SignInBackdrop } from './SignInBackdrop.tsx'
 
 const BATCH = 512
 const MIN_WAIT_MS = 3000
+
+const MARKS: Record<string, ReactNode> = {
+  google: <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z" /><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" /><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2 1.5-4.5 2.4-7.2 2.4-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" /><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z" /></svg>,
+  github: <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.5 7.5 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0z" /></svg>,
+}
 
 function zeroBits(sum: Uint8Array): number {
   let n = 0
@@ -76,7 +82,12 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
   const [proof, setProof] = useState<{ challenge: string; nonce: string; at: number } | null>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
   const { providers, note } = useSignIn()
-  const via = providers.map((p) => <a key={p} className="provider" href={`/api/oauth/${p}/start`}>Continue with {PROVIDER_NAMES[p]}</a>)
+  const via = providers.length > 0 && (
+    <div className="signin-providers">
+      {providers.map((p) => <a key={p} className="provider" href={`/api/oauth/${p}/start`}>{MARKS[p]}Continue with {PROVIDER_NAMES[p]}</a>)}
+      <p className="signin-or">or with your login</p>
+    </div>
+  )
 
   useEffect(() => { if (note) setError(note.text) }, [note])
 
@@ -132,53 +143,57 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
 
   return (
     <main className="signin">
-      <Brand busy={null} />
-      {mode === 'in' ? <>
-        <form onSubmit={(e) => void submit(e)}>
-          <label>
-            Login
-            <input value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="username" autoFocus />
-          </label>
-          <label>
-            Password
-            <input ref={passwordRef} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
-          </label>
-          <button className="primary" type="submit" disabled={waiting}>{waiting ? 'Signing in…' : 'Sign in'}</button>
+      <SignInBackdrop />
+      <div className="signin-panel">
+        <Brand busy={null} />
+        <p className="signin-tag">Sifts job listings and helps you write the answers.</p>
+        {mode === 'in' ? <>
           {via}
-          {error && <p className="signin-error" role="alert">{error}</p>}
-        </form>
-        <button type="button" className="settings-button" onClick={() => switchTo('ask')}>Request access</button>
-      </> : mode === 'ask' ? <>
-        <form onSubmit={(e) => void ask(e)}>
-          <label>
-            Login
-            <input value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="username" autoFocus />
-          </label>
-          <label>
-            Password
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-          </label>
-          <label>
-            E-mail
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-          </label>
-          <button className="primary" type="submit" disabled={!proof || waiting}>{!proof || waiting ? 'Checking…' : 'Request access'}</button>
+          <form onSubmit={(e) => void submit(e)}>
+            <label>
+              Login
+              <input value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="username" autoFocus />
+            </label>
+            <label>
+              Password
+              <input ref={passwordRef} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+            </label>
+            <button className="primary" type="submit" disabled={waiting}>{waiting ? 'Signing in…' : 'Sign in'}</button>
+            {error && <p className="signin-error" role="alert">{error}</p>}
+          </form>
+          <p className="signin-foot">No account yet? <button type="button" onClick={() => switchTo('ask')}>Request access</button></p>
+        </> : mode === 'ask' ? <>
           {via}
-          {error && <p className="signin-error" role="alert">{error}</p>}
-        </form>
-        <div className="trap" aria-hidden="true">
-          <input name="zx9" value={trap} onChange={(e) => setTrap(e.target.value)} tabIndex={-1} autoComplete="off" />
-        </div>
-        <button type="button" className="settings-button" onClick={() => switchTo('in')}>Back to sign in</button>
-      </> : mode === 'asked' ? <>
-        <form onSubmit={(e) => { e.preventDefault(); switchTo('in') }}>
-          <p className="muted" role="status">Request sent. You can sign in once the administrator approves it.</p>
-          <button className="primary" type="submit">Back to sign in</button>
-        </form>
-      </> : <>
-        <PasswordForm onChanged={() => onChanged?.()} />
-        <button type="button" className="settings-button" onClick={onSignOut}>Sign out</button>
-      </>}
+          <form onSubmit={(e) => void ask(e)}>
+            <label>
+              Login
+              <input value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="username" autoFocus />
+            </label>
+            <label>
+              Password
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
+            </label>
+            <label>
+              E-mail
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+            </label>
+            <button className="primary" type="submit" disabled={!proof || waiting}>{!proof || waiting ? 'Checking…' : 'Request access'}</button>
+            {error && <p className="signin-error" role="alert">{error}</p>}
+          </form>
+          <div className="trap" aria-hidden="true">
+            <input name="zx9" value={trap} onChange={(e) => setTrap(e.target.value)} tabIndex={-1} autoComplete="off" />
+          </div>
+          <p className="signin-foot"><button type="button" onClick={() => switchTo('in')}>Back to sign in</button></p>
+        </> : mode === 'asked' ? <>
+          <form onSubmit={(e) => { e.preventDefault(); switchTo('in') }}>
+            <p className="muted" role="status">Request sent. You can sign in once the administrator approves it.</p>
+            <button className="primary" type="submit">Back to sign in</button>
+          </form>
+        </> : <>
+          <PasswordForm onChanged={() => onChanged?.()} />
+          <p className="signin-foot"><button type="button" onClick={onSignOut}>Sign out</button></p>
+        </>}
+      </div>
     </main>
   )
 }
