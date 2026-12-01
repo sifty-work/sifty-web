@@ -644,6 +644,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/role-titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getApiRole-titles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/said": {
         parameters: {
             query?: never;
@@ -1740,6 +1756,14 @@ export interface components {
             level: string;
             text: string;
             verdict: string;
+        };
+        RoleTitle: {
+            /** Format: int64 */
+            count: number;
+            title: string;
+        };
+        RoleTitlesResp: {
+            titles: components["schemas"]["RoleTitle"][];
         };
         Row: {
             applied?: string;
@@ -3367,6 +3391,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReferenceResp"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    "getApiRole-titles": {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleTitlesResp"];
                 };
             };
             "4XX": components["responses"]["Error"];

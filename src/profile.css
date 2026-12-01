@@ -170,9 +170,9 @@
 .profile-rich-view li{margin:2px 0}
 
 .country-typeahead{position:relative}
-.country-typeahead-listbox{position:absolute;z-index:20;left:0;right:0;top:100%;margin-top:2px;background:var(--card);border-radius:9px;box-shadow:0 4px 16px rgba(0,0,0,.12);max-height:260px;overflow-y:auto;padding:4px 0;list-style:none;margin-left:0;margin-right:0;margin-bottom:0}
-.country-typeahead-option{padding:7px 12px;cursor:pointer;font-size:13px;font-weight:400;color:var(--ink)}
-.country-typeahead-option.active,.country-typeahead-option:hover{background:var(--soft)}
+.option-list{position:absolute;z-index:20;left:0;right:0;top:100%;margin-top:2px;background:var(--card);border-radius:9px;box-shadow:0 4px 16px rgba(0,0,0,.12);max-height:260px;overflow-y:auto;padding:4px 0;list-style:none;margin-left:0;margin-right:0;margin-bottom:0}
+.option-list-item{padding:7px 12px;cursor:pointer;font-size:13px;font-weight:400;color:var(--ink)}
+.option-list-item.active,.option-list-item:hover{background:var(--soft)}
 
 .profile-switcher{position:relative}
 .profile-switcher .profile-button{display:flex;align-items:center;gap:8px;background:transparent;color:#ececee;font-weight:600}
@@ -323,11 +323,13 @@ html .profile-screen:has(.pf-page){background:#fff!important}
 .pf-num{width:110px}
 .pf-mid{width:200px}
 .pf-add{width:200px}
+.pf-suggest{position:relative;display:inline-block}
+.option-list-item small{color:var(--ink-4);font-size:inherit}
 textarea.pf-in{min-height:84px;line-height:21px;resize:vertical}
 .pf-pair{display:inline-grid;grid-template-columns:140px 16px 140px;align-items:center}
 .pf-pair>span{text-align:center;color:var(--ink-4)}
 .pf-pair input,.pf-pair .country-typeahead input{width:140px}
-.pf-pair .country-typeahead-listbox{min-width:260px}
+.pf-pair .option-list,.pf-suggest .option-list{min-width:260px}
 .pf-fl>.country-typeahead{width:296px}
 .pf-fl>.country-typeahead input{width:100%}
 .pf-fl input[type=number]{appearance:textfield}

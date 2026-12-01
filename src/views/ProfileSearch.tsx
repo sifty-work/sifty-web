@@ -3,12 +3,13 @@ import {
   AvailabilitySection, DemographicsSection, ExperienceSection, LanguagesSection, OtherRequirementsSection, SkillsSection,
 } from './ProfileDetails.tsx'
 import {
-  addExclusion, getExclusions, getProfileReach, removeExclusion,
-  type Exclusion, type Location, type MeData, type MePatchReq, type ProfileDetailResp, type ProfilePatchReq, type ProfileReachResp, type WorkAuthorization,
+  addExclusion, getExclusions, getProfileReach, getRoleTitles, removeExclusion,
+  type Exclusion, type Location, type MeData, type MePatchReq, type ProfileDetailResp, type ProfilePatchReq, type ProfileReachResp, type RoleTitle, type WorkAuthorization,
 } from '../api/client.ts'
 import { announce, describe, failure, retract } from '../state/messages.ts'
 import { countryName, geoLabel, labelOf, regionLabel } from '../state/profile.ts'
 import { BUCKETS, CountryTypeahead, GoalList, fromLists, mapLists, toLists, type GeoItem, type GoalRow, type Lists } from './GoalsTable.tsx'
+import { OptionList, useOptionList } from './OptionList.tsx'
 import { Chip, Editable, Frow, None, Part, Pick, Row, Seg, orNull } from './ProfileLayout.tsx'
 import { type ProfilePageData, useSectionEditor } from './ProfilePage.tsx'
 import { number } from './format.ts'
@@ -122,27 +123,41 @@ function GoalsSection({ data }: { data: ProfilePageData }) {
   </Part>
 }
 
-function Tags({ label, values, placeholder, hint, onChange }: {
-  label: string; values: string[]; placeholder: string; hint: string; onChange: (v: string[]) => void
+function Tags({ label, values, placeholder, hint, onChange, suggest }: {
+  label: string; values: string[]; placeholder: string; hint: string; onChange: (v: string[]) => void; suggest?: boolean
 }) {
   const [text, setText] = useState('')
+  const [titles, setTitles] = useState<{ q: string; list: RoleTitle[] }>({ q: '', list: [] })
+  const wanted = suggest && text.replace(/\s/g, '').length >= 2
+  useEffect(() => {
+    if (!wanted) return
+    let current = true
+    const timer = setTimeout(() => {
+      getRoleTitles(text.trim()).then((list) => current && setTitles({ q: text.trim(), list }), () => current && setTitles({ q: text.trim(), list: [] }))
+    }, 250)
+    return () => { current = false; clearTimeout(timer) }
+  }, [wanted, text])
+  const have = new Set(values.map((v) => v.toLowerCase()))
+  const list = useOptionList(wanted && titles.q === text.trim() ? titles.list.filter((t) => !have.has(t.title.toLowerCase())).slice(0, 8) : [], (t) => { onChange([...values, t.title]); setText('') })
   function add(raw: string) {
-    const seen = new Set(values.map((v) => v.toLowerCase()))
     const next = [...values]
-    for (const item of raw.split(/[\n,]/).map((s) => s.trim()).filter(Boolean)) if (!seen.has(item.toLowerCase())) { seen.add(item.toLowerCase()); next.push(item) }
+    for (const item of raw.split(/[\n,]/).map((s) => s.trim()).filter(Boolean)) if (!have.has(item.toLowerCase())) { have.add(item.toLowerCase()); next.push(item) }
     if (next.length !== values.length) onChange(next)
     setText('')
   }
   return <Frow label={label} hint={hint}>
     {values.map((v) => <Chip key={v} label={v} onRemove={() => onChange(values.filter((x) => x !== v))}>{v}</Chip>)}
-    <input className="pf-in pf-add" aria-label={label} placeholder={placeholder} value={text}
-      onChange={(e) => { const n = e.target.value; if (/[,\n]/.test(n)) add(n); else setText(n) }}
+    <span className="pf-suggest"><input className="pf-in pf-add" aria-label={label} placeholder={placeholder} value={text}
+      onChange={(e) => { const n = e.target.value; if (/[,\n]/.test(n)) add(n); else { setText(n); list.show() } }}
       onKeyDown={(e) => {
+        if (list.onKey(e)) return
         if ((e.key === 'Enter' || e.key === 'Tab') && text.trim()) { e.preventDefault(); add(text) }
         else if (e.key === 'Backspace' && !text && values.length) onChange(values.slice(0, -1))
       }}
       onPaste={(e) => { const p = e.clipboardData.getData('text'); if (/[,\n]/.test(p)) { e.preventDefault(); add(text + p) } }}
-      onBlur={() => add(text)}/>
+      onBlur={() => { list.hide(); add(text) }}/>
+    <OptionList {...list.listProps} label={`${label} suggestions`} itemKey={(t) => t.title}
+      render={(t) => <>{t.title} · <small>{t.count}</small></>}/></span>
   </Frow>
 }
 
@@ -205,7 +220,7 @@ function SearchSection({ data }: { data: ProfilePageData }) {
     </>}
     after={reach ? <p className="pf-hint pf-reach">{`${number(reach.unseen)} of ${number(reach.total)} collected roles match no profile's search`}</p> : null}
     form={<>
-      <Tags label="Roles" values={f.roles} placeholder="Add a role" hint="looked for in the title" onChange={(roles) => setF((x) => ({ ...x, roles }))}/>
+      <Tags label="Roles" suggest values={f.roles} placeholder="Add a role" hint="looked for in the title" onChange={(roles) => setF((x) => ({ ...x, roles }))}/>
       <Tags label="Words" values={f.words} placeholder="Add a word" hint="at least one must appear; when roles are set, the title must also hold one" onChange={(words) => setF((x) => ({ ...x, words }))}/>
       <Tags label="All of these" values={f.all} placeholder="Add a term" hint="every term must appear in the listing" onChange={(all) => setF((x) => ({ ...x, all }))}/>
       <Tags label="Except" values={except.map((e) => e.value)} placeholder="Add a word" hint="hides a listing when found in its title or company; applies at once" onChange={(v) => void changeExcept(v)}/>

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { OptionList, useOptionList } from './OptionList.tsx'
 import { Frow, Row, Seg } from './ProfileLayout.tsx'
 
 export const BUCKETS = ['preferred', 'possible', 'unwanted', 'never'] as const
@@ -41,10 +42,6 @@ export function CountryTypeahead({ value, onChange, label, allItems, placeholder
     const found = allItems.find((i) => i.code === value)
     return found ? found.label : value
   })
-  const [open, setOpen] = useState(false)
-  const [cursor, setCursor] = useState(-1)
-  const listRef = useRef<HTMLUListElement>(null)
-
   useEffect(() => {
     const found = allItems.find((i) => i.code === value)
     setText(found ? found.label : value)
@@ -56,38 +53,21 @@ export function CountryTypeahead({ value, onChange, label, allItems, placeholder
     return allItems.filter((i) => i.label.toLowerCase().includes(q) || i.code.toLowerCase().includes(q)).slice(0, 60)
   }, [text, allItems])
 
-  function select(item: GeoItem) {
-    onChange(item.code); setText(item.label); setOpen(false); setCursor(-1)
-  }
+  const list = useOptionList(matches, (item) => { onChange(item.code); setText(item.label) })
 
   function handleBlur() {
-    setTimeout(() => {
-      if (!listRef.current?.contains(document.activeElement)) {
-        setOpen(false)
-
-        const found = allItems.find((i) => i.label.toLowerCase() === text.toLowerCase())
-        if (found) onChange(found.code)
-        else if (text.trim()) onChange(text.trim())
-      }
-    }, 150)
+    list.hide()
+    const found = allItems.find((i) => i.label.toLowerCase() === text.toLowerCase())
+    if (found) onChange(found.code)
+    else if (text.trim()) onChange(text.trim())
   }
 
   return <div className="country-typeahead">
-    <input aria-label={label} aria-autocomplete="list" aria-expanded={open}
+    <input aria-label={label} aria-autocomplete="list" aria-expanded={list.open}
       value={text} placeholder={placeholder ?? 'Country or region…'}
-      onChange={(e) => { setText(e.target.value); setOpen(true); setCursor(-1) }}
-      onFocus={() => setOpen(true)} onBlur={handleBlur}
-      onKeyDown={(e) => {
-        if (e.key === 'ArrowDown') { e.preventDefault(); setCursor((c) => Math.min(c + 1, matches.length - 1)) }
-        if (e.key === 'ArrowUp') { e.preventDefault(); setCursor((c) => Math.max(c - 1, -1)) }
-        if (e.key === 'Enter' && cursor >= 0 && matches[cursor]) { e.preventDefault(); select(matches[cursor]) }
-        if (e.key === 'Escape') { setOpen(false); setCursor(-1) }
-      }}/>
-    {open && matches.length > 0 ? <ul ref={listRef} className="country-typeahead-listbox" role="listbox" aria-label={label}>
-      {matches.map((item, i) => <li key={item.code} role="option" aria-selected={item.code === value}
-        className={`country-typeahead-option${i === cursor ? ' active' : ''}`}
-        onMouseDown={() => select(item)}>{item.label}</li>)}
-    </ul> : null}
+      onChange={(e) => { setText(e.target.value); list.show() }}
+      onFocus={list.show} onBlur={handleBlur} onKeyDown={list.onKey}/>
+    <OptionList {...list.listProps} label={label} itemKey={(i) => i.code} render={(i) => i.label} selected={(i) => i.code === value}/>
   </div>
 }
 

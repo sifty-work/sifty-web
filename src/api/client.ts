@@ -55,6 +55,7 @@ export type StatusExtra = components['schemas']['StatusExtra']
 export type DecisionRequest = components['schemas']['DecisionReq']
 export type DecisionResponse = components['schemas']['DecisionResp']
 export type Exclusion = components['schemas']['Exclusion']
+export type RoleTitle = components['schemas']['RoleTitle']
 export type ExclusionListResponse = components['schemas']['ExclusionsResp']
 export type SourceCount = components['schemas']['SourceCount']
 export type FitMark = components['schemas']['FitMark']
@@ -512,6 +513,10 @@ export function deleteSaid(id: number): Promise<void> {
 
 export function getExclusions(profileId: number): Promise<ExclusionListResponse> {
   return request<ExclusionListResponse>('GET', `/api/exclusions?profile=${profileId}`)
+}
+
+export async function getRoleTitles(q: string): Promise<RoleTitle[]> {
+  return (await request<components['schemas']['RoleTitlesResp']>('GET', `/api/role-titles?q=${encodeURIComponent(q)}`)).titles
 }
 
 export function postSkillsDecision(req: SkillsDecisionReq): Promise<SkillsDecisionResp> {
