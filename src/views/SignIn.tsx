@@ -104,7 +104,7 @@ function Waitlist() {
       {joined ? <p className="signin-joined" role="status">✓ You are on the list</p> : (
         <form className="signin-wait" onSubmit={(e) => void join(e)}>
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} onFocus={proof.start} placeholder="Your e‑mail" aria-label="E-mail" autoComplete="email" required />
-          <button className="primary" type="submit" aria-busy={waiting}>{waiting ? 'Joining…' : 'Join the waitlist'}</button>
+          <button type="submit" aria-busy={waiting}>{waiting ? 'Joining…' : 'Join the waitlist'}</button>
         </form>
       )}
       <p className="signin-fine">Only to tell you when it opens. Deleted on request.</p>
@@ -205,7 +205,6 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
             <section className="signin-plan">
               <h2>Your own AI key</h2>
               <p className="signin-price"><b>€4.99</b><span>/ month</span></p>
-              <p className="signin-free">First month free, no card.</p>
               <ul>
                 <li>{TICK}<span>Your key stays in the Sifty extension in your browser, never on our server.</span></li>
                 <li>{TICK}<span>Collects, scores and drafts answers with your own model.</span></li>
@@ -217,7 +216,7 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
             <section className="signin-plan signin-soon">
               <h2>All inclusive <em>Coming soon</em></h2>
               <p className="signin-price"><b>€10</b><span>/ week</span></p>
-              <p className="signin-free">No API keys needed.</p>
+              <p className="signin-sub">No API keys needed.</p>
               <ul>
                 <li>{TICK}<span>Everything in the first plan.</span></li>
                 <li>{TICK}<span>Models run on our side. Works on any device.</span></li>

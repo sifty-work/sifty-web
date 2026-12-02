@@ -33,7 +33,7 @@
 .signin-price{display:flex;align-items:baseline;gap:8px;margin:14px 0 0;line-height:1}
 .signin-price b{font-size:52px;font-weight:600;letter-spacing:-.03em;color:#fff;font-variant-numeric:tabular-nums}
 .signin-price span{font-size:16px;color:var(--si-quiet)}
-.signin-free{margin:10px 0 0;font-size:15px;line-height:20px;color:#a6e39b}
+.signin-sub{margin:10px 0 0;font-size:15px;line-height:20px;color:var(--si-soft)}
 .signin-plan ul{list-style:none;display:grid;gap:10px;margin:22px 0 0;padding:0}
 .signin-plan li{display:grid;grid-template-columns:16px 1fr;gap:10px;font-size:15px;line-height:22px;color:#c8c8cd}
 .signin-plan li svg{width:16px;height:16px;margin-top:3px;fill:none;stroke:#3db328;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -41,11 +41,11 @@
 .signin-dot{width:5px;height:5px;border-radius:50%;background:var(--si-card-text);margin:9px 0 0 5px}
 .signin-plan>.primary{width:100%;margin-top:28px}
 .signin-soon .signin-price b{color:#c8c8cd}
-.signin-soon .signin-free{color:var(--si-soft)}
 .signin-soon li svg{stroke:var(--si-card-text)}
 .signin .signin-wait{display:flex;gap:8px;margin-top:28px}
 .signin-wait input{flex:1;min-width:0;padding:12px}
-.signin-wait .primary{margin:0;padding:12px 16px;white-space:nowrap}
+.signin-wait button{padding:12px 16px;font-size:15px;background:var(--si-raised);color:var(--si-ink)}
+.signin-wait button:hover{background:var(--si-raised-hover)}
 .signin-joined{margin:28px 0 0;padding:12px 0;font-size:15px;line-height:20px;color:#a6e39b}
 .signin-fine{margin:10px 0 0;font-size:13px;line-height:17px;color:var(--si-quiet)}
 .signin-plan .signin-error{margin-top:6px}
