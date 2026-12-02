@@ -7,7 +7,7 @@ import { type UseRemoteResult } from '../state/work.ts'
 import { announce, failure, retract, type Note } from '../state/messages.ts'
 import { Icon } from './Icon.tsx'
 import { Refusal } from './Refusal.tsx'
-import { AccountsPanel, RequestsPanel } from './AccountsPanel.tsx'
+import { AccountsPanel, RequestsPanel, WaitlistPanel } from './AccountsPanel.tsx'
 import { AdvancedPanel } from './AdvancedPanel.tsx'
 import { LogsPanel } from './LogsPanel.tsx'
 import { ModelsPanel } from './ModelsPanel.tsx'
@@ -162,6 +162,7 @@ export function SourcesPage({ startPanel, opened, section, onSection, account, s
       panels: [
         { id: 'requests', label: pendingRequests > 0 ? `Requests · ${pendingRequests}` : 'Requests', body: <RequestsPanel onChanged={onAccountsChanged} /> },
         { id: 'accounts', label: 'Accounts', body: <AccountsPanel onChanged={onAccountsChanged} /> },
+        { id: 'waitlist', label: 'Waitlist', body: <WaitlistPanel /> },
       ],
     },
   ]

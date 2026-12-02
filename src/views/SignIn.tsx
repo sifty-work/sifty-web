@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
-import { type AccessChallenge, changePassword, getAccessChallenge, requestAccess, signIn } from '../api/client.ts'
+import { type AccessChallenge, changePassword, getAccessChallenge, joinWaitlist, requestAccess, signIn } from '../api/client.ts'
 import { describe } from '../state/messages.ts'
 import { PROVIDER_NAMES, useSignIn } from '../state/signin.ts'
 import { Brand } from './Brand.tsx'
@@ -30,6 +30,81 @@ async function prove({ challenge, bits }: AccessChallenge, live: () => boolean):
     if (at >= 0) return String(start + at)
   }
   return null
+}
+
+type Proof = { website: string; challenge: string; nonce: string }
+
+function useProof(active: boolean, setError: (text: string) => void) {
+  const [round, setRound] = useState(0)
+  const [trap, setTrap] = useState('')
+  const [proof, setProof] = useState<{ challenge: string; nonce: string; at: number } | null>(null)
+
+  useEffect(() => {
+    if (!active) return
+    let live = true
+    setProof(null)
+    getAccessChallenge().then(async (c) => {
+      const at = Date.now()
+      const nonce = await prove(c, () => live)
+      if (live && nonce !== null) setProof({ challenge: c.challenge, nonce, at })
+    }, (err) => { if (live) setError(describe(err)) })
+    return () => { live = false }
+  }, [active, round, setError])
+
+  async function send(run: (p: Proof) => Promise<void>): Promise<boolean> {
+    if (!proof) return false
+    await new Promise((resolve) => setTimeout(resolve, proof.at + MIN_WAIT_MS - Date.now()))
+    try {
+      await run({ website: trap, challenge: proof.challenge, nonce: proof.nonce })
+      return true
+    } catch (err) {
+      setError(describe(err))
+      setRound((n) => n + 1)
+      return false
+    }
+  }
+
+  const field = (
+    <div className="trap" aria-hidden="true">
+      <input name="zx9" value={trap} onChange={(e) => setTrap(e.target.value)} tabIndex={-1} autoComplete="off" />
+    </div>
+  )
+  return { ready: proof !== null, send, field }
+}
+
+function Waitlist() {
+  const [email, setEmail] = useState('')
+  const [asked, setAsked] = useState(false)
+  const [waiting, setWaiting] = useState(false)
+  const [joined, setJoined] = useState(false)
+  const [error, setError] = useState('')
+  const proof = useProof(asked, setError)
+
+  async function join(e: FormEvent) {
+    e.preventDefault()
+    setWaiting(true)
+    setError('')
+    if (await proof.send((p) => joinWaitlist({ email, ...p }))) setJoined(true)
+    setWaiting(false)
+  }
+
+  return (
+    <>
+      {joined ? <p className="signin-joined" role="status">You're on the list. We'll write once when it opens.</p> : <>
+        <form onSubmit={(e) => void join(e)}>
+          <label>
+            E-mail
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} onFocus={() => setAsked(true)} autoComplete="email" />
+          </label>
+          <p className="signin-note">Only to tell you when it opens. Delete on request.</p>
+          <button className="primary" type="submit" disabled={!proof.ready || waiting}>{waiting || (asked && !proof.ready) ? 'Checking…' : 'Join the waitlist'}</button>
+          {error && <p className="signin-error" role="alert">{error}</p>}
+        </form>
+        {proof.field}
+      </>}
+      <p className="signin-price">€10 a week. No API keys needed.</p>
+    </>
+  )
 }
 
 export function PasswordForm({ onChanged, children }: { onChanged: () => void; children?: ReactNode }) {
@@ -68,18 +143,16 @@ export function PasswordForm({ onChanged, children }: { onChanged: () => void; c
   )
 }
 
-type Mode = 'in' | 'ask' | 'asked' | 'change'
+type Mode = 'wait' | 'in' | 'ask' | 'asked' | 'change'
 
 export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: string; change?: boolean; onChanged?: () => void; onSignOut?: () => void }) {
-  const [mode, setMode] = useState<Mode>(change ? 'change' : 'in')
+  const [mode, setMode] = useState<Mode>(change ? 'change' : hint ? 'in' : 'wait')
   const [email, setEmail] = useState('')
-  const [trap, setTrap] = useState('')
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState(hint)
-  const [round, setRound] = useState(0)
-  const [proof, setProof] = useState<{ challenge: string; nonce: string; at: number } | null>(null)
+  const access = useProof(mode === 'ask', setError)
   const passwordRef = useRef<HTMLInputElement>(null)
   const { providers, note } = useSignIn()
   const via = providers.length > 0 && (
@@ -89,19 +162,11 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
     </div>
   )
 
-  useEffect(() => { if (note) setError(note.text) }, [note])
-
   useEffect(() => {
-    if (mode !== 'ask') return
-    let live = true
-    setProof(null)
-    getAccessChallenge().then(async (c) => {
-      const at = Date.now()
-      const nonce = await prove(c, () => live)
-      if (live && nonce !== null) setProof({ challenge: c.challenge, nonce, at })
-    }, (err) => { if (live) setError(describe(err)) })
-    return () => { live = false }
-  }, [mode, round])
+    if (!note) return
+    setError(note.text)
+    setMode((m) => m === 'wait' ? 'in' : m)
+  }, [note])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -120,17 +185,12 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
 
   async function ask(e: FormEvent) {
     e.preventDefault()
-    if (!proof) return
+    if (!access.ready) return
     setWaiting(true)
     setError('')
-    await new Promise((resolve) => setTimeout(resolve, proof.at + MIN_WAIT_MS - Date.now()))
-    try {
-      await requestAccess({ login, password, email, website: trap, challenge: proof.challenge, nonce: proof.nonce })
+    if (await access.send((p) => requestAccess({ login, password, email, ...p }))) {
       setPassword('')
       setMode('asked')
-    } catch (err) {
-      setError(describe(err))
-      setRound((n) => n + 1)
     }
     setWaiting(false)
   }
@@ -146,10 +206,13 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
       <SignInBackdrop />
       <div className="signin-panel">
         <Brand busy={null} />
-        <p className="signin-tag">Sifts job listings and helps you write the answers.</p>
-        {mode === 'in' ? <>
+        <h1 className="signin-tag">Job search with AI-drafted applications.</h1>
+        {mode === 'wait' ? <>
+          <Waitlist />
+          <p className="signin-foot">Have an invitation? <button type="button" onClick={() => switchTo('in')}>Sign in</button></p>
+        </> : mode === 'in' ? <>
           {via}
-          <form onSubmit={(e) => void submit(e)}>
+          <form key="in" onSubmit={(e) => void submit(e)}>
             <label>
               Login
               <input value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="username" autoFocus />
@@ -161,10 +224,10 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
             <button className="primary" type="submit" disabled={waiting}>{waiting ? 'Signing in…' : 'Sign in'}</button>
             {error && <p className="signin-error" role="alert">{error}</p>}
           </form>
-          <p className="signin-foot">No account yet? <button type="button" onClick={() => switchTo('ask')}>Request access</button></p>
+          <p className="signin-foot">No account yet? <button type="button" onClick={() => switchTo('ask')}>Request access</button> or <button type="button" onClick={() => switchTo('wait')}>join the waitlist</button></p>
         </> : mode === 'ask' ? <>
           {via}
-          <form onSubmit={(e) => void ask(e)}>
+          <form key="ask" onSubmit={(e) => void ask(e)}>
             <label>
               Login
               <input value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="username" autoFocus />
@@ -177,12 +240,10 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
               E-mail
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
             </label>
-            <button className="primary" type="submit" disabled={!proof || waiting}>{!proof || waiting ? 'Checking…' : 'Request access'}</button>
+            <button className="primary" type="submit" disabled={!access.ready || waiting}>{!access.ready || waiting ? 'Checking…' : 'Request access'}</button>
             {error && <p className="signin-error" role="alert">{error}</p>}
           </form>
-          <div className="trap" aria-hidden="true">
-            <input name="zx9" value={trap} onChange={(e) => setTrap(e.target.value)} tabIndex={-1} autoComplete="off" />
-          </div>
+          {access.field}
           <p className="signin-foot"><button type="button" onClick={() => switchTo('in')}>Back to sign in</button></p>
         </> : mode === 'asked' ? <>
           <form onSubmit={(e) => { e.preventDefault(); switchTo('in') }}>

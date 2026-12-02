@@ -1,11 +1,10 @@
 import { createContext, useCallback, useEffect, useState } from 'react'
-import { type Account } from '../api/client.ts'
 import { failure, type Note } from './messages.ts'
 
 export const AdminContext = createContext(false)
 
-export function useAccountList(read: () => Promise<Account[]>, onChanged: () => void) {
-  const [rows, setRows] = useState<Account[] | null>(null)
+export function useAccountList<T>(read: () => Promise<T[]>, onChanged?: () => void) {
+  const [rows, setRows] = useState<T[] | null>(null)
   const [notes, setNotes] = useState<Record<number, Note>>({})
   const [loadNote, setLoadNote] = useState<Note | null>(null)
 
@@ -29,7 +28,7 @@ export function useAccountList(read: () => Promise<Account[]>, onChanged: () => 
       return
     }
     await load()
-    onChanged()
+    onChanged?.()
   }, [load, onChanged])
 
   return { rows, notes, loadNote, act }

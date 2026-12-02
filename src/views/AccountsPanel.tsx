@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { type Account, approveRequest, declineRequest, deleteAccount, listAccessRequests, listAccounts, patchAccount, resetAccountPassword } from '../api/client.ts'
+import { type Account, approveRequest, declineRequest, deleteAccount, deleteWaitlistEntry, listAccessRequests, listAccounts, listWaitlist, patchAccount, resetAccountPassword } from '../api/client.ts'
 import { useAccountList } from '../state/accounts.ts'
 import { Modal } from './Dialogs.tsx'
 import { Icon } from './Icon.tsx'
@@ -26,6 +26,28 @@ export function RequestsPanel({ onChanged }: { onChanged: () => void }) {
               <button className="no-button" onClick={() => void act(r.id, () => declineRequest(r.id))}>Decline</button>
             </Row>
             <Refusal note={notes[r.id]} />
+          </Fragment>
+        ))}
+      </Band>
+    </div>
+  )
+}
+
+export function WaitlistPanel() {
+  const { rows, notes, loadNote, act } = useAccountList(listWaitlist)
+
+  return (
+    <div className="accounts">
+      <SettingsHead title={rows ? `Waitlist · ${rows.length}` : 'Waitlist'} lead="Addresses left on the sign-in page to hear once when Sifty opens. Newest first." />
+      <Band title="Addresses" note="Delete removes the address for good, for example when its owner asks.">
+        <Refusal note={loadNote} />
+        {rows?.length === 0 && <p className="muted">Nobody is on the waitlist.</p>}
+        {rows?.map((w) => (
+          <Fragment key={w.id}>
+            <Row label={w.email} note={`Joined ${shortDate(w.joinedAt)}`}>
+              <button className="no-button" onClick={() => void act(w.id, () => deleteWaitlistEntry(w.id))}>Delete</button>
+            </Row>
+            <Refusal note={notes[w.id]} />
           </Fragment>
         ))}
       </Band>

@@ -93,6 +93,8 @@ export type ProposalListResp = components['schemas']['ProposalListResp']
 export type Account = components['schemas']['Account']
 export type AccessChallenge = components['schemas']['challengeResp']
 export type AccessRequest = components['schemas']['AccessRequest']
+export type WaitlistJoin = components['schemas']['JoinRequest']
+export type WaitlistEntry = components['schemas']['WaitlistEntry']
 export type AccountChange = components['schemas']['Change']
 
 export interface VacancyFilters {
@@ -410,6 +412,11 @@ export async function requestAccess(req: AccessRequest): Promise<void> {
   if (!res.ok) throw await refusal(res)
 }
 
+export async function joinWaitlist(req: WaitlistJoin): Promise<void> {
+  const res = await send('POST', '/api/waitlist', jsonInit('POST', req), true)
+  if (!res.ok) throw await refusal(res)
+}
+
 export function changePassword(current: string, next: string): Promise<void> {
   return request<void>('PUT', '/api/session/password', { current, new: next } satisfies components['schemas']['passwordReq'])
 }
@@ -595,6 +602,12 @@ export function approveRequest(id: number, models: boolean): Promise<void> {
 }
 export function declineRequest(id: number): Promise<void> {
   return request<void>('POST', `/api/admin/requests/${id}/decline`)
+}
+export function listWaitlist(): Promise<WaitlistEntry[]> {
+  return request<components['schemas']['waitlistResp']>('GET', '/api/admin/waitlist').then((r) => r.waitlist)
+}
+export function deleteWaitlistEntry(id: number): Promise<void> {
+  return request<void>('DELETE', `/api/admin/waitlist/${id}`)
 }
 export function patchAccount(id: number, change: Partial<AccountChange>): Promise<void> {
   return request<void>('PATCH', `/api/admin/accounts/${id}`, { disabled: null, models: null, ...change })
