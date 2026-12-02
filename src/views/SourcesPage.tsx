@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react'
+import { type ReactNode, useContext, useEffect, useState } from 'react'
 import { previewExclusion, Source, StatusExtra, triggerCollect, WorkResponse } from '../api/client.ts'
 import { AdminContext } from '../state/accounts.ts'
 import { useExclusions } from '../state/exclusions.ts'
@@ -21,6 +21,9 @@ import { shortAddress } from './format.ts'
 interface Props {
   startPanel?: string
   opened: number
+  section?: string | null
+  onSection?: (id: string) => void
+  account?: ReactNode
   status: StatusExtra | null
   applyStatus: (data: StatusExtra) => void
   statusText: string | null
@@ -40,7 +43,9 @@ const INTERVAL_OPTIONS = [
   { label: '7 days', value: '168h' },
 ]
 
-export function SourcesPage({ startPanel, opened, status, applyStatus, statusText, work, pendingRequests, onAccountsChanged }: Props) {
+const PHONE_PANELS = ['sources', 'exclusions', 'models', 'vacancy-page']
+
+export function SourcesPage({ startPanel, opened, section, onSection, account, status, applyStatus, statusText, work, pendingRequests, onAccountsChanged }: Props) {
   const admin = useContext(AdminContext)
   const { state, add, toggle, remove, updateSchedule, setAgeLimit, addNote } = useSources()
   const [nameVal, setNameVal] = useState('')
@@ -163,6 +168,24 @@ export function SourcesPage({ startPanel, opened, status, applyStatus, statusTex
   const groups = admin ? everything : [{ title: 'Collection', panels: [exclusions] }]
   const panels = groups.flatMap((g) => g.panels)
   const active = panels.find((p) => p.id === nav) ?? panels[0]
+
+  if (section !== undefined) {
+    const shown = panels.find((p) => p.id === section)
+    if (shown) return <div className="settings-page"><div className="settings-main"><div className="settings-content">{state.status === 'offline' ? <OfflineNotice /> : shown.body}</div></div></div>
+    return (
+      <div className="settings-page phone-settings">
+        <h1>Settings</h1>
+        {panels.filter((p) => PHONE_PANELS.includes(p.id)).map((p) => (
+          <button key={p.id} type="button" className="phone-row" onClick={() => onSection?.(p.id)}>
+            {p.label}
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+          </button>
+        ))}
+        <div className="phone-gap" />
+        {account}
+      </div>
+    )
+  }
 
   return (
     <div className="settings-page">

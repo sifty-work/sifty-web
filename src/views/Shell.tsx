@@ -20,7 +20,7 @@ import { SignIn } from './SignIn.tsx'
 import { SourcesPage } from './SourcesPage.tsx'
 import { nextText, StatusBar } from './StatusBar.tsx'
 import { Toasts } from './Toasts.tsx'
-import { UserMenu } from './UserMenu.tsx'
+import { AccountRows, UserMenu } from './UserMenu.tsx'
 
 type Page = 'inbox' | 'settings' | 'profile'
 type MainTab = 'inbox' | 'shortlist' | 'archive'
@@ -77,6 +77,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
   const [counts, setCounts] = useState<VacancyCounts | null>(null)
   const [wantedId, setWantedId] = useState<number | null>(null)
   const [settingsPanel, setSettingsPanel] = useState<{ id?: string; opened: number }>({ opened: 0 })
+  const [section, setSection] = useState<string | null>(null)
   const phone = usePhone()
   const [vacancyOpen, setVacancyOpen] = useState(false)
   const [position, setPosition] = useState<string | null>(null)
@@ -137,9 +138,16 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
     if (tab !== mainTab) switchMainTab(tab)
   }
 
+  function openSection(id: string) {
+    enter(() => setSection(null))
+    setSection(id)
+  }
+
   function openSettings(panel?: string) {
     setSettingsPanel((prev) => ({ id: panel, opened: prev.opened + 1 }))
+    setSection(null)
     openPage('settings')
+    if (phone && panel) openSection(panel)
   }
 
   const stage = mainTab === 'archive' ? archiveTab : mainTab
@@ -187,13 +195,16 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
     status?.collecting?.text ??
     (status?.lastRun?.state === 'failed' ? status.lastRun.message : null)
 
+  const switcher = (
+    <ProfileSwitcher
+      profileOpen={page === 'profile'}
+      onOpenProfile={(id) => { setProfileId(id); openPage('profile') }}
+      onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }}
+    />
+  )
   const accountActions = (
     <>
-      <ProfileSwitcher
-        profileOpen={page === 'profile'}
-        onOpenProfile={(id) => { setProfileId(id); openPage('profile') }}
-        onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }}
-      />
+      {switcher}
       <UserMenu session={session} onSession={onSession} onSignOut={() => void leave()} />
     </>
   )
@@ -204,9 +215,14 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
       <div className={phone ? 'sift-app phone' : 'sift-app'}>
         {phone ? (
           <PhoneTop
-            brand={<PhoneStatus status={statusState} work={work.state} brand={<Brand wordOnly busy={null} />} />}
+            brand={page === 'settings' && section ? (
+              <button type="button" className="phone-back" onClick={back}>
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
+                Settings
+              </button>
+            ) : <PhoneStatus status={statusState} work={work.state} brand={<Brand wordOnly busy={null} />} />}
             position={page === 'inbox' && vacancyOpen ? position : null}
-            actions={accountActions}
+            actions={switcher}
             settingsOpen={page === 'settings'}
             onSettings={() => (page === 'settings' ? back() : openSettings())}
           />
@@ -287,6 +303,9 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
           <SourcesPage
             startPanel={settingsPanel.id}
             opened={settingsPanel.opened}
+            section={phone ? section : undefined}
+            onSection={openSection}
+            account={<AccountRows session={session} onSession={onSession} onSignOut={() => void leave()} />}
             status={status}
             applyStatus={applyStatus}
             statusText={collectText}

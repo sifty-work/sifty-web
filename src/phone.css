@@ -133,3 +133,25 @@
 .sift-app:has(.detail[data-swiping]) .phone-arrows,.sift-app:has(.detail[data-swiping]) .swipe-hint{visibility:hidden}
 .sift-app:has(.app-page) .phone-arrows{display:none}
 .detail[data-swiping] .stage-shortlist .ov-btn.primary{visibility:hidden}
+.phone .settings-page{display:block}
+.phone-settings{padding:8px 0 24px;background:#fff!important}
+.phone-settings h1{margin:4px 20px 12px;font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.01em}
+.phone-settings .phone-row{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 20px;border:0;border-radius:0;background:none;color:#18181b;font-size:16px;font-weight:400;text-align:left}
+.phone-settings .phone-row:hover:not(:disabled){background:none}
+.phone-settings .phone-row svg{width:16px;height:16px;color:#c8c8cd}
+.phone-gap{height:24px}
+.phone-settings .phone-signout{color:#9b2c19}
+.phone .band-row{flex-wrap:wrap;row-gap:2px;padding:6px 0}
+.phone .band-row .band-label{flex:1 1 0}
+.phone .band-label strong{white-space:normal}
+.phone .band-row .band-note{order:3;flex-basis:100%;text-align:left}
+.phone-back{display:flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:none;color:#ececee;font-size:15px;font-weight:500}
+.phone-back:hover{background:none}
+.phone-back svg{width:16px;height:16px}
+.phone .settings-head{row-gap:0}
+.phone .settings-head-action{padding:0 0 28px}
+.phone .delete-role .draft-actions{display:flex;justify-content:flex-end;gap:8px}
+.phone .delete-role button{background:#222225;color:#ececee}
+.phone .delete-role .primary{background:#ececee!important;color:#0e0e10!important}
+.phone-settings .phone-row:disabled{flex-direction:column;align-items:flex-start;gap:2px;opacity:1;color:#8e8e95}
+.phone-settings .phone-row small{font-size:13px;color:#6b6b72}
