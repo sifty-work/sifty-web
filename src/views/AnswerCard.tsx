@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { ApplicationField, ReviseRequest, ReviseResponse, SaidItem } from '../api/client.ts'
 import type { Rewriting } from '../state/application.ts'
 import { answerText, canEdit, copy, EditButton, FieldEditor, FieldMarks, plural, useEditing } from './ApplicationEdit.tsx'
@@ -65,8 +65,9 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
   const [editing, setEditing] = useEditing(field.revision)
   const [basis, setBasis] = useState(false)
   const [message, setMessage] = useState('')
-  const [thinking, setThinking] = useState(false)
-  const [last, setLast] = useState<ReviseResponse | null>(null)
+  const [sending, setSending] = useState('')
+  const thinking = sending !== ''
+  const [last, setLast] = useState<{ reply: ReviseResponse; said: string; fresh: boolean } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [previous, setPrevious] = useState<{ revision: number; text: string } | null>(null)
   const [refused, setRefused] = useState<string | null>(null)
@@ -75,7 +76,7 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
   const text = answerText(field)
   const count = field.versions.length
   const at = field.version < 0 ? count : field.version
-  const reply = last && last.field.revision === field.revision ? last : null
+  const reply = last && last.reply.field.revision === field.revision ? last.reply : null
   const asked = reply?.question ?? ''
   const facts = field.sources.length
   const showChanges = previous !== null && previous.revision === field.revision
@@ -94,16 +95,16 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
   async function send(request: string, fromBox: boolean) {
     const body = request.trim()
     if (!body || thinking) return
-    setThinking(true)
+    setSending(body)
     setError(null)
     const result = await onRevise({ message: body, asked, values: field.values, revision: field.revision })
-    setThinking(false)
+    setSending('')
     if (typeof result === 'string') {
       setError(result)
       return
     }
     if (fromBox) setMessage('')
-    setLast(result)
+    setLast({ reply: result, said: body, fresh: result.field.revision !== field.revision })
     onFacts(result.facts)
     if (answerText(result.field) !== text) setPrevious({ revision: result.field.revision, text })
   }
@@ -120,13 +121,14 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
     setEditing(true)
   }
 
-  const asking = asked !== '' && !thinking && !error
+  const asking = asked !== '' && !thinking
   const saved = reply && !asked ? reply.facts.length : 0
   let line: ReactNode = facts > 0 ? `Drafted from ${plural(facts, 'fact', 'facts')} about you and what the vacancy asks. Tell me what is off, or add something about you.` : 'Tell me what is off, or add something about you.'
   if (thinking) line = 'Thinking…'
-  else if (error) line = error
   else if (asked) line = asked
-  else if (reply) line = reply.note || 'Rewrote the answer.'
+  else if (error) line = error
+  else if (reply) line = reply.note || (last?.fresh ? 'Rewrote the answer.' : '')
+  const shownSaid = thinking ? sending : error ? '' : reply ? last?.said : ''
 
   return (
     <li className={thinking ? 'app-card thinking' : 'app-card'}>
@@ -190,12 +192,18 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
       )}
       {tray && (
         <div className="app-tray">
-          <div className={asking ? 'app-say ask' : 'app-say'} aria-live="polite">
-            <i aria-hidden="true">✦ AI</i>
-            <div>
-              {asking && <span className="app-kicker">Sifty asks</span>}
-              <span className={error ? 'app-say-text failed' : 'app-say-text'}>{line}</span>
-              {saved > 0 && !thinking && !error && <small>{plural(saved, 'new fact', 'new facts')} to review under New facts about you</small>}
+          <div className="app-dialog">
+            {shownSaid && <p className="app-said">{shownSaid}</p>}
+            <div className="app-say" aria-live="polite">
+              <i aria-hidden="true">✦ AI</i>
+              <Fade id={`${asking}|${error ? 'failed' : ''}|${line}|${saved}`}>
+                <div className={asking ? 'app-ask' : undefined}>
+                  {asking && <span className="app-kicker">Sifty asks</span>}
+                  <span className={error && !asking ? 'app-say-text failed' : 'app-say-text'}>{line}</span>
+                  {error && asking && <small className="failed">{error}</small>}
+                  {saved > 0 && !thinking && !error && <small>{plural(saved, 'new fact', 'new facts')} to review under New facts about you</small>}
+                </div>
+              </Fade>
             </div>
           </div>
           <div className="app-chips">
@@ -223,5 +231,24 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
         </div>
       )}
     </li>
+  )
+}
+
+function Fade({ id, children }: { id: string; children: ReactNode }) {
+  const [gone, setGone] = useState<{ id: string; node: ReactNode } | null>(null)
+  const was = useRef({ id, node: children })
+  useLayoutEffect(() => {
+    const before = was.current
+    if (before.id === id) return
+    setGone(before)
+    const t = setTimeout(() => setGone(null), 900)
+    return () => clearTimeout(t)
+  }, [id])
+  useEffect(() => { was.current = { id, node: children } })
+  return (
+    <div className="app-fade">
+      {gone && <div key={`out ${gone.id}`} className="app-fade-out" aria-hidden="true">{gone.node}</div>}
+      <div key={`in ${id}`} className={gone ? 'app-fade-in' : undefined}>{children}</div>
+    </div>
   )
 }

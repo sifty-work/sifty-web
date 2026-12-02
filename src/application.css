@@ -68,12 +68,21 @@
 .app-ctx-facts{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0;list-style:none}
 .app-ctx-facts li{padding:3px 9px;border-radius:999px;background:#fff;color:var(--ink-2);font-size:12px}
 
-.app-say{display:flex;gap:10px;max-width:720px;margin-top:22px;font-size:15px;line-height:23px;color:var(--ai-ink)}
+.app-dialog{display:flex;flex-direction:column;gap:10px;max-width:720px;margin-top:22px}
+.app-said{align-self:flex-end;max-width:85%;margin:0;padding:8px 12px;border-radius:12px 12px 4px 12px;background:var(--app-band);color:var(--ink);font-size:15px;line-height:22px;white-space:pre-wrap;overflow-wrap:anywhere}
+.app-say{display:flex;gap:10px;font-size:15px;line-height:23px;color:var(--ai-ink)}
+.app-fade{display:grid;flex:1;min-width:0}
+.app-fade>*{grid-area:1/1}
+.app-fade-in{animation:app-fade-in .9s ease-in-out both}
+.app-fade-out{animation:app-fade-out .35s ease-out both;pointer-events:none}
+@keyframes app-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes app-fade-out{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.app-fade-in{animation:none}.app-fade-out{display:none}}
 .app-say i{flex:none;align-self:flex-start;margin-top:2px;border-radius:6px;padding:0 6px;background:var(--ai-ink);color:#fff;font-size:11px;font-style:normal;font-weight:600;line-height:19px}
 .app-say small{display:block;margin-top:2px;font-size:13px;opacity:.75}
 .app-kicker{display:block;font-size:13px;font-weight:600}
-.app-say.ask .app-say-text{font-weight:600}
-.app-say-text.failed{color:var(--danger-solid)}
+.app-ask .app-say-text{font-weight:600}
+.app-say-text.failed,.app-say small.failed{color:var(--danger-solid);opacity:1}
 .app-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .app-page .app-chips .app-small{padding:7px 12px;font-size:14px}
 .app-page .app-input{display:block;width:100%;max-width:880px;min-height:72px;margin-top:12px;padding:12px 14px;border-radius:8px;background:var(--app-band);color:var(--ink);font-size:15px;line-height:22px;resize:vertical}
