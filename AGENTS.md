@@ -13,3 +13,7 @@ internal packages. Update `api/openapi.yaml` with `npm run sync-api`.
 
 A working copy uses the main checkout's `node_modules`; a branch that changes
 `package.json` runs `npm ci` in its own working copy.
+
+## Appearance
+
+No borders: surfaces are told apart by fill, not by lines. Only the toast has a border; a thin divider may separate rows or sections inside one surface.
