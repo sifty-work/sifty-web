@@ -1,21 +1,35 @@
-import { type ReactNode, useRef, useState } from 'react'
+import { type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useDismiss } from '../dismiss.ts'
+import { PhoneBack } from '../state/phone.ts'
 
-export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ label, onClose, done, children }: { label: string; onClose: () => void; done?: boolean; children: ReactNode }) {
   const [drag, setDrag] = useState(0)
   const start = useRef<number | null>(null)
-  useDismiss(true, onClose, '.sheet, .sheet-scrim')
+  const enter = useContext(PhoneBack)
+  const pushed = useRef(false)
+  const leave = () => (pushed.current ? history.back() : onClose())
+  const latest = useRef({ onClose, leave })
+  latest.current = { onClose, leave }
+  useEffect(() => {
+    if (!enter || pushed.current) return
+    pushed.current = true
+    enter(() => latest.current.onClose())
+  }, [enter])
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') latest.current.leave() }
+    document.addEventListener('keydown', key)
+    return () => document.removeEventListener('keydown', key)
+  }, [])
 
   function release() {
-    if (start.current !== null && drag > 80) onClose()
+    if (start.current !== null && drag > 80) leave()
     start.current = null
     setDrag(0)
   }
 
   return createPortal(
     <>
-      <div className="sheet-scrim" onClick={onClose} />
+      <div className="sheet-scrim" onClick={leave} />
       <div className="sheet" role="dialog" aria-modal="true" aria-label={label} style={drag ? { transform: `translateY(${drag}px)` } : undefined}>
         <div
           className="sheet-grab"
@@ -25,6 +39,7 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
           onPointerCancel={release}
         />
         {children}
+        {done && <button className="phone-done" onClick={leave}>Done</button>}
       </div>
     </>,
     document.querySelector('.sift-app') ?? document.body,

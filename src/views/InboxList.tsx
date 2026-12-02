@@ -28,6 +28,7 @@ import { Icon } from './Icon.tsx'
 import { ListResizer, useListWidth } from './ListResizer.tsx'
 import { Refusal } from './Refusal.tsx'
 import { SearchField } from './SearchField.tsx'
+import { Sheet } from './Sheet.tsx'
 import { ACTIONS, VacancyPage } from './VacancyPage.tsx'
 import { VacancyRow } from './VacancyRow.tsx'
 
@@ -506,13 +507,47 @@ export function InboxList({
   }, [pageView, sessionDecisions, dialogOpen, view])
 
   const isArchive = mainTab === 'archive'
+  const archiveSwitch = (look: string) => (
+    <div className={look} role="group" aria-label="Archive">
+      <button aria-pressed={archiveTab === 'applied'} onClick={() => onArchiveTab?.('applied')}>Applied</button>
+      <button aria-pressed={archiveTab === 'dismissed'} onClick={() => onArchiveTab?.('dismissed')}>Dismissed</button>
+    </div>
+  )
+  const filterPanel = (close: () => void) => (
+    <FilterPanel
+      filters={filters}
+      allSources={allSources}
+      sourceCounts={sourceCounts}
+      rowCount={matching}
+      total={total}
+      onChange={setFilters}
+      onReset={() => { resetAll(); close() }}
+      onClose={close}
+      listing={!isArchive}
+    />
+  )
 
   return (
     <div className={view ? `workspace phone-${view}` : 'workspace'} style={{ '--list-w': `${listWidth}px` } as React.CSSProperties}>
       <aside className="catalogue" aria-label="Vacancies">
         <ListResizer width={listWidth} onChange={setListWidth} />
-        <SearchField value={query} onChange={setQuery} />
-        <div className="list-toolbar">
+        {view ? (
+          <>
+            <div className="phone-tools">
+              <SearchField value={query} onChange={setQuery} />
+              <button onClick={() => setPanelOpen(true)}>Filters{activeFilterCount > 0 && <span className="filter-count">{activeFilterCount}</span>}</button>
+            </div>
+            {isArchive ? archiveSwitch('phone-chips') : (
+              <div className="phone-chips">
+                <button aria-pressed={unread} onClick={() => setUnread(!unread)}>Unread</button>
+                <button aria-pressed={sort === 'fit'} onClick={() => setSort(sort === 'fit' ? 'newest' : 'fit')}>Best fit</button>
+                <button aria-pressed={filters.remote} onClick={() => setFilters({ ...filters, remote: !filters.remote })}>Remote</button>
+              </div>
+            )}
+            {panelOpen && <Sheet label="Filters" done onClose={() => setPanelOpen(false)}>{filterPanel(() => undefined)}</Sheet>}
+          </>
+        ) : <SearchField value={query} onChange={setQuery} />}
+        {!view && <div className="list-toolbar">
           {!isArchive && (
             <button aria-pressed={unread} onClick={() => setUnread(!unread)}>
               Unread
@@ -529,32 +564,15 @@ export function InboxList({
                 <span className="filter-count">{activeFilterCount}</span>
               )}
             </button>
-            {panelOpen && (
-              <FilterPanel
-                filters={filters}
-                allSources={allSources}
-                sourceCounts={sourceCounts}
-                rowCount={matching}
-                total={total}
-                onChange={setFilters}
-                onReset={() => { resetAll(); setPanelOpen(false) }}
-                onClose={() => setPanelOpen(false)}
-                listing={!isArchive}
-              />
-            )}
+            {panelOpen && filterPanel(() => setPanelOpen(false))}
           </div>
-          {isArchive ? (
-            <div className="sort-toggle" role="group" aria-label="Archive">
-              <button aria-pressed={archiveTab === 'applied'} onClick={() => onArchiveTab?.('applied')}>Applied</button>
-              <button aria-pressed={archiveTab === 'dismissed'} onClick={() => onArchiveTab?.('dismissed')}>Dismissed</button>
-            </div>
-          ) : (
+          {isArchive ? archiveSwitch('sort-toggle') : (
             <div className="sort-toggle" role="group" aria-label="Sort roles">
               <button aria-pressed={sort === 'fit'} onClick={() => setSort('fit')}>Best fit</button>
               <button aria-pressed={sort === 'newest'} onClick={() => setSort('newest')}>Newest</button>
             </div>
           )}
-        </div>
+        </div>}
         {unread && !isArchive && (
           <p className="unread-note">Opening marks a role read. It stays here until you choose another role.</p>
         )}

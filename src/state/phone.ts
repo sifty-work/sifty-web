@@ -1,4 +1,6 @@
-import { useSyncExternalStore } from 'react'
+import { createContext, useSyncExternalStore } from 'react'
+
+export const PhoneBack = createContext<((undo: () => void) => void) | null>(null)
 
 const media = matchMedia('(max-width: 767px), (pointer: coarse) and (max-height: 499px)')
 

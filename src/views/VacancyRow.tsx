@@ -1,4 +1,5 @@
 import { VacancyRow as VacancyRowData } from '../api/client.ts'
+import { fitTier } from './format.ts'
 
 interface Props {
   row: VacancyRowData
@@ -21,6 +22,7 @@ export function VacancyRow({ row, selected, onSelect, decidedTo }: Props) {
     'score',
     fit.bucket.toLowerCase() === 'strong' ? 'strong' : '',
     fit.dimmed ? 'previous' : '',
+    fit.score !== null ? `tier${fitTier(fit.score)}` : '',
   ].filter(Boolean).join(' ')
 
   const scoreTitle = fit.requirementsText

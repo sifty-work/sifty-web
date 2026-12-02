@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
+import { fitTier } from './format.ts'
 
 const ROLES = ['Sales Manager', 'Data Analyst', 'Warehouse Associate', 'Product Designer', 'Store Manager', 'Software Engineer', 'Support Agent', 'Logistics Planner', 'Head Chef', 'Electrician', 'Bookkeeper', 'Translator', 'Nurse', 'Truck Driver', 'Barista', 'Quality Inspector', 'Event Coordinator', 'Content Editor', 'Office Manager', 'Recruiter', 'Welder', 'Gardener', 'Receptionist', 'Lab Assistant']
 const LEVELS = ['', '', '', 'Junior ', 'Senior ', 'Lead ']
@@ -16,7 +17,7 @@ function card() {
     title: pick(LEVELS) + pick(ROLES),
     text: `${pick(LINES)} ${pick(LINES)}`,
     score,
-    tier: [85, 75, 55, 30, 0].findIndex((min) => score >= min),
+    tier: fitTier(score),
   }
 }
 

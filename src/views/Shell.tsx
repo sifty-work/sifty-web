@@ -3,7 +3,7 @@ import { getProfiles, getSession, type Session, OfflineError, setUnauthorizedHan
 import { AdminContext } from '../state/accounts.ts'
 import { ExtensionIdContext } from '../state/extension.ts'
 import { announce, describe, failure, silent } from '../state/messages.ts'
-import { usePhone } from '../state/phone.ts'
+import { PhoneBack, usePhone } from '../state/phone.ts'
 import { useSignIn } from '../state/signin.ts'
 import { useStatus } from '../state/status.ts'
 import { useWork } from '../state/work.ts'
@@ -94,9 +94,9 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
   }
 
   function leaveAll() {
-    const n = layers.current.length
-    layers.current = []
-    if (n > 0) history.go(-n)
+    const undone = layers.current.splice(0).reverse()
+    undone.forEach((undo) => undo())
+    if (undone.length > 0) history.go(-undone.length)
   }
 
   function back() {
@@ -199,6 +199,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
 
   return (
     <ExtensionIdContext.Provider value={extensionId}>
+      <PhoneBack.Provider value={phone ? enter : null}>
       <div className={phone ? 'sift-app phone' : 'sift-app'}>
         {phone ? (
           <PhoneTop
@@ -302,6 +303,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
         )}
         <Toasts />
       </div>
+      </PhoneBack.Provider>
     </ExtensionIdContext.Provider>
   )
 }

@@ -20,3 +20,5 @@ export function shortDate(value: string, withTime = false): string {
 export const number = (n: number) => n.toLocaleString('en-US')
 
 export const shortAddress = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
+
+export const fitTier = (score: number) => [85, 75, 55, 30, 0].findIndex((min) => score >= min)

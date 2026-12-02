@@ -1,4 +1,5 @@
 import { Tile } from '../api/client.ts'
+import { fitTier } from './format.ts'
 
 export type MarkKind = 'ok' | 'low' | 'no' | 'none' | 'unknown'
 
@@ -129,20 +130,14 @@ export function KeyFacts({ tiles }: { tiles: Tile[] }) {
   )
 }
 
-const FIT_WORDS = [
-  { min: 85, label: 'Excellent fit' },
-  { min: 75, label: 'Strong fit' },
-  { min: 55, label: 'Partial fit' },
-  { min: 30, label: 'Weak fit' },
-  { min: 0, label: 'Poor fit' },
-]
+const FIT_WORDS = ['Excellent fit', 'Strong fit', 'Partial fit', 'Weak fit', 'Poor fit']
 
 export function FitScore({ score }: { score: number }) {
-  const word = FIT_WORDS.find((entry) => score >= entry.min) ?? FIT_WORDS[FIT_WORDS.length - 1]
+  const word = FIT_WORDS[fitTier(score)]
   return (
     <div className="ov-score">
       <div className="ov-score-n">{score}</div>
-      <span>{word.label}</span>
+      <span>{word}</span>
     </div>
   )
 }
