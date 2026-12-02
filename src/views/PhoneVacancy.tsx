@@ -1,13 +1,15 @@
-import { useEffect } from 'react'
+import { type ReactNode, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 
 const ARROW = { up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6' }
 
-export function PhoneVacancy({ at, total, canNext, done, next, onStep, onPosition }: {
+export function PhoneVacancy({ at, total, canNext, done, next, hint, onStep, onPosition }: {
   at: number
   total: number
   canNext: boolean
   done: boolean
   next: string | null
+  hint?: ReactNode
   onStep: (dir: 1 | -1) => void
   onPosition?: (text: string | null) => void
 }) {
@@ -25,10 +27,14 @@ export function PhoneVacancy({ at, total, canNext, done, next, onStep, onPositio
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={dir < 0 ? ARROW.up : ARROW.down} /></svg>
     </button>
   )
-  return (
-    <div className="phone-arrows">
-      {arrow(-1, 'Previous', at > 0)}
-      {arrow(1, 'Next', canNext)}
-    </div>
+  return createPortal(
+    <>
+      {hint}
+      <div className="phone-arrows">
+        {arrow(-1, 'Previous', at > 0)}
+        {arrow(1, 'Next', canNext)}
+      </div>
+    </>,
+    document.querySelector('.sift-app') ?? document.body,
   )
 }

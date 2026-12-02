@@ -39,15 +39,19 @@ html .workspace>.detail:has(.overview-grid){background:#fff!important}
 .detail .skill.open .skill-chip{outline:2px solid var(--ink);outline-offset:-2px}
 .overview-grid .check-line{margin-top:24px}
 .ask-list{list-style:none;margin:6px 0 0;padding:0}
-.ask-row{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:start;column-gap:12px;padding:10px 0}
+.ask-row{display:grid;grid-template-columns:16px minmax(0,1fr);align-items:start;column-gap:12px;padding:10px 0}
 .ask-row .ov-mark{margin-top:4px}
 .ask-row.pending{opacity:.6}
 .ask-text{max-width:640px;font-size:15px;line-height:24px;color:var(--ink-2)}
-.ask-side{display:flex;align-items:flex-start;gap:12px}
-.ask-evidence{padding-top:5px;font-size:13px;color:var(--ov-mute);white-space:nowrap}
+.ask-side{grid-column:2;display:flex;align-items:center;gap:4px;margin-top:4px}
+.ask-evidence{margin-right:8px;font-size:13px;color:var(--ov-mute);white-space:nowrap}
 .ask-actions{display:flex;gap:4px;padding-top:2px}
+.ask-side>.ask-actions:first-child{margin-left:-8px}
 .detail .ask-actions button{padding:3px 8px;border-radius:0;background:none;color:var(--ov-mute);font-size:13px;font-weight:400}
-.detail .ask-actions button:hover:not(:disabled){background:none;color:var(--ink)}
+.detail .ask-actions button:hover:not(:disabled){background:none;opacity:1}
+.detail .ask-actions .have{color:var(--ov-ok)}
+.detail .ask-actions .not{color:#e00000}
+.detail .ask-actions .dim{opacity:.45}
 .ask-check{grid-column:2/-1;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:13px;line-height:18px;color:var(--ink-2)}
 .ov-listing .listing-text{max-width:680px;margin-top:10px;font-size:16px;line-height:27px;color:var(--ink-2)}
 .ov-listing .listing-text p{margin:10px 0 0}
@@ -72,7 +76,7 @@ html .workspace>.detail:has(.overview-grid){background:#fff!important}
 .detail .ov-btn.primary:hover:not(:disabled){background:#000}
 .detail .ov-btn kbd{margin-left:8px;padding:1px 5px;border-radius:4px;background:#3a3a3e;color:#d0d0d4;font-size:11px}
 .detail .ov-btn kbd.light{background:#e4e4e7;color:var(--ink-3)}
-.ov-co{margin-top:40px}
+.ov-co{margin-top:40px;padding:18px 20px 20px;background:var(--faint)}
 .ov-co-name{display:block;font-size:17px;font-weight:600}
 .ov-cap{margin:20px 0 8px;font-size:13px;color:var(--ov-mute)}
 .ov-cap-gap{margin-top:32px}

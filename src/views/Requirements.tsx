@@ -217,7 +217,7 @@ interface AskRowProps {
 
 type Answer = 'have' | 'not'
 
-const ANSWERS: Record<Answer, string> = { have: 'I have it', not: 'I don’t' }
+const ANSWERS: Record<Answer, string> = { have: '✓ I have it', not: '✕ I don’t' }
 
 function AskRow({ item, checked, onDecision }: AskRowProps) {
   const [busy, setBusy] = useState<Answer | null>(null)
@@ -234,6 +234,7 @@ function AskRow({ item, checked, onDecision }: AskRowProps) {
   const shown = isUnknown ? checked : undefined
   const verdict = shown ? shown.verdict : item.verdict
   const mark: MarkKind | undefined = verdict === '✓' ? 'ok' : verdict === '✕' ? 'no' : undefined
+  const chosen: Answer | null = verdict === '✓' ? 'have' : verdict === '✕' ? 'not' : null
 
   return (
     <li className={`ask-row${busy ? ' pending' : ''}`}>
@@ -246,23 +247,23 @@ function AskRow({ item, checked, onDecision }: AskRowProps) {
           </span>
         )}
       </span>
+      {shown?.excerpt && (
+        <div className="ask-check">
+          <q className="check-excerpt">{shown.excerpt}</q>
+        </div>
+      )}
       <div className="ask-side">
         {item.evidence && <span className="ask-evidence">{item.evidence}</span>}
         {isUnknown && (
           <div className="ask-actions">
             {(['have', 'not'] as const).map((kind) => (
-              <button key={kind} className={kind} disabled={!!busy} onClick={() => void answer(kind)}>
+              <button key={kind} className={chosen && chosen !== kind ? `${kind} dim` : kind} disabled={!!busy} onClick={() => void answer(kind)}>
                 {busy === kind ? '…' : ANSWERS[kind]}
               </button>
             ))}
           </div>
         )}
       </div>
-      {shown?.excerpt && (
-        <div className="ask-check">
-          <q className="check-excerpt">{shown.excerpt}</q>
-        </div>
-      )}
     </li>
   )
 }

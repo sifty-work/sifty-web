@@ -305,7 +305,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
         ) : (
           <StatusBar key={`status-${page}`} status={statusState} work={work.state} newToday={counts?.newToday ?? null} onOpen={openSettings} />
         )}
-        <Toasts />
+        <Toasts phone={phone} />
       </div>
       </PhoneBack.Provider>
     </ExtensionIdContext.Provider>

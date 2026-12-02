@@ -72,7 +72,7 @@ export function VacancyPage({ view, sessionDecision, onAction, employerOpened, r
   const actions = view.actions ?? []
 
   return (
-    <div className={view.unlisted ? 'overview-grid unlisted' : 'overview-grid'}>
+    <div className={`overview-grid stage-${view.stage}${view.unlisted ? ' unlisted' : ''}`}>
       <div>
         <div className="ov-head">
           <div className="ov-eyebrow">{view.company}</div>
@@ -167,7 +167,7 @@ function StageButtons({ actions, onAction }: StageButtonsProps) {
     .slice(0, 2)
 
   return (
-    <div className="ov-btns">
+    <div className="ov-btns ov-stage">
       {shown.map((a, i) => <ActionButton key={a.key} action={a} first={i === 0} onAction={onAction} />)}
     </div>
   )

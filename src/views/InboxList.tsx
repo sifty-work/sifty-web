@@ -14,6 +14,7 @@ import {
   ServerError,
   SkillAnswer,
   VacancyCounts,
+  type DecisionRequest,
   VacancyRow as VacancyRowData,
   VacancyView,
 } from '../api/client.ts'
@@ -21,7 +22,7 @@ import { installActionShortcuts, installNavShortcuts } from '../keyboard.ts'
 import { AdminContext } from '../state/accounts.ts'
 import { ReturnedRow, SessionDecision } from '../state/decisions.ts'
 import { announce, failure, retract, type Note, silent } from '../state/messages.ts'
-import { useViewRefresh, useVacancies } from '../state/vacancies.ts'
+import { rememberSwipe, swipedBefore, useViewRefresh, useVacancies } from '../state/vacancies.ts'
 import { DeleteConfirmDialog } from './Dialogs.tsx'
 import { FilterPanel } from './FilterPanel.tsx'
 import { Icon } from './Icon.tsx'
@@ -30,6 +31,7 @@ import { Refusal } from './Refusal.tsx'
 import { SearchField } from './SearchField.tsx'
 import { PhoneVacancy } from './PhoneVacancy.tsx'
 import { Sheet } from './Sheet.tsx'
+import { type SwipeSide, useSwipe } from './Swipe.tsx'
 import { ACTIONS, VacancyPage } from './VacancyPage.tsx'
 import { VacancyRow } from './VacancyRow.tsx'
 
@@ -257,6 +259,8 @@ export function InboxList({
   const goneRef = useRef<ReadonlySet<number>>(new Set())
   const onwardRef = useRef<{ before: ReadonlySet<number>; started: boolean } | null>(null)
   const goneLatest = useRef(gone)
+  const undoRef = useRef<(id: number, from: DecisionRequest['from'], to: DecisionRequest['to']) => Promise<void>>(async () => undefined)
+  const [hint, setHint] = useState(() => ({ left: !swipedBefore('left'), right: !swipedBefore('right') }))
   goneLatest.current = gone
 
   useEffect(() => {
@@ -307,12 +311,12 @@ export function InboxList({
 
   const handleActionRef = useRef<(key: string) => void>(() => {})
 
-  async function handleUndoDecision() {
-    if (!pageView || profile === null) return
-    const decision = sessionDecisions.get(pageView.id)
+  async function handleUndoDecision(undoId = pageView?.id) {
+    if (undoId === undefined || profile === null) return
+    const decision = sessionDecisions.get(undoId)
     if (!decision) return
     const id = decision.row.id
-    const back = pageView.actions?.find((a) => a.key === 'inbox' || a.key === 'restore')
+    const back = pageView?.id === id ? pageView.actions?.find((a) => a.key === 'inbox' || a.key === 'restore') : undefined
     retract('vacancy-action')
     try {
       const { counts: newCounts } = await postDecision(id, {
@@ -337,8 +341,9 @@ export function InboxList({
     }
   }
 
-  async function handleAction(key: string, reason?: string) {
+  async function handleAction(key: string, reason?: string, said?: string) {
     if (!pageView || profile === null) return
+    const company = pageView.company
     retract('vacancy-action')
 
     if (key === 'block') {
@@ -418,6 +423,7 @@ export function InboxList({
 
     try {
       onCounts?.((await postDecision(id, { profile, from, to, reason: reason ?? '', includeUnlisted: filters.includeUnlisted })).counts)
+      if (said) announce({ kind: 'report', text: `${said} · ${company}` }, 'swipe', { label: 'Undo', onClick: () => void undoRef.current(id, from, to) })
       if (stays && view && more > 0 && !displayRows.slice(displayRows.findIndex((r) => r.id === id) + 1).some((r) => r.id !== id && !sessionDecisions.has(r.id))) loadOnward()
       if (!stays) {
         forget()
@@ -433,6 +439,25 @@ export function InboxList({
       announce(failure(err instanceof ServerError ? err : null, 'Could not save decision'), 'vacancy-action')
     }
   }
+
+  async function undoSwipe(id: number, from: DecisionRequest['from'], to: DecisionRequest['to']) {
+    retract('swipe')
+    if (sessionDecisions.has(id)) {
+      await handleUndoDecision(id)
+      selectRow(id)
+      return
+    }
+    if (profile === null) return
+    try {
+      onCounts?.((await postDecision(id, { profile, from: to, to: from, reason: '', includeUnlisted: filters.includeUnlisted })).counts)
+      setBlockCount((n) => n + 1)
+      openedByIdRef.current = id
+      openRow(id)
+    } catch (err) {
+      announce(failure(err instanceof ServerError ? err : null, 'Could not undo decision'), 'vacancy-action')
+    }
+  }
+  undoRef.current = undoSwipe
 
   async function handleDeleteConfirm() {
     if (!pageView || profile === null) return
@@ -541,6 +566,15 @@ export function InboxList({
     if (next) selectRow(next.id)
   }, [loadingMore, rows, sessionDecisions, selectRow])
 
+  const swipeOn = view === 'vacancy' && pageView !== null && !sessionDecisions.has(pageView.id)
+  const side = (key: string, label: string, said: string, tone: 'no' | 'yes', hand?: 'left' | 'right'): SwipeSide | undefined =>
+    swipeOn && pageView?.actions?.some((a) => a.key === key && !a.disabled)
+      ? { label, tone, go: () => { if (hand) { rememberSwipe(hand); setHint((h) => ({ ...h, [hand]: false })) } void handleAction(key, '', said) } }
+      : undefined
+  const stageNow = pageView?.stage
+  const swipe = useSwipe(pageView?.id ?? null,
+    stageNow === 'inbox' ? side('dismiss', '✕ Dismiss', 'Dismissed', 'no', 'left') : stageNow === 'shortlist' ? side('dismiss', '✕ Not for me', 'Not for me', 'no') : undefined,
+    stageNow === 'inbox' ? side('select', '✓ Select', 'Selected', 'yes', 'right') : stageNow === 'dismissed' ? side('restore', '✓ Restore to Inbox', 'Restored', 'yes') : undefined)
   const isArchive = mainTab === 'archive'
   const archiveSwitch = (look: string) => (
     <div className={look} role="group" aria-label="Archive">
@@ -651,9 +685,10 @@ export function InboxList({
         )}
       </aside>
 
-      <main className="detail" aria-label="Selected vacancy" ref={detailRef}>
+      {swipe.under}
+      <main className="detail" aria-label="Selected vacancy" ref={detailRef} style={swipe.style} data-swiping={swipe.swiping || undefined} {...swipe.bind}>
         <div className="detail-inner">
-          {view === 'vacancy' && <PhoneVacancy at={phoneAt} total={phoneOpen.length + more} canNext={phoneAt >= 0 && (phoneAt < phoneOpen.length - 1 || more > 0)} done={stage === 'inbox' && phoneOpen.length === 0 && more === 0} next={nextCollection} onStep={stepPhone} onPosition={onPosition} />}
+          {view === 'vacancy' && <PhoneVacancy at={phoneAt} total={phoneOpen.length + more} canNext={phoneAt >= 0 && (phoneAt < phoneOpen.length - 1 || more > 0)} done={stage === 'inbox' && phoneOpen.length === 0 && more === 0} next={nextCollection} hint={swipeOn && stageNow === 'inbox' && (hint.left || hint.right) && <div className="swipe-hint" aria-hidden="true"><span>{hint.left && '‹ Dismiss'}</span><span>{hint.right && 'Select ›'}</span></div>} onStep={stepPhone} onPosition={onPosition} />}
           <Refusal note={listNote} />
 
           {pageError ? (

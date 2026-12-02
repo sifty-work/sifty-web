@@ -73,6 +73,22 @@ function saveFilters(f: VacancyFilters): void {
   }
 }
 
+export function swipedBefore(hand: 'left' | 'right'): boolean {
+  try {
+    return localStorage.getItem(`sifty.swiped.${hand}`) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function rememberSwipe(hand: 'left' | 'right'): void {
+  try {
+    localStorage.setItem(`sifty.swiped.${hand}`, '1')
+  } catch {
+    silent('the swipe hint flag is a convenience: the page works without it')()
+  }
+}
+
 function loadSavedUnread(): boolean {
   try {
     return localStorage.getItem(UNREAD_KEY) === 'true'
