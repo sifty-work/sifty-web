@@ -1,10 +1,7 @@
-import { type FormEvent, type ReactNode, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { OfflineNotice } from './OfflineNotice.tsx'
-import { ModelsPatch, ModelsResponse, ProviderView, SecretView, WorkView } from '../api/client.ts'
-import { type Note } from '../state/messages.ts'
+import { ModelsPatch, ModelsResponse, ProviderView, WorkView } from '../api/client.ts'
 import { useModels } from '../state/models.ts'
-import { useSecrets } from '../state/secrets.ts'
-import { Refusal } from './Refusal.tsx'
 import { Band, Row, SettingsHead, Switch } from './SettingsBand.tsx'
 
 const WORK_NAMES: Record<string, string> = {
@@ -33,7 +30,6 @@ export function options(work: WorkView): string[] {
 
 export function ModelsPanel() {
   const { state, save, check } = useModels()
-  const secrets = useSecrets()
   const [checking, setChecking] = useState<string | null>(null)
 
   if (state.status === 'loading') return <p className="muted">Loading…</p>
@@ -42,10 +38,6 @@ export function ModelsPanel() {
   }
 
   const models = state.models
-  const names = models.providers.map((p) => p.name)
-  const keyOf = (provider: string) => secrets.keys.find(
-    (k) => names.find((n) => k.providers.includes(n)) === provider,
-  )
 
   async function runCheck(name: string) {
     setChecking(name)
@@ -77,124 +69,26 @@ export function ModelsPanel() {
       <Band title="Providers" note="The models Sifty can call, each marked local, free or paid.">
         {models.providers.length === 0 && <p className="muted">No providers configured yet.</p>}
         {models.providers.map((p: ProviderView) => (
-          <div key={p.name} className="band-provider">
-            <Row
-              label={p.name}
-              small={[p.kind, p.model || 'no model', p.cost].join(' · ')}
-              note={
-                checking === p.name
-                  ? 'Checking…'
-                  : p.state === 'ok'
-                    ? <span className="ok">Works</span>
-                    : p.state || 'Not checked'
-              }
-            >
-              <button type="button" className="link-button" disabled={checking === p.name} onClick={() => void runCheck(p.name)}>
-                Check
-              </button>
-            </Row>
-            {keyOf(p.name) && (
-              <div className="band-key">
-                <KeyLine
-                  view={keyOf(p.name)!}
-                  provider={p.name}
-                  onSave={secrets.save}
-                  onRemove={secrets.remove}
-                />
-              </div>
-            )}
-          </div>
+          <Row
+            key={p.name}
+            label={p.name}
+            small={[p.kind, p.model || 'no model', p.cost].join(' · ')}
+            note={
+              checking === p.name
+                ? 'Checking…'
+                : p.state === 'ok'
+                  ? <span className="ok">Works</span>
+                  : p.state || 'Not checked'
+            }
+          >
+            <button type="button" className="link-button" disabled={checking === p.name} onClick={() => void runCheck(p.name)}>
+              Check
+            </button>
+          </Row>
         ))}
       </Band>
 
       <Limits models={models} onSave={save} />
-    </>
-  )
-}
-
-interface KeyLineProps {
-  view: SecretView
-  provider: string
-  onSave: (name: string, value: string) => Promise<Note | null>
-  onRemove: (name: string) => Promise<Note | null>
-}
-
-export function KeyLine({ view, provider, onSave, onRemove }: KeyLineProps) {
-  const [mode, setMode] = useState<'shown' | 'replace' | 'remove'>('shown')
-  const [value, setValue] = useState('')
-  const [note, setNote] = useState<Note | null>(null)
-  const [busy, setBusy] = useState(false)
-
-  const others = view.providers.filter((n) => n !== provider)
-  const typing = view.source !== 'environment' && (!view.set || mode === 'replace')
-
-  async function run(call: () => Promise<Note | null>) {
-    setBusy(true)
-    setNote(null)
-    setValue('')
-    const answer = await call()
-    setBusy(false)
-    setNote(answer)
-    if (answer === null) setMode('shown')
-  }
-
-  function submit(e: FormEvent) {
-    e.preventDefault()
-    const typed = value
-    if (typed.trim() === '') return
-    void run(() => onSave(view.name, typed))
-  }
-
-  let line: ReactNode
-  if (view.source === 'environment') {
-    line = <span>From the environment</span>
-  } else if (typing) {
-    line = (
-      <form className="key-line" onSubmit={submit}>
-        <input
-          type="password"
-          autoComplete="off"
-          value={value}
-          placeholder={view.name}
-          aria-label={`API key for ${provider}`}
-          disabled={busy}
-          onChange={(e) => setValue(e.target.value)}
-        />
-        <button type="submit" disabled={busy || value.trim() === ''}>Save</button>
-        {view.set && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => { setValue(''); setNote(null); setMode('shown') }}
-          >
-            Cancel
-          </button>
-        )}
-      </form>
-    )
-  } else if (mode === 'remove') {
-    line = (
-      <span className="key-line">
-        <span>Remove this key?</span>
-        <button disabled={busy} onClick={() => void run(() => onRemove(view.name))}>Remove</button>
-        <button disabled={busy} onClick={() => setMode('shown')}>Cancel</button>
-      </span>
-    )
-  } else {
-    line = (
-      <span className="key-line">
-        <span>Key set{view.last4 && <> ••••{view.last4}</>}</span>
-        <button onClick={() => { setNote(null); setMode('replace') }}>Replace</button>
-        <button onClick={() => { setNote(null); setMode('remove') }}>Remove</button>
-      </span>
-    )
-  }
-
-  return (
-    <>
-      {line}
-      {others.length > 0 && <p className="muted key-also">Also used by {others.join(', ')}</p>}
-      <Refusal note={note} />
     </>
   )
 }

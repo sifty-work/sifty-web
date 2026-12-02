@@ -77,6 +77,3 @@
 .status-bar.offline{background:#2a1512}
 .settings-file{width:100%;min-height:360px;padding:12px;font:13px/1.6 'IBM Plex Mono',monospace;resize:vertical;white-space:pre}
 .settings-file-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.key-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.key-line input{width:min(360px,100%)}
-.key-also{margin:6px 0 0;font-size:12px}

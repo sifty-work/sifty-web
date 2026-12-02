@@ -78,8 +78,6 @@ export type WorkView = components['schemas']['workView']
 export type SettingsFile = components['schemas']['settingsFile']
 export type WebSearchResponse = components['schemas']['webSearchResp']
 export type SearchProvider = components['schemas']['searchProvider']
-export type SecretsResponse = components['schemas']['secretsResp']
-export type SecretView = components['schemas']['secretView']
 export type CheckResponse = components['schemas']['checkResp']
 export type WorkResponse = components['schemas']['workResp']
 export type WorkRunning = components['schemas']['workRunning']
@@ -556,18 +554,6 @@ export const putSettingsFile = (text: string): Promise<SettingsFile> => request(
 export const getWebSearch = (): Promise<WebSearchResponse> => request('GET', '/api/web-search')
 
 export const patchWebSearch = (provider: string): Promise<WebSearchResponse> => request('PATCH', '/api/web-search', { provider })
-
-export function getSecrets(): Promise<SecretsResponse> {
-  return request<SecretsResponse>('GET', '/api/secrets')
-}
-
-export function putSecret(name: string, value: string): Promise<SecretsResponse> {
-  return request<SecretsResponse>('PUT', `/api/secrets/${encodeURIComponent(name)}`, { value })
-}
-
-export function deleteSecret(name: string): Promise<SecretsResponse> {
-  return request<SecretsResponse>('DELETE', `/api/secrets/${encodeURIComponent(name)}`)
-}
 
 export function checkProvider(name: string): Promise<CheckResponse> {
   return request<CheckResponse>('POST', `/api/providers/${encodeURIComponent(name)}/check`)
