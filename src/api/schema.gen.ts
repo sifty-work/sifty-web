@@ -708,38 +708,6 @@ export interface paths {
         patch: operations["patchApiSaidId"];
         trace?: never;
     };
-    "/api/secrets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getApiSecrets"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/secrets/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["putApiSecretsName"];
-        post?: never;
-        delete: operations["deleteApiSecretsName"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/session": {
         parameters: {
             query?: never;
@@ -2103,19 +2071,6 @@ export interface components {
             label: string;
             name: string;
             quotaLeft?: number | null;
-        };
-        secretPut: {
-            value: string;
-        };
-        secretView: {
-            last4: string;
-            name: string;
-            providers: string[];
-            set: boolean;
-            source: string;
-        };
-        secretsResp: {
-            keys: components["schemas"]["secretView"][];
         };
         settingsFile: {
             backups: string;
@@ -3547,73 +3502,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            "4XX": components["responses"]["Error"];
-        };
-    };
-    getApiSecrets: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["secretsResp"];
-                };
-            };
-            "4XX": components["responses"]["Error"];
-        };
-    };
-    putApiSecretsName: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["secretPut"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["secretsResp"];
-                };
-            };
-            "4XX": components["responses"]["Error"];
-        };
-    };
-    deleteApiSecretsName: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["secretsResp"];
-                };
             };
             "4XX": components["responses"]["Error"];
         };
