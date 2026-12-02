@@ -16,6 +16,7 @@ import { Band, Choice, Row, SettingsHead, Switch } from './SettingsBand.tsx'
 import { VacancyPagePanel } from './VacancyPagePanel.tsx'
 import { WebSearchPanel } from './WebSearchPanel.tsx'
 import { WorkPanel } from './WorkPanel.tsx'
+import { ExtensionPanel } from './ExtensionPanel.tsx'
 import { shortAddress } from './format.ts'
 
 interface Props {
@@ -96,6 +97,7 @@ export function SourcesPage({ startPanel, opened, section, onSection, account, s
     : [...INTERVAL_OPTIONS, { label: interval, value: interval }]
 
   const exclusions = { id: 'exclusions', label: 'Exclusions', body: <ExclusionsPanel /> }
+  const browser = { id: 'extension', label: 'Browser extension', body: <ExtensionPanel /> }
   const everything = [
     {
       title: 'Collection',
@@ -142,6 +144,7 @@ export function SourcesPage({ startPanel, opened, section, onSection, account, s
       panels: [
         { id: 'models', label: 'Models', body: <ModelsPanel /> },
         { id: 'vacancy-page', label: 'Vacancy page', body: <VacancyPagePanel /> },
+        browser,
       ],
     },
     {
@@ -166,7 +169,7 @@ export function SourcesPage({ startPanel, opened, section, onSection, account, s
       ],
     },
   ]
-  const groups = admin ? everything : [{ title: 'Collection', panels: [exclusions] }]
+  const groups = admin ? everything : [{ title: 'Collection', panels: [exclusions] }, { title: 'Sifty', panels: [browser] }]
   const panels = groups.flatMap((g) => g.panels)
   const active = panels.find((p) => p.id === nav) ?? panels[0]
 

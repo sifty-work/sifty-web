@@ -3,7 +3,7 @@ import { useDismiss } from '../dismiss.ts'
 import type { VacancyAction } from '../api/client.ts'
 import { plural } from './ApplicationEdit.tsx'
 import { copyLetter, mailtoUrl, tooLongForMail, type Letter } from '../state/mail.ts'
-import { fillForm, hostMatches, submitForm, submitStatus, useExtension, filledUrls, type SubmitStatus } from '../state/extension.ts'
+import { fillForm, hostMatches, submitForm, submitStatus, useExtension, useExtensionNotice, filledUrls, type SubmitStatus } from '../state/extension.ts'
 
 export interface StepCounts {
   answers: number
@@ -46,7 +46,9 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const url = apply?.url ?? ''
   const sent = movedText !== null
   const shut = closed && !sent
-  const auto = !letter && !shut && extension && hostMatches(extension.hosts, url) ? extension : null
+  const listed = !letter && !shut && extension && hostMatches(extension.hosts, url) ? extension : null
+  const auto = listed?.broken ? null : listed
+  const notice = useExtensionNotice(extension)
   const filled = filledUrls.has(url)
   const [chosen, setChosen] = useState<Step>(employerOpened || filled ? 3 : 1)
   const [filling, setFilling] = useState(false)
@@ -220,9 +222,9 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
       {shut && dismiss && <button className="app-next" onClick={() => onAction('dismiss', 'vacancy is closed')}>Remove from Shortlist</button>}
       {step === 3 && auto && going && counts !== null && counts.assumptions > 0 && <p className="app-next-hint">Confirm the {plural(counts.assumptions, 'assumption', 'assumptions')} first.</p>}
       {step === 3 && auto && going && again && !running && <p className="app-next-hint">Press again to send a second application</p>}
+      {notice && going && (listed || (extension?.elsewhere && live && step !== 2 && apply && !letter)) && <p className="app-next-hint warn" role="status">{notice}</p>}
       {step === 1 && long && <p className="app-next-hint">Too long for a mail link.</p>}
       {step !== 2 && live && extension === null && apply && !letter && <p className="app-next-hint">Install the Sifty extension to fill it for you.</p>}
-      {step !== 2 && live && extension?.elsewhere && apply && !letter && <p className="app-next-hint">The Sifty extension is set to another Sifty address. Add {window.location.origin} in its options.</p>}
       {note && <p className="app-next-hint" role="status">{note}</p>}
       {(showMove || showOpen || showFillAgain || showSearch || showMail || (shut && apply)) && (
         <div className="app-step-links">

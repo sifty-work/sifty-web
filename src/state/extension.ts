@@ -1,8 +1,11 @@
 import { createContext, useContext, useEffect, useState } from 'react'
+import { serverVersion } from './signin.ts'
 
 export interface Extension {
   id: string
   hosts: string[]
+  version?: string
+  broken?: boolean
   elsewhere?: boolean
 }
 
@@ -59,12 +62,34 @@ function send(id: string, message: unknown, timeoutMs?: number): Promise<unknown
 async function ping(id: string): Promise<Extension | null> {
   if (!id) return null
   try {
-    const reply = (await send(id, { kind: 'ping' }, PING_TIMEOUT_MS)) as { hosts?: string[]; error?: string } | undefined
+    const reply = (await send(id, { kind: 'ping' }, PING_TIMEOUT_MS)) as { hosts?: string[]; version?: string; broken?: boolean; error?: string } | undefined
     if (reply?.error === 'address') return { id, hosts: [], elsewhere: true }
-    return reply?.hosts ? { id, hosts: reply.hosts } : null
+    return reply?.hosts ? { id, hosts: reply.hosts, version: reply.version, broken: reply.broken === true } : null
   } catch {
     return null
   }
+}
+
+const release = serverVersion.then((info) => (info && /^v(\d+\.\d+\.\d+)$/.exec(info.version)?.[1]) ?? null)
+
+const older = (a: string, b: string) => {
+  const [x, y] = [a, b].map((v) => v.split('.').map(Number))
+  const i = x.findIndex((n, k) => n !== y[k])
+  return i >= 0 && x[i] < y[i]
+}
+
+export function useExtensionNotice(extension: Extension | null | undefined): string | null {
+  const [sifty, setSifty] = useState<string | null>(null)
+  useEffect(() => { void release.then(setSifty) }, [])
+  if (extension?.elsewhere) return `The Sifty extension is set to another Sifty address. Add ${window.location.origin} in its options.`
+  if (extension?.broken) return 'The Sifty extension needs a reload: press the reload arrow on its card in chrome://extensions, then reload this page.'
+  if (extension?.version && sifty && /^\d+\.\d+\.\d+$/.test(extension.version) && older(extension.version, sifty)) return `The Sifty extension is ${extension.version}, Sifty is ${sifty}. Press the reload arrow on its card in chrome://extensions.`
+  return null
+}
+
+function failed(table: Record<string, string>, reply: { error?: string; message?: string } | undefined): string {
+  if (reply?.error === 'inject' && reply.message) return `Sifty could not fill this page: ${reply.message}`
+  return table[reply?.error ?? ''] ?? 'Auto-fill failed.'
 }
 
 export function hostMatches(hosts: string[], url: string): boolean {
@@ -94,12 +119,12 @@ export function useExtension(): Extension | null | undefined {
 
 export async function fillForm(extension: Extension, url: string): Promise<string | null> {
   try {
-    const reply = (await send(extension.id, { kind: 'fill', url })) as { opened?: boolean; error?: string } | undefined
+    const reply = (await send(extension.id, { kind: 'fill', url })) as { opened?: boolean; error?: string; message?: string } | undefined
     if (reply?.opened === true) {
       filledUrls.add(url)
       return null
     }
-    return FILL_ERRORS[reply?.error ?? ''] ?? 'Auto-fill failed.'
+    return failed(FILL_ERRORS, reply)
   } catch (e) {
     return e instanceof Error ? e.message : 'The extension did not answer'
   }
@@ -107,10 +132,10 @@ export async function fillForm(extension: Extension, url: string): Promise<strin
 
 export async function submitForm(extension: Extension, url: string, repeat: boolean): Promise<string | null> {
   try {
-    const reply = (await send(extension.id, { kind: 'submit', url, repeat })) as { started?: boolean; error?: string } | undefined
+    const reply = (await send(extension.id, { kind: 'submit', url, repeat })) as { started?: boolean; error?: string; message?: string } | undefined
     if (reply?.started === true) return null
     if (reply?.error === 'pressed') return 'pressed'
-    return SUBMIT_ERRORS[reply?.error ?? ''] ?? 'Auto-fill failed.'
+    return failed(SUBMIT_ERRORS, reply)
   } catch (e) {
     return e instanceof Error ? e.message : 'The extension did not answer'
   }

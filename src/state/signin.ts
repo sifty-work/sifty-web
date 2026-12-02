@@ -19,11 +19,11 @@ const back = (() => {
   return code === null ? null : { code, linked: link !== null && Object.hasOwn(PROVIDER_NAMES, link) }
 })()
 
-const version = getVersion().catch(() => null)
+export const serverVersion = getVersion().catch(() => null)
 
 export function useSignIn(): { providers: string[]; note: Note | null } {
   const [seen, setSeen] = useState<VersionInfo | null>()
-  useEffect(() => { void version.then(setSeen) }, [])
+  useEffect(() => { void serverVersion.then(setSeen) }, [])
   return useMemo(() => ({ providers: seen?.signIn.filter((p) => Object.hasOwn(PROVIDER_NAMES, p)) ?? [], note: returnNote(seen) }), [seen])
 }
 
