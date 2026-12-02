@@ -12,6 +12,7 @@ import { FilesTab } from './FilesPanel.tsx'
 import { Icon } from './Icon.tsx'
 import { InboxList } from './InboxList.tsx'
 import { type PhoneTab, PhoneTabs, PhoneTop } from './PhoneFrame.tsx'
+import { PhoneStatus } from './PhoneStatus.tsx'
 import { ProfilePage } from './ProfilePage.tsx'
 import { ProfileTab } from './ProfileSearch.tsx'
 import { ProfileSwitcher } from './ProfileSwitcher.tsx'
@@ -201,7 +202,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
       <div className={phone ? 'sift-app phone' : 'sift-app'}>
         {phone ? (
           <PhoneTop
-            brand={<Brand wordOnly busy={collecting ? 'Collecting jobs…' : modelJob ? `${modelJob.label}…` : null} />}
+            brand={<PhoneStatus status={statusState} work={work.state} brand={<Brand wordOnly busy={null} />} />}
             actions={accountActions}
             settingsOpen={page === 'settings'}
             onSettings={() => (page === 'settings' ? back() : openSettings())}

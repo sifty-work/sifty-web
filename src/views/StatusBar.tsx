@@ -43,7 +43,7 @@ function nextText(status: StatusExtra): string | null {
   return `Next ${next.getTime() <= Date.now() ? 'soon' : clock(next)}`
 }
 
-function problemsOf(state: StatusState, work: RemoteState<WorkResponse>, paused: boolean): Phrase[] {
+export function problemsOf(state: StatusState, work: RemoteState<WorkResponse>, paused: boolean): Phrase[] {
   if (state.status !== 'ok') return []
   const status = state.data
   const out: Phrase[] = []

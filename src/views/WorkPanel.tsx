@@ -6,7 +6,7 @@ import { OfflineNotice } from './OfflineNotice.tsx'
 import { Band, Row, SettingsHead, Switch } from './SettingsBand.tsx'
 import { duration, localTime, number, shortDate } from './format.ts'
 
-function runningNote(job: WorkRunning): string {
+export function runningNote(job: WorkRunning): string {
   return [
     job.progress ? `${job.progress.done} of ${job.progress.total}` : '',
     job.model ? `${job.model.provider} · ${job.model.model}` : '',
@@ -14,7 +14,7 @@ function runningNote(job: WorkRunning): string {
   ].filter(Boolean).join(' · ')
 }
 
-function collectedText(status: StatusExtra | null): string {
+export function collectedText(status: StatusExtra | null): string {
   const last = status?.lastRun
   if (!last) return 'No collection yet'
   const time = shortDate(last.finished, true)
