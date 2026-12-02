@@ -6,7 +6,7 @@ const LEVELS = ['', '', '', 'Junior ', 'Senior ', 'Lead ']
 const PLACES = ['Porto', 'Krakow', 'Ghent', 'Bremen', 'Turin', 'Leeds', 'Brno', 'Aarhus', 'Seville', 'Utrecht', 'Remote']
 const MODES = ['Onsite', 'Hybrid', 'Full-time', 'Part-time', 'Contract', 'Night shifts']
 const LINES = ['A small team that plans its own week.', 'Training provided and paid leave.', 'Weekends on rotation, flexible hours.', 'Two years of experience and a driving licence.', 'Start next month, with a bonus each quarter.', 'No experience needed, English required.']
-const COLS = 8, ROWS = 8
+const COLS = 16, ROWS = 8, COPIES = 3
 
 const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)]
 
@@ -24,6 +24,14 @@ function card() {
 export const SignInBackdrop = memo(function SignInBackdrop() {
   const cards = useMemo(() => Array.from({ length: COLS * ROWS }, card), [])
   const track = useRef<HTMLDivElement>(null)
+  const board = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const fit = () => { if (board.current) board.current.style.zoom = String(Math.max(1, innerWidth / 1920, innerHeight / 1080)) }
+    fit()
+    addEventListener('resize', fit)
+    return () => removeEventListener('resize', fit)
+  }, [])
 
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -41,10 +49,10 @@ export const SignInBackdrop = memo(function SignInBackdrop() {
 
   return (
     <>
-      <div className="sb-board" aria-hidden="true">
+      <div className="sb-board" ref={board} aria-hidden="true">
         <div className="sb-plane">
           <div className="sb-track" ref={track} onAnimationEnd={(e) => { if (e.target instanceof HTMLElement && e.target.classList.contains('sb-job')) e.target.classList.remove('lit') }}>
-            {[...cards, ...cards].map((c, i) => (
+            {Array.from({ length: COPIES }, () => cards).flat().map((c, i) => (
               <div key={i} className={c.score >= 70 ? 'sb-job good' : 'sb-job'}>
                 <span className="sb-pick">✓ Selected</span>
                 <span className="sb-place">{c.place}</span>
