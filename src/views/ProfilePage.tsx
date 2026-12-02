@@ -142,12 +142,18 @@ export function useProfilePage(profileId: number): ProfilePageData {
   return { me, profile, profiles, ref: refData, loading, error, reload, refresh, saveMe, saveProfile, firstProfileName, inherited }
 }
 
-function initials(name: string): string {
+export function initials(name: string): string {
   return name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('')
 }
 
-function ProfileHeader({ me, profile, onClose, onReload }: {
-  me: MeData; profile: ProfileDetailResp; onClose: () => void; onReload: () => void
+export function headlineOf(me: MeData, profile: ProfileDetailResp): string {
+  const exp = me.experience ?? []
+  const cur = exp.find((r) => r.current) ?? exp[0]
+  return profile.headline || [cur?.title, cur?.company].filter(Boolean).join(' · ') || 'Candidate profile'
+}
+
+function ProfileHeader({ me, profile, compact, onClose, onReload }: {
+  me: MeData; profile: ProfileDetailResp; compact: boolean; onClose: () => void; onReload: () => void
 }) {
   const [editing, setEditing] = useState(false)
   const [displayName, setDisplayName] = useState('')
@@ -206,12 +212,8 @@ function ProfileHeader({ me, profile, onClose, onReload }: {
     finally { setPhotoBusy(false) }
   }
 
-  const exp = me.experience ?? []
-  const cur = exp.find((r) => r.current) ?? exp[0]
-  const roleLine = [cur?.title, cur?.company].filter(Boolean).join(' · ')
-  const computedMeta = roleLine || 'Candidate profile'
   const name = me.displayName || 'Your profile'
-  const headline = profile.headline || computedMeta
+  const headline = headlineOf(me, profile)
 
   return <header className="profile-identity">
     <button type="button" className="profile-avatar" disabled={photoBusy}
@@ -253,13 +255,13 @@ function ProfileHeader({ me, profile, onClose, onReload }: {
           <button type="button" className="profile-pencil" title="Edit headline" aria-label="Edit headline"
             onClick={() => { setHeadlineDraft(profile.headline || ''); setHeadlineEditing(true) }}><Icon name="pencil" size={16}/></button>
         </p>}
-        {me.legalName ? <p className="profile-identity-note">Legal name: {me.legalName}</p> : null}
+        {me.legalName && !compact ? <p className="profile-identity-note">Legal name: {me.legalName}</p> : null}
       </>}
     </div>
     <Refusal note={photoNote}/>
     {!editing ? <div className="profile-identity-actions">
       {photoExists ? <button type="button" className="flat-btn" onClick={() => void handleRemovePhoto()} disabled={photoBusy}>Remove photo</button> : null}
-      <button type="button" className="flat-btn" onClick={onClose}>Close</button>
+      {!compact ? <button type="button" className="flat-btn" onClick={onClose}>Close</button> : null}
     </div> : null}
   </header>
 }
@@ -493,7 +495,7 @@ function AnswersColumn({ round }: { round: number }) {
   </section>
 }
 
-type Tab = 'files' | 'profile' | 'facts'
+export type ProfileView = 'files' | 'profile' | 'facts'
 
 export type FilesTabProps = {
   me: MeData
@@ -505,15 +507,17 @@ export type FilesTabProps = {
 type ProfilePageProps = {
   profileId: number
   onClose: () => void
+  only?: ProfileView
   onOpenSettings: () => void
   profileTab?: React.ComponentType<ProfilePageData>
   filesTab?: React.ComponentType<FilesTabProps>
 }
 
-export function ProfilePage({ profileId, onClose, onOpenSettings, profileTab: ProfileTab, filesTab: FilesTab }: ProfilePageProps) {
+export function ProfilePage({ profileId, onClose, only, onOpenSettings, profileTab: ProfileTab, filesTab: FilesTab }: ProfilePageProps) {
   const data = useProfilePage(profileId)
   const proposals = useProposals(data.refresh)
-  const [tab, setTab] = useState<Tab>('profile')
+  const [chosen, setTab] = useState<ProfileView>('profile')
+  const tab = only ?? chosen
   const { me, profile, loading, error } = data
 
   return <section className="profile-screen" aria-label="Candidate profile">
@@ -521,20 +525,20 @@ export function ProfilePage({ profileId, onClose, onOpenSettings, profileTab: Pr
       {loading ? <p>Loading profile…</p> : null}
       <Refusal note={error ? failure(error) : null}/>
       {!loading && me && profile
-        ? <ProfileHeader me={me} profile={profile} onClose={onClose} onReload={data.reload}/>
-        : !loading ? <header className="profile-head">
+        ? (tab === 'profile' || !only) && <ProfileHeader me={me} profile={profile} compact={only !== undefined} onClose={onClose} onReload={data.reload}/>
+        : !loading && !only ? <header className="profile-head">
             <h1>Candidate profile</h1>
             <button type="button" onClick={onClose}>Close</button>
           </header> : null}
 
       {!loading && me && profile ? <>
-        <div className="profile-tabs">
+        {!only && <div className="profile-tabs">
           <div className="profile-tabs-seg">
             <button type="button" aria-pressed={tab === 'files'} onClick={() => setTab('files')}>Files</button>
             <button type="button" aria-pressed={tab === 'profile'} onClick={() => setTab('profile')}>Profile</button>
             <button type="button" aria-pressed={tab === 'facts'} onClick={() => setTab('facts')}>Facts and answers</button>
           </div>
-        </div>
+        </div>}
 
         {tab === 'files' && FilesTab ? <FilesTab me={me} saveMe={data.saveMe} proposals={proposals} onOpenSettings={onOpenSettings}/> : null}
 

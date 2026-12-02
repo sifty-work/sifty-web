@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { createProfile, deleteProfile, getProfiles, patchProfile, setActiveProfile, type ProfileListItem } from '../api/client.ts'
+import { deleteProfile, getProfiles, patchProfile, type ProfileListItem } from '../api/client.ts'
 import { announce, failure, retract, silent } from '../state/messages.ts'
-import { colorFor } from '../state/profile.ts'
+import { activateProfile, colorFor, createActiveProfile } from '../state/profile.ts'
 import { useDismiss } from '../dismiss.ts'
 import { Icon } from './Icon.tsx'
 
@@ -39,29 +39,24 @@ export function ProfileSwitcher({ profileOpen, onOpenProfile, onSwitch }: {
 
   async function switchTo(id: number) {
     if (id === activeId) { setMenu(false); onOpenProfile(id); return }
-    retract('profiles')
-    try {
-      const r = await setActiveProfile(id)
-      setProfiles(r.profiles)
-      setActiveId(id)
-      setMenu(false)
-      onSwitch(id)
-    } catch (e) { announce(failure(e, 'Could not switch profile'), 'profiles') }
+    const r = await activateProfile(id, onSwitch)
+    if (!r) return
+    setProfiles(r.profiles)
+    setActiveId(id)
+    setMenu(false)
   }
 
   async function doCreate(e: React.FormEvent) {
     e.preventDefault()
     const name = createName.trim(); if (!name) return
-    setCreateBusy(true); retract('profiles')
-    try {
-      const created = await createProfile(name)
-      const r = await setActiveProfile(created.id)
-      setProfiles(r.profiles)
-      setActiveId(created.id)
-      setCreateName(''); setCreating(false); setMenu(false)
-      onSwitch(created.id)
-      onOpenProfile(created.id)
-    } catch (e) { announce(failure(e, 'Could not create profile'), 'profiles') } finally { setCreateBusy(false) }
+    setCreateBusy(true)
+    const made = await createActiveProfile(name, onSwitch)
+    setCreateBusy(false)
+    if (!made) return
+    setProfiles(made.list.profiles)
+    setActiveId(made.id)
+    setCreateName(''); setCreating(false); setMenu(false)
+    onOpenProfile(made.id)
   }
 
   async function doRename(e: React.FormEvent, p: ProfileListItem) {

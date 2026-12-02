@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { getProfiles, getSession, type Session, OfflineError, setUnauthorizedHandler, signOut, triggerCollect, VacancyCounts } from '../api/client.ts'
+import { getSession, type Session, OfflineError, setUnauthorizedHandler, signOut, triggerCollect, VacancyCounts } from '../api/client.ts'
 import { AdminContext } from '../state/accounts.ts'
 import { ExtensionIdContext } from '../state/extension.ts'
 import { announce, describe, failure, silent } from '../state/messages.ts'
@@ -13,7 +13,8 @@ import { Icon } from './Icon.tsx'
 import { InboxList } from './InboxList.tsx'
 import { type PhoneTab, PhoneTabs, PhoneTop } from './PhoneFrame.tsx'
 import { PhoneStatus } from './PhoneStatus.tsx'
-import { ProfilePage } from './ProfilePage.tsx'
+import { PhoneProfile } from './PhoneProfile.tsx'
+import { ProfilePage, type ProfileView } from './ProfilePage.tsx'
 import { ProfileTab } from './ProfileSearch.tsx'
 import { ProfileSwitcher } from './ProfileSwitcher.tsx'
 import { SignIn } from './SignIn.tsx'
@@ -78,6 +79,8 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
   const [wantedId, setWantedId] = useState<number | null>(null)
   const [settingsPanel, setSettingsPanel] = useState<{ id?: string; opened: number }>({ opened: 0 })
   const [section, setSection] = useState<string | null>(null)
+  const [sheet, setSheet] = useState(false)
+  const [profileView, setProfileView] = useState<ProfileView>('profile')
   const phone = usePhone()
   const [vacancyOpen, setVacancyOpen] = useState(false)
   const [position, setPosition] = useState<string | null>(null)
@@ -108,7 +111,8 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
 
   function openPage(next: Page) {
     const prev = page
-    if (prev !== next) enter(() => setPage(prev))
+    if (sheet) { layers.current[layers.current.length - 1] = () => setPage(prev); setSheet(false) }
+    else if (prev !== next) enter(() => setPage(prev))
     setPage(next)
   }
 
@@ -117,18 +121,18 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
     setVacancyOpen(true)
   }
 
-  function openProfile() {
-    void getProfiles().then((r) => {
-      const active = r.profiles.find((p) => p.active) ?? r.profiles[0]
-      if (!active) return
-      setProfileId(active.id)
-      openPage('profile')
-    }).catch((e) => announce(failure(e), 'profile'))
+  function openFromSheet(view: ProfileView, id: number) {
+    const prev = { page, profileId, profileView }
+    layers.current[layers.current.length - 1] = () => { setPage(prev.page); setProfileId(prev.profileId); setProfileView(prev.profileView) }
+    setSheet(false)
+    setProfileId(id)
+    setProfileView(view)
+    setPage('profile')
   }
 
   function onTab(tab: PhoneTab) {
-    if (tab === 'profile') return openProfile()
-    if (page === 'inbox' && !vacancyOpen && tab === mainTab) {
+    if (tab === 'profile') return sheet ? back() : setSheet(true)
+    if (page === 'inbox' && !vacancyOpen && !sheet && tab === mainTab) {
       document.querySelector('.job-list')?.scrollTo({ top: 0 })
       return
     }
@@ -195,19 +199,6 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
     status?.collecting?.text ??
     (status?.lastRun?.state === 'failed' ? status.lastRun.message : null)
 
-  const switcher = (
-    <ProfileSwitcher
-      profileOpen={page === 'profile'}
-      onOpenProfile={(id) => { setProfileId(id); openPage('profile') }}
-      onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }}
-    />
-  )
-  const accountActions = (
-    <>
-      {switcher}
-      <UserMenu session={session} onSession={onSession} onSignOut={() => void leave()} />
-    </>
-  )
 
   return (
     <ExtensionIdContext.Provider value={extensionId}>
@@ -215,14 +206,13 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
       <div className={phone ? 'sift-app phone' : 'sift-app'}>
         {phone ? (
           <PhoneTop
-            brand={page === 'settings' && section ? (
+            brand={(page === 'settings' && section) || page === 'profile' ? (
               <button type="button" className="phone-back" onClick={back}>
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
-                Settings
+                {page === 'profile' ? 'Profile' : 'Settings'}
               </button>
             ) : <PhoneStatus status={statusState} work={work.state} brand={<Brand wordOnly busy={null} />} />}
             position={page === 'inbox' && vacancyOpen ? position : null}
-            actions={switcher}
             settingsOpen={page === 'settings'}
             onSettings={() => (page === 'settings' ? back() : openSettings())}
           />
@@ -252,7 +242,12 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
             <Brand busy={collecting ? 'Collecting jobs…' : modelJob ? `${modelJob.label}…` : null} />
 
             <div className="header-actions">
-              {accountActions}
+              <ProfileSwitcher
+                profileOpen={page === 'profile'}
+                onOpenProfile={(id) => { setProfileId(id); openPage('profile') }}
+                onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }}
+              />
+              <UserMenu session={session} onSession={onSession} onSignOut={() => void leave()} />
               <button
                 className={page === 'settings' ? 'settings-button active' : 'settings-button'}
                 onClick={() => (page === 'settings' ? back() : openSettings(admin && pendingRequests > 0 ? 'requests' : undefined))}
@@ -293,8 +288,10 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
         )}
         {page === 'inbox' ? null : page === 'profile' && profileId !== null ? (
           <ProfilePage
+            key={phone ? `${profileId}-${profileView}` : profileId}
             profileId={profileId}
             onClose={back}
+            only={phone ? profileView : undefined}
             onOpenSettings={() => openSettings('models')}
             profileTab={ProfileTab}
             filesTab={FilesTab}
@@ -317,13 +314,14 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
 
         {phone ? (
           <PhoneTabs
-            active={page === 'inbox' ? mainTab : page === 'profile' ? 'profile' : null}
+            active={sheet || page === 'profile' ? 'profile' : page === 'inbox' ? mainTab : null}
             counts={{ inbox: counts?.inbox, shortlist: counts?.shortlist }}
             onTab={onTab}
           />
         ) : (
           <StatusBar key={`status-${page}`} status={statusState} work={work.state} newToday={counts?.newToday ?? null} onOpen={openSettings} />
         )}
+        {phone && sheet && <PhoneProfile onClose={() => setSheet(false)} onDone={back} onOpen={openFromSheet} onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }} />}
         <Toasts phone={phone} />
       </div>
       </PhoneBack.Provider>

@@ -1,8 +1,27 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getReference, type ReferenceResp } from '../api/client.ts'
-import { silent } from './messages.ts'
+import { createProfile, getReference, setActiveProfile, type ProfileListResp, type ReferenceResp } from '../api/client.ts'
+import { announce, failure, retract, silent } from './messages.ts'
 
 export const PROFILE_COLORS = ['#3db328', '#258f99', '#2675a9', '#b2b04f']
+
+export async function activateProfile(id: number, onSwitch: (id: number) => void): Promise<ProfileListResp | null> {
+  retract('profiles')
+  try {
+    const r = await setActiveProfile(id)
+    onSwitch(id)
+    return r
+  } catch (e) { announce(failure(e, 'Could not switch profile'), 'profiles'); return null }
+}
+
+export async function createActiveProfile(name: string, onSwitch: (id: number) => void): Promise<{ id: number; list: ProfileListResp } | null> {
+  retract('profiles')
+  try {
+    const created = await createProfile(name)
+    const list = await setActiveProfile(created.id)
+    onSwitch(created.id)
+    return { id: created.id, list }
+  } catch (e) { announce(failure(e, 'Could not create profile'), 'profiles'); return null }
+}
 
 export function colorFor(index: number): string {
   return PROFILE_COLORS[index % PROFILE_COLORS.length]

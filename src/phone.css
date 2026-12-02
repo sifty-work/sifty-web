@@ -155,3 +155,24 @@
 .phone .delete-role .primary{background:#ececee!important;color:#0e0e10!important}
 .phone-settings .phone-row:disabled{flex-direction:column;align-items:flex-start;gap:2px;opacity:1;color:#8e8e95}
 .phone-settings .phone-row small{font-size:13px;color:#6b6b72}
+.phone-profile{font-size:16px}
+.pp-who{display:flex;gap:12px;align-items:center;padding:12px 20px 8px}
+.pp-avatar{flex:none;display:grid;place-items:center;width:44px;height:44px;overflow:hidden;border-radius:50%;background:#f4f4f5;color:#55555b;font-weight:600}
+.pp-avatar img{width:100%;height:100%;object-fit:cover}
+.pp-who b{display:block;font-size:17px}
+.pp-who small{font-size:13px;color:#6b6b72}
+.pp-caption{margin:0;padding:16px 20px 4px;font-size:12px;line-height:normal;color:#8e8e95}
+.pp-line{display:flex;align-items:center;gap:4px;margin-right:12px}
+.phone-profile button,.phone-profile button:hover{border-radius:10px;background:none;color:#18181b;font-weight:400;white-space:normal}
+.phone-profile .pp-row{display:block;width:calc(100% - 24px);margin:0 12px;padding:11px 12px;font-size:16px;text-align:left}
+.pp-line .pp-row{flex:1;width:auto}
+.phone-profile .pp-row.on{background:#f4f4f5;font-weight:600}
+.phone-profile .pp-add{color:#6b6b72}
+.phone-profile .pp-gear{display:grid;place-items:center;width:40px;height:40px;padding:0;color:#8e8e95}
+.pp-gear svg{width:18px;height:18px}
+.phone-profile .pp-item{display:flex;justify-content:space-between;align-items:center;width:100%;padding:11px 20px;border-radius:0;font-size:16px;text-align:left}
+.pp-item span{display:flex;align-items:center;gap:4px;font-size:14px;color:#8e8e95}
+.pp-item svg{width:16px;height:16px;color:#c8c8cd}
+.pp-new{display:flex;gap:8px;margin:0 12px;padding:4px 0}
+.pp-new input{flex:1;background:#f4f4f5;color:#18181b;font-size:16px}
+.phone-profile .pp-new .primary{background:#18181b;color:#fff;font-weight:600}
