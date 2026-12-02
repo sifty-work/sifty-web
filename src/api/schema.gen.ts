@@ -2039,6 +2039,7 @@ export interface components {
         };
         reviseBody: {
             asked: string;
+            askedAbout: string;
             message: string;
             /** Format: int64 */
             revision: number;

@@ -78,6 +78,7 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
   const at = field.version < 0 ? count : field.version
   const reply = last && last.reply.field.revision === field.revision ? last.reply : null
   const asked = reply?.question ?? ''
+  const askedAbout = asked && last ? last.said : ''
   const facts = field.sources.length
   const showChanges = previous !== null && previous.revision === field.revision
   const body = useMemo(
@@ -97,7 +98,7 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
     if (!body || thinking) return
     setSending(body)
     setError(null)
-    const result = await onRevise({ message: body, asked, values: field.values, revision: field.revision })
+    const result = await onRevise({ message: body, asked, askedAbout, values: field.values, revision: field.revision })
     setSending('')
     if (typeof result === 'string') {
       setError(result)
