@@ -46,7 +46,7 @@ export function useApplication(id: number) {
     return () => { latest.current++; retract('application') }
   }, [reload])
 
-  const reading = state.status === 'ok' && state.view.state === 'reading'
+  const reading = state.status === 'ok' && (state.view.state === 'reading' || state.view.state === 'checking')
   useEffect(() => {
     if (!reading) return
     const timer = setTimeout(() => { void reload() }, POLL_MS)
