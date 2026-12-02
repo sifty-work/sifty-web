@@ -1,8 +1,9 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { getSession, type Session, OfflineError, setUnauthorizedHandler, signOut, triggerCollect, VacancyCounts } from '../api/client.ts'
+import { getProfiles, getSession, type Session, OfflineError, setUnauthorizedHandler, signOut, triggerCollect, VacancyCounts } from '../api/client.ts'
 import { AdminContext } from '../state/accounts.ts'
 import { ExtensionIdContext } from '../state/extension.ts'
 import { announce, describe, failure, silent } from '../state/messages.ts'
+import { usePhone } from '../state/phone.ts'
 import { useSignIn } from '../state/signin.ts'
 import { useStatus } from '../state/status.ts'
 import { useWork } from '../state/work.ts'
@@ -10,6 +11,7 @@ import { Brand } from './Brand.tsx'
 import { FilesTab } from './FilesPanel.tsx'
 import { Icon } from './Icon.tsx'
 import { InboxList } from './InboxList.tsx'
+import { type PhoneTab, PhoneTabs, PhoneTop } from './PhoneFrame.tsx'
 import { ProfilePage } from './ProfilePage.tsx'
 import { ProfileTab } from './ProfileSearch.tsx'
 import { ProfileSwitcher } from './ProfileSwitcher.tsx'
@@ -74,10 +76,68 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
   const [counts, setCounts] = useState<VacancyCounts | null>(null)
   const [wantedId, setWantedId] = useState<number | null>(null)
   const [settingsPanel, setSettingsPanel] = useState<{ id?: string; opened: number }>({ opened: 0 })
+  const phone = usePhone()
+  const [vacancyOpen, setVacancyOpen] = useState(false)
+  const layers = useRef<(() => void)[]>([])
+
+  useEffect(() => {
+    const back = () => layers.current.pop()?.()
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [])
+
+  function enter(undo: () => void) {
+    if (!phone) return
+    layers.current.push(undo)
+    history.pushState(null, '')
+  }
+
+  function leaveAll() {
+    const n = layers.current.length
+    layers.current = []
+    if (n > 0) history.go(-n)
+  }
+
+  function back() {
+    if (layers.current.length > 0) history.back()
+    else setPage('inbox')
+  }
+
+  function openPage(next: Page) {
+    const prev = page
+    if (prev !== next) enter(() => setPage(prev))
+    setPage(next)
+  }
+
+  function openVacancy() {
+    if (!vacancyOpen) enter(() => setVacancyOpen(false))
+    setVacancyOpen(true)
+  }
+
+  function openProfile() {
+    void getProfiles().then((r) => {
+      const active = r.profiles.find((p) => p.active) ?? r.profiles[0]
+      if (!active) return
+      setProfileId(active.id)
+      openPage('profile')
+    }).catch((e) => announce(failure(e), 'profile'))
+  }
+
+  function onTab(tab: PhoneTab) {
+    if (tab === 'profile') return openProfile()
+    if (page === 'inbox' && !vacancyOpen && tab === mainTab) {
+      document.querySelector('.job-list')?.scrollTo({ top: 0 })
+      return
+    }
+    leaveAll()
+    setPage('inbox')
+    setVacancyOpen(false)
+    if (tab !== mainTab) switchMainTab(tab)
+  }
 
   function openSettings(panel?: string) {
     setSettingsPanel((prev) => ({ id: panel, opened: prev.opened + 1 }))
-    setPage('settings')
+    openPage('settings')
   }
 
   const stage = mainTab === 'archive' ? archiveTab : mainTab
@@ -106,6 +166,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
       setMainTab(roleStage as MainTab)
     }
     setWantedId(id)
+    if (phone) openVacancy()
   }
 
   function switchMainTab(tab: MainTab) {
@@ -124,53 +185,64 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
     status?.collecting?.text ??
     (status?.lastRun?.state === 'failed' ? status.lastRun.message : null)
 
+  const accountActions = (
+    <>
+      <ProfileSwitcher
+        profileOpen={page === 'profile'}
+        onOpenProfile={(id) => { setProfileId(id); openPage('profile') }}
+        onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }}
+      />
+      <UserMenu session={session} onSession={onSession} onSignOut={() => void leave()} />
+    </>
+  )
+
   return (
     <ExtensionIdContext.Provider value={extensionId}>
-      <div className="sift-app">
-        <header className="app-header">
-          <nav className="stages">
-            {(['inbox', 'shortlist', 'archive'] as MainTab[]).map((t) => (
+      <div className={phone ? 'sift-app phone' : 'sift-app'}>
+        {phone ? (
+          <PhoneTop
+            brand={<Brand wordOnly busy={collecting ? 'Collecting jobs…' : modelJob ? `${modelJob.label}…` : null} />}
+            actions={accountActions}
+            settingsOpen={page === 'settings'}
+            onSettings={() => (page === 'settings' ? back() : openSettings())}
+          />
+        ) : (
+          <header className="app-header">
+            <nav className="stages">
+              {(['inbox', 'shortlist', 'archive'] as MainTab[]).map((t) => (
+                <button
+                  key={t}
+                  className={mainTab === t && page === 'inbox' ? 'active' : undefined}
+                  onClick={() => { switchMainTab(t); setPage('inbox') }}
+                >
+                  {t === 'inbox' ? 'Inbox' : t === 'shortlist' ? 'Shortlist' : 'Archive'}
+                  <span>
+                    {counts
+                      ? (t === 'inbox'
+                          ? counts.inbox
+                          : t === 'shortlist'
+                            ? counts.shortlist
+                            : counts.archive)
+                      : ''}
+                  </span>
+                </button>
+              ))}
+            </nav>
+
+            <Brand busy={collecting ? 'Collecting jobs…' : modelJob ? `${modelJob.label}…` : null} />
+
+            <div className="header-actions">
+              {accountActions}
               <button
-                key={t}
-                className={mainTab === t && page === 'inbox' ? 'active' : undefined}
-                onClick={() => { switchMainTab(t); setPage('inbox') }}
+                className={page === 'settings' ? 'settings-button active' : 'settings-button'}
+                onClick={() => (page === 'settings' ? back() : openSettings(admin && pendingRequests > 0 ? 'requests' : undefined))}
               >
-                {t === 'inbox' ? 'Inbox' : t === 'shortlist' ? 'Shortlist' : 'Archive'}
-                <span>
-                  {counts
-                    ? (t === 'inbox'
-                        ? counts.inbox
-                        : t === 'shortlist'
-                          ? counts.shortlist
-                          : counts.archive)
-                    : ''}
-                </span>
+                <Icon name="settings" size={16} /> Settings
+                {admin && pendingRequests > 0 && <span className="filter-count" aria-label={`${pendingRequests} access requests`}>{pendingRequests}</span>}
               </button>
-            ))}
-          </nav>
-
-          <Brand busy={collecting ? 'Collecting jobs…' : modelJob ? `${modelJob.label}…` : null} />
-
-          <div className="header-actions">
-            <ProfileSwitcher
-              profileOpen={page === 'profile'}
-              onOpenProfile={(id) => { setProfileId(id); setPage('profile') }}
-              onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }}
-            />
-            <UserMenu
-              session={session}
-              onSession={onSession}
-              onSignOut={() => void leave()}
-            />
-            <button
-              className={page === 'settings' ? 'settings-button active' : 'settings-button'}
-              onClick={() => (page === 'settings' ? setPage('inbox') : openSettings(admin && pendingRequests > 0 ? 'requests' : undefined))}
-            >
-              <Icon name="settings" size={16} /> Settings
-              {admin && pendingRequests > 0 && <span className="filter-count" aria-label={`${pendingRequests} access requests`}>{pendingRequests}</span>}
-            </button>
-          </div>
-        </header>
+            </div>
+          </header>
+        )}
 
         {recovered.length > 0 && (
           <div className="app-recovered">
@@ -180,21 +252,12 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
           </div>
         )}
 
-        {page === 'profile' && profileId !== null ? (
-          <ProfilePage
-            profileId={profileId}
-            onClose={() => setPage('inbox')}
-            onOpenSettings={() => openSettings('models')}
-            profileTab={ProfileTab}
-            filesTab={FilesTab}
-          />
-        ) : page === 'inbox' ? (
+        {(page === 'inbox' || phone) && (
           <InboxList
             key={stage}
             stage={stage}
             reloadTrigger={reloadCount}
             onCounts={setCounts}
-            settingsOpen={false}
             mainTab={mainTab}
             archiveTab={archiveTab}
             onArchiveTab={(t) => setArchiveTab(t as ArchiveTab)}
@@ -202,6 +265,17 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
             wantedId={wantedId}
             onOpenRole={openRole}
             onWantedHandled={() => setWantedId(null)}
+            view={phone ? (page !== 'inbox' ? 'hidden' : vacancyOpen ? 'vacancy' : 'list') : undefined}
+            onOpened={openVacancy}
+          />
+        )}
+        {page === 'inbox' ? null : page === 'profile' && profileId !== null ? (
+          <ProfilePage
+            profileId={profileId}
+            onClose={back}
+            onOpenSettings={() => openSettings('models')}
+            profileTab={ProfileTab}
+            filesTab={FilesTab}
           />
         ) : (
           <SourcesPage
@@ -216,7 +290,15 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
           />
         )}
 
-        <StatusBar key={`status-${page}`} status={statusState} work={work.state} newToday={counts?.newToday ?? null} onOpen={openSettings} />
+        {phone ? (
+          <PhoneTabs
+            active={page === 'inbox' ? mainTab : page === 'profile' ? 'profile' : null}
+            counts={{ inbox: counts?.inbox, shortlist: counts?.shortlist }}
+            onTab={onTab}
+          />
+        ) : (
+          <StatusBar key={`status-${page}`} status={statusState} work={work.state} newToday={counts?.newToday ?? null} onOpen={openSettings} />
+        )}
         <Toasts />
       </div>
     </ExtensionIdContext.Provider>

@@ -184,7 +184,6 @@
 .profile-dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
 .profile-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:240px;padding:6px;border-radius:12px;background:#1e1e21;display:grid;gap:2px}
 .user-menu .profile-menu{min-width:100%;width:max-content}
-@media(max-width:767px){.user-menu .profile-switcher-name{display:none}}
 .profile-menu-title{margin:4px 10px 6px;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#86868e}
 .profile-menu-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;font-size:14px;padding:9px 10px;border-radius:8px;background:transparent;color:#ececee}
 .profile-menu-item:hover:not(:disabled){background:#2b2b2f}

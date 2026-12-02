@@ -59,7 +59,6 @@ interface Props {
   stage: string
   reloadTrigger?: number
   onCounts?: (counts: VacancyCounts) => void
-  settingsOpen?: boolean
   mainTab?: string
   archiveTab?: string
   onArchiveTab?: (tab: string) => void
@@ -67,13 +66,14 @@ interface Props {
   wantedId?: number | null
   onOpenRole?: (id: number, stage: string) => void
   onWantedHandled?: () => void
+  view?: 'list' | 'vacancy' | 'hidden'
+  onOpened?: () => void
 }
 
 export function InboxList({
   stage,
   reloadTrigger,
   onCounts,
-  settingsOpen,
   mainTab,
   archiveTab,
   onArchiveTab,
@@ -81,6 +81,8 @@ export function InboxList({
   wantedId,
   onOpenRole,
   onWantedHandled,
+  view,
+  onOpened,
 }: Props) {
   const admin = useContext(AdminContext)
   const [blockCount, setBlockCount] = useState(0)
@@ -252,7 +254,7 @@ export function InboxList({
   }, [rows])
 
   useEffect(() => {
-    if (loading || listNote) return
+    if (loading || listNote || (view && (view !== 'vacancy' || selectedId === null))) return
     if (selectedId !== null && (displayRows.some((r) => r.id === selectedId) || selectedId === openedByIdRef.current)) return
     const first = displayRows.find((r) => !goneRef.current.has(r.id))
     if (first) {
@@ -261,7 +263,7 @@ export function InboxList({
       setSelectedId(null)
       setPageView(null)
     }
-  }, [loading, listNote, selectedId, displayRows, openRow])
+  }, [loading, listNote, selectedId, displayRows, openRow, view])
 
   useEffect(() => {
     if (wantedId == null || loading || listNote) return
@@ -478,35 +480,35 @@ export function InboxList({
 
   useEffect(() => {
     const selectNext = () => {
-      if (dialogOpen || displayRows.length === 0) return
+      if (dialogOpen || view === 'hidden' || displayRows.length === 0) return
       const idx = displayRows.findIndex((r) => r.id === selectedId)
       const next = idx === -1 ? 0 : (idx + 1) % displayRows.length
       selectRow(displayRows[next].id)
     }
     const selectPrev = () => {
-      if (dialogOpen || displayRows.length === 0) return
+      if (dialogOpen || view === 'hidden' || displayRows.length === 0) return
       const idx = displayRows.findIndex((r) => r.id === selectedId)
       const prev = idx <= 0 ? displayRows.length - 1 : idx - 1
       selectRow(displayRows[prev].id)
     }
     return installNavShortcuts(selectPrev, selectNext)
-  }, [displayRows, selectedId, selectRow, dialogOpen])
+  }, [displayRows, selectedId, selectRow, dialogOpen, view])
 
   useEffect(() => {
     return installActionShortcuts((code) => {
-      if (dialogOpen || (settingsOpen ?? false) || !pageView) return false
+      if (dialogOpen || (view && view !== 'vacancy') || !pageView) return false
       if (sessionDecisions.get(pageView.id) != null) return false
       const key = Object.keys(ACTIONS).find((k) => ACTIONS[k].code === code)
       if (!key || !pageView.actions?.some((a) => a.key === key && !a.disabled)) return false
       handleActionRef.current(key)
       return true
     })
-  }, [pageView, sessionDecisions, dialogOpen, settingsOpen])
+  }, [pageView, sessionDecisions, dialogOpen, view])
 
   const isArchive = mainTab === 'archive'
 
   return (
-    <div className="workspace" style={{ '--list-w': `${listWidth}px` } as React.CSSProperties}>
+    <div className={view ? `workspace phone-${view}` : 'workspace'} style={{ '--list-w': `${listWidth}px` } as React.CSSProperties}>
       <aside className="catalogue" aria-label="Vacancies">
         <ListResizer width={listWidth} onChange={setListWidth} />
         <SearchField value={query} onChange={setQuery} />
@@ -574,7 +576,7 @@ export function InboxList({
                   key={row.id}
                   row={{ ...displayRow, unread: row.unread && !seenInSession.has(row.id) }}
                   selected={row.id === selectedId}
-                  onSelect={() => selectRow(row.id)}
+                  onSelect={() => { selectRow(row.id); onOpened?.() }}
                   decidedTo={sessionDecisions.get(row.id)?.to ?? null}
                 />
               )

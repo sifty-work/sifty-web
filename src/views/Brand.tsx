@@ -7,7 +7,7 @@ const SIZE = CAP * 1024 / 640
 const ADV = [640, 256, 640, 512, 512] 
 const SWEEP = 1.8, PAUSE = 1.4       
 
-export function Brand({ busy }: { busy: string | null }) {
+export function Brand({ busy, wordOnly }: { busy: string | null; wordOnly?: boolean }) {
   const [flash, setFlash] = useState(false)
   const sweep = useRef<SVGAnimateTransformElement>(null)
   const play = () => {
@@ -23,7 +23,7 @@ export function Brand({ busy }: { busy: string | null }) {
     return { ch, at }
   })
   const wordW = Math.ceil(x - 128 * SIZE / 1024) + 1
-  const W = Math.ceil(MARK_W + GAP + wordW), H = CAP + 1, wx = MARK_W + GAP, end = W + 70
+  const wx = wordOnly ? 0 : MARK_W + GAP, W = Math.ceil(wx + wordW), H = CAP + 1, end = W + 70
   const dur = SWEEP + PAUSE
 
   const cells = (white: boolean) => (
@@ -95,11 +95,11 @@ export function Brand({ busy }: { busy: string | null }) {
             {word}
           </mask>
           <mask id="brand-all" maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
-            {cells(true)}
+            {!wordOnly && cells(true)}
             {word}
           </mask>
         </defs>
-        {cells(false)}
+        {!wordOnly && cells(false)}
         <rect x={wx} y="0" width={wordW} height={H} fill="url(#brand-word)" mask="url(#brand-letters)" />
         {(busy || flash) && (
           <rect className="brand-sheen" x="0" y="0" width={W} height={H} fill="url(#brand-sheen)" mask="url(#brand-all)" />

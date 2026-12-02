@@ -1,0 +1,34 @@
+.sift-app.phone{grid-template-rows:auto minmax(0,1fr) auto!important;background:#000}
+.phone-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:calc(6px + env(safe-area-inset-top)) 16px 10px;background:#000}
+.phone-top .brand{padding:0;cursor:default}
+.phone-top .brand svg{transform:scale(.816);transform-origin:left center}
+.phone-actions{display:flex;align-items:center;gap:4px}
+.phone-actions .profile-switcher-name{display:none}
+.phone-gear{width:36px;height:36px;display:grid;place-items:center;padding:0;border-radius:10px;background:none;color:#c8c8cd}
+.phone-gear:hover{background:none}
+.phone-gear svg{width:20px;height:20px}
+.phone-gear.on,.phone-gear.on:hover{color:#fff;background:#26262b}
+.phone-tabs{display:grid;grid-template-columns:repeat(4,1fr);padding:8px 8px max(26px,env(safe-area-inset-bottom));background:#000}
+.phone-tabs button{position:relative;display:grid;justify-items:center;gap:3px;padding:6px 0;border-radius:0;background:none;font-size:12px;font-weight:600;color:#86868e}
+.phone-tabs button:hover{background:none}
+.phone-tabs svg{width:22px;height:22px}
+.phone-count{position:absolute;top:2px;left:calc(50% + 12px);font-size:11px;font-weight:600;color:#5f5f66}
+.phone-tabs .on{color:#fff}
+.phone-tabs .on .phone-count{color:#7fd08a}
+.phone-tabs .on::before{content:'';position:absolute;top:-8px;left:30%;right:30%;height:2px;border-radius:2px;background:#3db328;box-shadow:0 0 12px #3db328!important}
+.sift-app.phone:has(:is(input:not([type=checkbox],[type=radio],[type=range]),textarea):focus) .phone-tabs{display:none}
+.phone .workspace{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;padding:0}
+.phone .workspace.phone-hidden{display:none}
+.phone .settings-page,.phone .profile-screen{border-radius:20px 20px 0 0;overflow:hidden auto}
+.phone .workspace.phone-list>.detail,.phone .workspace.phone-vacancy>.catalogue,.phone .list-resizer{display:none}
+.phone .workspace>.catalogue,.phone .workspace>.detail{margin:0;border-radius:20px 20px 0 0;overflow:hidden}
+.phone .workspace>.detail{overflow-y:auto}
+.phone .catalogue{grid-template-rows:auto minmax(0,1fr) auto}
+.phone .job-row{padding:9px 12px}
+.phone .detail-inner{padding:22px 16px 32px}
+.phone :where(h1){font-size:25px}
+.phone .ov-head h1{font-size:28px;line-height:34px}
+.phone .list-search{margin:10px 12px 0}
+.phone .list-toolbar{padding:10px 12px;gap:6px}
+.phone .list-toolbar button{padding:7px 9px}
+.phone .list-toolbar .filter-popover{position:fixed;top:auto;left:8px;right:8px;bottom:96px;max-height:calc(100dvh - 200px)}
