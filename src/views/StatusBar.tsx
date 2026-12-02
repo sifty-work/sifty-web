@@ -37,7 +37,7 @@ function collectedText(status: StatusExtra): string {
   return !last || last.state === 'failed' ? 'No collection yet' : `Last collection ${clock(new Date(last.finished))}`
 }
 
-function nextText(status: StatusExtra): string | null {
+export function nextText(status: StatusExtra): string | null {
   const next = status.nextRun ? new Date(status.nextRun) : null
   if (!next || Number.isNaN(next.getTime())) return null
   return `Next ${next.getTime() <= Date.now() ? 'soon' : clock(next)}`

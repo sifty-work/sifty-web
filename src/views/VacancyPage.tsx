@@ -95,6 +95,7 @@ export function VacancyPage({ view, sessionDecision, onAction, employerOpened, r
         {view.check && <CheckLine check={view.check} onRetry={onCheckRetry} />}
         <OtherRequirements band={view.band} check={view.check} onDecision={onSkillDecision} />
         <ListingText key={view.id} listing={view.listing} />
+        {view.original && <a className="ov-original" href={view.original} target="_blank" rel="noreferrer">Original listing ↗</a>}
       </div>
 
       <aside className="overview-side">

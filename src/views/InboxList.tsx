@@ -28,6 +28,7 @@ import { Icon } from './Icon.tsx'
 import { ListResizer, useListWidth } from './ListResizer.tsx'
 import { Refusal } from './Refusal.tsx'
 import { SearchField } from './SearchField.tsx'
+import { PhoneVacancy } from './PhoneVacancy.tsx'
 import { Sheet } from './Sheet.tsx'
 import { ACTIONS, VacancyPage } from './VacancyPage.tsx'
 import { VacancyRow } from './VacancyRow.tsx'
@@ -69,6 +70,8 @@ interface Props {
   onWantedHandled?: () => void
   view?: 'list' | 'vacancy' | 'hidden'
   onOpened?: () => void
+  nextCollection?: string | null
+  onPosition?: (text: string | null) => void
 }
 
 export function InboxList({
@@ -84,6 +87,8 @@ export function InboxList({
   onWantedHandled,
   view,
   onOpened,
+  nextCollection = null,
+  onPosition,
 }: Props) {
   const admin = useContext(AdminContext)
   const [blockCount, setBlockCount] = useState(0)
@@ -127,6 +132,7 @@ export function InboxList({
   const total = state.status === 'ok' ? state.total : 0
   const matching = state.status === 'ok' ? state.matching : 0
   const hasMore = rows.length < matching
+  const more = Math.max(0, matching - rows.length)
   const sourceCounts = state.status === 'ok' ? state.sourceCounts : []
   const loading = state.status === 'loading'
   const listNote = useMemo<Note | null>(
@@ -249,6 +255,9 @@ export function InboxList({
   )
 
   const goneRef = useRef<ReadonlySet<number>>(new Set())
+  const onwardRef = useRef<{ before: ReadonlySet<number>; started: boolean } | null>(null)
+  const goneLatest = useRef(gone)
+  goneLatest.current = gone
 
   useEffect(() => {
     goneRef.current = new Set()
@@ -395,7 +404,8 @@ export function InboxList({
       const nextDecisions = new Map(sessionDecisions)
       nextDecisions.set(id, { row: originalRow, from, to, idx: idx >= 0 ? idx : displayRows.length })
       setSessionDecisions(nextDecisions)
-      const nextId = findNextUndecided(id, displayRows, nextDecisions)
+      const below = idx >= 0 ? displayRows.slice(idx + 1).find((r) => !nextDecisions.has(r.id)) : undefined
+      const nextId = below?.id ?? (view && more > 0 ? null : findNextUndecided(id, displayRows, nextDecisions))
       if (nextId !== null) {
         selectRow(nextId)
       } else {
@@ -408,6 +418,7 @@ export function InboxList({
 
     try {
       onCounts?.((await postDecision(id, { profile, from, to, reason: reason ?? '', includeUnlisted: filters.includeUnlisted })).counts)
+      if (stays && view && more > 0 && !displayRows.slice(displayRows.findIndex((r) => r.id === id) + 1).some((r) => r.id !== id && !sessionDecisions.has(r.id))) loadOnward()
       if (!stays) {
         forget()
         setBlockCount((n) => n + 1)
@@ -505,6 +516,30 @@ export function InboxList({
       return true
     })
   }, [pageView, sessionDecisions, dialogOpen, view])
+
+  const phoneOpen = displayRows.filter((r) => !sessionDecisions.has(r.id))
+  const phoneAt = phoneOpen.findIndex((r) => r.id === selectedId)
+
+  function loadOnward() {
+    onwardRef.current = { before: new Set(rows.map((r) => r.id)), started: false }
+    loadMore(goneLatest.current)
+  }
+
+  function stepPhone(dir: 1 | -1) {
+    const target = phoneAt >= 0 ? phoneOpen[phoneAt + dir] : undefined
+    if (target) selectRow(target.id)
+    else if (dir === 1 && more > 0) loadOnward()
+  }
+
+  useEffect(() => {
+    const onward = onwardRef.current
+    if (!onward) return
+    if (loadingMore) { onward.started = true; return }
+    if (!onward.started) return
+    onwardRef.current = null
+    const next = rows.find((r) => !onward.before.has(r.id) && !sessionDecisions.has(r.id))
+    if (next) selectRow(next.id)
+  }, [loadingMore, rows, sessionDecisions, selectRow])
 
   const isArchive = mainTab === 'archive'
   const archiveSwitch = (look: string) => (
@@ -618,6 +653,7 @@ export function InboxList({
 
       <main className="detail" aria-label="Selected vacancy" ref={detailRef}>
         <div className="detail-inner">
+          {view === 'vacancy' && <PhoneVacancy at={phoneAt} total={phoneOpen.length + more} canNext={phoneAt >= 0 && (phoneAt < phoneOpen.length - 1 || more > 0)} done={stage === 'inbox' && phoneOpen.length === 0 && more === 0} next={nextCollection} onStep={stepPhone} onPosition={onPosition} />}
           <Refusal note={listNote} />
 
           {pageError ? (

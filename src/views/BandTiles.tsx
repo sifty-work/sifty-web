@@ -135,7 +135,7 @@ const FIT_WORDS = ['Excellent fit', 'Strong fit', 'Partial fit', 'Weak fit', 'Po
 export function FitScore({ score }: { score: number }) {
   const word = FIT_WORDS[fitTier(score)]
   return (
-    <div className="ov-score">
+    <div className="ov-score" role="img" aria-label={`${score}, ${word.toLowerCase()}`}>
       <div className="ov-score-n">{score}</div>
       <span>{word}</span>
     </div>

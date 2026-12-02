@@ -18,7 +18,7 @@ import { ProfileTab } from './ProfileSearch.tsx'
 import { ProfileSwitcher } from './ProfileSwitcher.tsx'
 import { SignIn } from './SignIn.tsx'
 import { SourcesPage } from './SourcesPage.tsx'
-import { StatusBar } from './StatusBar.tsx'
+import { nextText, StatusBar } from './StatusBar.tsx'
 import { Toasts } from './Toasts.tsx'
 import { UserMenu } from './UserMenu.tsx'
 
@@ -79,6 +79,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
   const [settingsPanel, setSettingsPanel] = useState<{ id?: string; opened: number }>({ opened: 0 })
   const phone = usePhone()
   const [vacancyOpen, setVacancyOpen] = useState(false)
+  const [position, setPosition] = useState<string | null>(null)
   const layers = useRef<(() => void)[]>([])
 
   useEffect(() => {
@@ -204,6 +205,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
         {phone ? (
           <PhoneTop
             brand={<PhoneStatus status={statusState} work={work.state} brand={<Brand wordOnly busy={null} />} />}
+            position={page === 'inbox' && vacancyOpen ? position : null}
             actions={accountActions}
             settingsOpen={page === 'settings'}
             onSettings={() => (page === 'settings' ? back() : openSettings())}
@@ -269,6 +271,8 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
             onWantedHandled={() => setWantedId(null)}
             view={phone ? (page !== 'inbox' ? 'hidden' : vacancyOpen ? 'vacancy' : 'list') : undefined}
             onOpened={openVacancy}
+            nextCollection={status ? nextText(status) : null}
+            onPosition={setPosition}
           />
         )}
         {page === 'inbox' ? null : page === 'profile' && profileId !== null ? (

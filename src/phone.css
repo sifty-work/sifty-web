@@ -25,7 +25,6 @@
 .phone .workspace>.detail{overflow-y:auto}
 .phone .detail-inner{padding:22px 16px 32px}
 .phone :where(h1){font-size:25px}
-.phone .ov-head h1{font-size:28px;line-height:34px}
 .phone-brand,.phone-status{padding:0;border-radius:0;background:none}
 .phone-brand:hover,.phone-status:hover{background:none}
 .phone-status{display:flex;flex:1 1 auto;align-items:center;gap:8px;min-width:0;text-align:left;color:#ececee;animation:phone-fade .2s ease-out}
@@ -73,3 +72,50 @@
 .sheet .filter-popover{position:static!important;max-height:none;box-shadow:none;border-radius:0!important;padding:4px 20px 8px!important}
 .phone-done{position:sticky;bottom:8px;display:block;width:calc(100% - 40px);margin:4px 20px 0;padding:14px;border-radius:12px;outline:8px solid #fff;background:#141416;font-size:16px;font-weight:500;color:#fff}
 .phone-done:hover{background:#000}
+.phone .overview-grid:not(.app-page){display:flex!important;flex-direction:column;align-items:stretch;gap:0}
+.phone .overview-grid:not(.app-page)>div:first-child,.phone .overview-grid:not(.app-page)>.overview-side{display:contents}
+.phone .overview-grid:not(.app-page) .ov-head{order:1}
+.phone .overview-grid:not(.app-page) section[aria-label=Fit]{order:2}
+.phone .overview-grid:not(.app-page) .ov-btns{order:3}
+.phone .overview-grid:not(.app-page) .ov-pair{order:4}
+.phone .overview-grid:not(.app-page) .ov-section{order:5}
+.phone .overview-grid:not(.app-page) .check-line{order:6}
+.phone .overview-grid:not(.app-page) .ov-co{order:7}
+.phone .overview-grid:not(.app-page) .ov-listing{order:8}
+.phone .detail-inner:has(.overview-grid){padding:20px 20px 110px}
+.phone .ov-head h1{margin:4px 0 6px;font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.01em;color:#18181b}
+.phone .ov-meta{font-size:13px}
+.phone .ov-score{gap:10px;margin-top:20px}
+.phone .ov-score-n{font-size:52px}
+.phone .ov-score span{padding:0;font-size:16px;line-height:20px}
+.phone .ov-facts{grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:18px;font-size:14px}
+.phone .ov-facts>div{display:block}
+.phone .ov-facts>div:nth-child(5){grid-column:1/-1}
+.phone .ov-facts dt{font-size:12px;color:#6b6b72}
+.phone .ov-facts dd{display:block;text-align:left}
+.phone .ov-facts dd .ov-mark{display:inline-flex;margin-left:4px;vertical-align:-2px}
+.phone .ov-pair{gap:22px;margin-top:22px}
+.phone .ov-pair h2,.phone .ov-section>h2,.phone .ov-h-row h2{margin-bottom:6px;font-size:16px;line-height:20px;font-weight:600;color:#18181b}
+.phone .ov-lines li{gap:8px;padding:4px 0;font-size:14px;line-height:20px;color:#55555b}
+.phone .ov-lines .ov-mark.none{visibility:hidden;width:14px}
+.phone .ov-listing .listing-text{font-size:15px;line-height:24px}
+.phone .ov-section{margin-top:22px}
+.phone .ask-actions button{min-width:40px;min-height:40px}
+.phone-pos{margin-right:4px;font-size:13px;color:#86868e}
+.phone-arrows{position:fixed;right:14px;bottom:calc(var(--phone-tabs) + 12px);z-index:5;display:grid;gap:6px}
+.phone-arrows button{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:12px;background:#f4f4f5;color:#55555b}
+.phone-arrows button:hover{background:#e8e8eb}
+.phone-arrows button:disabled{opacity:.4}
+.phone-arrows svg{width:20px;height:20px}
+.ov-original{display:none}
+.phone .overview-grid:not(.app-page) .ov-original{order:9;display:inline-block;align-self:flex-start;margin-top:10px;font-size:14px;color:#18181b;text-decoration:underline;text-underline-offset:3px}
+.phone .ov-meta a{display:none}
+.phone .ask-row{grid-template-columns:16px minmax(0,1fr)}
+.phone .ask-side{grid-column:2;display:flex;align-items:center;gap:4px}
+.phone .ask-side .ask-evidence{margin-right:8px}
+.phone .ov-btns{grid-template-columns:1fr 1fr;margin-top:20px}
+.phone .ov-lines{margin-top:6px}
+.phone .ov-lines .ov-mark{flex:none;width:14px}
+.phone .ov-lines .ov-mark svg{width:14px;height:14px}
+.phone .detail:has(.app-page) .phone-arrows{display:none}
+.sift-app.phone:has(.app-page) .phone-pos{display:none}
