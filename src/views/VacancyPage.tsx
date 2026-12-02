@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { CompanyRole, SkillAnswer, VacancyAction, VacancyView } from '../api/client.ts'
 import { SessionDecision } from '../state/decisions.ts'
 import { ApplicationSection } from './ApplicationSection.tsx'
+import type { Move } from './ApplicationSteps.tsx'
 import { CompanyBlock } from './CompanyBlock.tsx'
 import { ShortlistActions } from './ShortlistActions.tsx'
 import { FitBand } from './FitBand.tsx'
@@ -40,6 +41,7 @@ interface Props {
   view: VacancyView
   sessionDecision?: SessionDecision | null
   onAction: (key: string, reason?: string) => void
+  onMove: (key: Move, fill?: boolean) => void
   employerOpened: boolean
   reasonsOpen: boolean
   onReasonsOpen: (open: boolean) => void
@@ -50,7 +52,7 @@ interface Props {
   onOpenRole: (id: number, stage: CompanyRole['stage']) => void
 }
 
-export function VacancyPage({ view, sessionDecision, onAction, employerOpened, reasonsOpen, onReasonsOpen, onUndoDecision, onSkillDecision, onCheckRetry, onLocate, onOpenRole }: Props) {
+export function VacancyPage({ view, sessionDecision, onAction, onMove, employerOpened, reasonsOpen, onReasonsOpen, onUndoDecision, onSkillDecision, onCheckRetry, onLocate, onOpenRole }: Props) {
   const [applyingId, setApplyingId] = useState<number | null>(null)
   const canApply = view.stage === 'shortlist' || view.stage === 'applied'
 
@@ -63,6 +65,7 @@ export function VacancyPage({ view, sessionDecision, onAction, employerOpened, r
         vacancy={view}
         employerOpened={employerOpened}
         onAction={onAction}
+        onMove={onMove}
         onLocate={onLocate}
         onBack={() => setApplyingId(null)}
       />
@@ -111,7 +114,7 @@ export function VacancyPage({ view, sessionDecision, onAction, employerOpened, r
             onReasonsOpen={onReasonsOpen}
           />
         ) : (
-          <StageButtons actions={actions} onAction={onAction} />
+          <StageButtons actions={actions} onAction={onAction} onApply={actions.some((a) => a.key === 'apply') ? () => setApplyingId(view.id) : undefined} />
         )}
         <CompanyBlock
           company={view.company}
@@ -158,17 +161,19 @@ function ListingText({ listing }: ListingTextProps) {
 interface StageButtonsProps {
   actions: VacancyAction[]
   onAction: (key: string) => void
+  onApply?: () => void
 }
 
-function StageButtons({ actions, onAction }: StageButtonsProps) {
+function StageButtons({ actions, onAction, onApply }: StageButtonsProps) {
   const shown = actions
-    .filter((a) => !COMPANY_BLOCK_ACTIONS.includes(a.key))
+    .filter((a) => !COMPANY_BLOCK_ACTIONS.includes(a.key) && a.key !== 'apply')
     .sort((a, b) => Number(b.key === FIRST_SLOT) - Number(a.key === FIRST_SLOT))
     .slice(0, 2)
 
   return (
     <div className="ov-btns ov-stage">
-      {shown.map((a, i) => <ActionButton key={a.key} action={a} first={i === 0} onAction={onAction} />)}
+      {onApply && <button className="ov-btn primary" onClick={onApply}>Apply →</button>}
+      {shown.map((a, i) => <ActionButton key={a.key} action={a} first={i === 0 && !onApply} onAction={onAction} />)}
     </div>
   )
 }

@@ -10,6 +10,8 @@ export interface StepCounts {
   assumptions: number
 }
 
+export type Move = 'applied' | 'undo' | 'confirm'
+
 interface Props {
   counts: StepCounts | null
   words: string | null
@@ -18,10 +20,13 @@ interface Props {
   apply?: VacancyAction
   applied?: VacancyAction
   movedText: string | null
+  held: boolean
+  undo: boolean
   employerOpened: boolean
   closed: boolean
   dismiss: boolean
   onAction: (key: string, reason?: string) => void
+  onMove: (key: Move, fill?: boolean) => void
   onLocate: () => Promise<void>
 }
 
@@ -36,7 +41,7 @@ function answersLine(counts: StepCounts | null, words: string | null): string {
   return [counts.answers > 0 ? plural(counts.answers, 'answer', 'answers') : null, checks].filter(Boolean).join(' · ')
 }
 
-export function ApplicationSteps({ counts, words, system, letter, apply, applied, movedText, employerOpened, closed, dismiss, onAction, onLocate }: Props) {
+export function ApplicationSteps({ counts, words, system, letter, apply, applied, movedText, held, undo, employerOpened, closed, dismiss, onAction, onMove, onLocate }: Props) {
   const extension = useExtension()
   const url = apply?.url ?? ''
   const sent = movedText !== null
@@ -54,18 +59,28 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const [menuOpen, setMenuOpen] = useState(false)
   const menuBox = useRef<HTMLDivElement>(null)
   const started = useRef<string | null>(null)
+  const before = useRef<Step | null>(null)
   useDismiss(menuOpen, () => setMenuOpen(false), menuBox)
   const step: Step = sent ? 3 : chosen
   const name = system || 'the form'
 
   async function fill() {
     if (!auto || filling) return
+    if (applied && !sent) {
+      before.current = step
+      onMove('applied', true)
+    }
     setFilling(true)
     setFillError(null)
-    const message = await fillForm(auto, url)
-    setFillError(message)
+    setChosen(3)
+    setFillError(await fillForm(auto, url))
     setFilling(false)
-    setChosen(message === null ? 3 : 2)
+  }
+
+  function unmark() {
+    setChosen(fillError ? 2 : before.current ?? 1)
+    before.current = null
+    onMove('undo')
   }
 
   useEffect(() => {
@@ -81,11 +96,12 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
     if (status.pressed) setChosen(3)
     if (watched === undefined || started.current !== watched) return
     started.current = null
-    if (status.pressed && applied) onAction('applied')
+    if (status.pressed && applied) onMove('applied')
+    else if (status.pressed && held) onMove('confirm')
   }
 
   useEffect(() => {
-    if (!auto || sent) return
+    if (!auto || (sent && !held)) return
     let live = true
     void submitStatus(auto, url).then((status) => {
       if (live) take(status)
@@ -93,7 +109,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
     return () => {
       live = false
     }
-  }, [auto, url, sent])
+  }, [auto, url, sent, held])
 
   useEffect(() => {
     if (!running || !auto) return
@@ -143,14 +159,17 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
 
   const fillLine = letter ? letter.address : filled ? `Filled on ${name}. Check it there and submit.` : [system, auto ? 'auto-fill' : null].filter(Boolean).join(', ')
   const live = !sent && !shut
-  const choices = [
+  const going = live || held
+  const choices = sent ? [undo ? { label: 'I haven’t applied yet', run: unmark } : null] : [
     dismiss ? { label: 'The posting is closed', run: () => onAction('dismiss', 'vacancy is closed') } : null,
     dismiss ? { label: 'I changed my mind', run: () => onAction('dismiss', 'not suitable') } : null,
-    applied ? { label: 'I applied outside Sifty', run: () => onAction('applied') } : null,
-  ].filter((c) => c !== null)
-  const menu = live && outcome?.pressed !== true && choices.length > 0
-  const submitLine = outcome === null ? (menu ? null : 'Not yet') : outcome.pressed ? `Submit pressed on ${name}${outcome.at ? ` at ${new Date(outcome.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}. Check the employer's page for the confirmation.` : `Not submitted: ${outcome.reason}`
-  const lines = [answersLine(counts, words), fillLine, sent ? movedText : submitLine]
+    applied ? { label: 'I applied outside Sifty', run: () => onMove('applied') } : null,
+  ]
+  const items = choices.filter((c) => c !== null)
+  const menu = items.length > 0 && (sent || (live && outcome?.pressed !== true))
+  const outcomeLine = outcome === null ? null : outcome.pressed ? `Submit pressed on ${name}${outcome.at ? ` at ${new Date(outcome.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}. Check the employer's page for the confirmation.` : `Not submitted: ${outcome.reason}`
+  const submitLine = outcome === null && !menu ? 'Not yet' : outcomeLine
+  const lines = [answersLine(counts, words), fillLine, sent ? (menu ? outcomeLine : movedText) : submitLine]
   const titles = ['Answers', letter ? 'Send the e-mail' : 'Fill the form', 'Applied']
 
   let next: { label: string; run: () => void; busy?: boolean; off?: boolean } | null = null
@@ -162,11 +181,11 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
     else if (apply) next = { label: 'Continue & open form', run: openSite, off }
     else next = { label: 'Continue', run: () => setChosen(3), off }
   } else if (step === 2 && auto) next = { label: 'Fill the form', run: () => void fill(), busy: filling }
-  else if (step === 3 && auto && !sent) next = { label: running ? 'Submitting…' : outcome?.pressed ? 'Submit again' : 'Submit application', run: () => void submit(), busy: running, off: counts === null || counts.assumptions > 0 }
+  else if (step === 3 && auto && going) next = { label: running ? 'Submitting…' : outcome?.pressed ? 'Submit again' : 'Submit application', run: () => void submit(), busy: running, off: counts === null || counts.assumptions > 0 }
 
   const showMail = step === 3 && letter !== null && live
-  const showOpen = apply && live && (step === 3 || (step === 2 && auto))
-  const showFillAgain = step === 3 && auto && live
+  const showOpen = apply && going && (step === 3 || (step === 2 && auto))
+  const showFillAgain = step === 3 && auto && going
   const showMove = live && applied && outcome?.pressed === true
   const showSearch = step >= 2 && live && apply?.search
   const note = step >= 2 && live && !letter ? apply?.note : undefined
@@ -181,15 +200,15 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
               <b>{title}</b>
               {i === 2 && menu && (
                 <div className="dh-menu-wrap app-not-yet" ref={menuBox}>
-                  <button className="app-link" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>Not yet ▾</button>
+                  <button className="app-link" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{sent ? `${movedText} ▾` : 'Not yet ▾'}</button>
                   {menuOpen && (
                     <div className="dh-menu" role="menu">
-                      {choices.map((c) => <button key={c.label} role="menuitem" onClick={() => { setMenuOpen(false); c.run() }}>{c.label}</button>)}
+                      {items.map((c) => <button key={c.label} role="menuitem" onClick={() => { setMenuOpen(false); c.run() }}>{c.label}</button>)}
                     </div>
                   )}
                 </div>
               )}
-              {lines[i] && <small role={i === 2 && !sent && outcome?.pressed === false ? 'alert' : undefined}>{lines[i]}</small>}
+              {lines[i] && <small role={i === 2 && going && outcome?.pressed === false ? 'alert' : undefined}>{lines[i]}</small>}
               {i === 1 && fillError && <small role="alert">{fillError}</small>}
               {i === 2 && submitError && <small role="alert">{submitError}</small>}
             </div>
@@ -199,8 +218,8 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
       {next && <button className="app-next" disabled={next.busy || next.off} onClick={next.run}>{next.label}</button>}
       {shut && <p className="app-next-hint" role="status">The employer closed this posting, so it can't be applied to.</p>}
       {shut && dismiss && <button className="app-next" onClick={() => onAction('dismiss', 'vacancy is closed')}>Remove from Shortlist</button>}
-      {step === 3 && auto && !sent && counts !== null && counts.assumptions > 0 && <p className="app-next-hint">Confirm the {plural(counts.assumptions, 'assumption', 'assumptions')} first.</p>}
-      {step === 3 && auto && !sent && again && !running && <p className="app-next-hint">Press again to send a second application</p>}
+      {step === 3 && auto && going && counts !== null && counts.assumptions > 0 && <p className="app-next-hint">Confirm the {plural(counts.assumptions, 'assumption', 'assumptions')} first.</p>}
+      {step === 3 && auto && going && again && !running && <p className="app-next-hint">Press again to send a second application</p>}
       {step === 1 && long && <p className="app-next-hint">Too long for a mail link.</p>}
       {step !== 2 && live && extension === null && apply && !letter && <p className="app-next-hint">Install the Sifty extension to fill it for you.</p>}
       {step !== 2 && live && extension?.elsewhere && apply && !letter && <p className="app-next-hint">The Sifty extension is set to another Sifty address. Add {window.location.origin} in its options.</p>}
@@ -209,7 +228,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
         <div className="app-step-links">
           {showMail && !long && <button className="app-link" onClick={openMail}>Open in mail</button>}
           {showMail && <button className="app-link" onClick={() => void copyMail()}>Copy</button>}
-          {showMove && <button className="app-link" onClick={() => onAction('applied')}>Move to Applied</button>}
+          {showMove && <button className="app-link" onClick={() => onMove('applied')}>Move to Applied</button>}
           {showFillAgain && <button className="app-link" disabled={filling} onClick={() => void fill()}>Fill the form again</button>}
           {showOpen && <button className="app-link" onClick={openSite}>{apply.label} ↗</button>}
           {shut && apply && <button className="app-link" onClick={() => onAction('apply')}>{apply.label} ↗</button>}

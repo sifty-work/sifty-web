@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ApplicationField, VacancyView } from '../api/client.ts'
 import { DIRECT_ACTION, PASTE_ACTION, RETRY_ACTION, useApplication, useFacts, useRewriting } from '../state/application.ts'
 import { failure } from '../state/messages.ts'
-import { ApplicationSteps } from './ApplicationSteps.tsx'
+import { ApplicationSteps, type Move } from './ApplicationSteps.tsx'
 import { AnswerCard } from './AnswerCard.tsx'
 import { answerText, canEdit, EditButton, FieldEditor, FieldMarks, plural, useEditing } from './ApplicationEdit.tsx'
 import { EmailAddress } from './EmailAddress.tsx'
@@ -14,7 +14,7 @@ const SOURCES: Record<string, string> = { my_data: 'Your data', qa: 'Q&A', draft
 
 const movedText = (applied?: string) => {
   const date = applied?.match(/Applied\s+(.+?)(?:\s+from\b.*)?$/)?.[1]
-  return date ? `Moved to Applied on ${date}.` : 'Moved to Applied.'
+  return date ? `Moved to Applied on ${date}` : 'Moved to Applied'
 }
 
 const isCard = (f: ApplicationField) => f.long && canEdit(f)
@@ -73,11 +73,12 @@ interface Props {
   vacancy: VacancyView
   employerOpened: boolean
   onAction: (key: string, reason?: string) => void
+  onMove: (key: Move, fill?: boolean) => void
   onLocate: () => Promise<void>
   onBack: () => void
 }
 
-export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate, onBack }: Props) {
+export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, onLocate, onBack }: Props) {
   const id = vacancy.id
   const { state, retry, save, pick, mark, revise, find, accept, keepEmail } = useApplication(id)
   const facts = useFacts(id)
@@ -183,10 +184,13 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onLocate
           apply={actions.find((a) => a.key === 'apply')}
           applied={actions.find((a) => a.key === 'applied')}
           movedText={vacancy.stage === 'applied' ? movedText(vacancy.applied) : null}
+          held={vacancy.stage === 'applied' && actions.some((a) => a.key === 'apply')}
+          undo={actions.some((a) => a.key === 'undo')}
           employerOpened={employerOpened}
           closed={closed}
           dismiss={actions.some((a) => a.key === 'dismiss')}
           onAction={onAction}
+          onMove={onMove}
           onLocate={onLocate}
         />
         <FactsPanel items={facts.items} refusal={facts.refusal} onDelete={(said) => void facts.remove(said)} onChange={facts.change} />

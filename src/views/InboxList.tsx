@@ -33,6 +33,7 @@ import { PhoneVacancy } from './PhoneVacancy.tsx'
 import { Sheet } from './Sheet.tsx'
 import { type SwipeSide, useSwipe } from './Swipe.tsx'
 import { ACTIONS, VacancyPage } from './VacancyPage.tsx'
+import type { Move } from './ApplicationSteps.tsx'
 import { VacancyRow } from './VacancyRow.tsx'
 
 const SERVER_DOWN = 'Sifty server is not responding. Retrying…'
@@ -235,6 +236,7 @@ export function InboxList({
   useViewRefresh(pageView, reloadOpen)
 
   const openedByIdRef = useRef<number | null>(null)
+  const movingRef = useRef(false)
 
   const selectRow = useCallback(
     (id: number) => {
@@ -341,7 +343,22 @@ export function InboxList({
     }
   }
 
-  async function handleAction(key: string, reason?: string, said?: string) {
+  async function move(key: Move, fill?: boolean) {
+    if (movingRef.current || !pageView || profile === null) return
+    movingRef.current = true
+    const id = pageView.id
+    try {
+      if (key === 'confirm') await postDecision(id, { profile, from: 'applied', to: 'applied', reason: '', includeUnlisted: filters.includeUnlisted })
+      else await handleAction(key, undefined, undefined, { stay: true, fill })
+      keepIfOpen(await getVacancy(id, profile))
+    } catch (err) {
+      announce(failure(err instanceof ServerError ? err : null, 'Could not update the vacancy'), 'vacancy-action')
+    } finally {
+      movingRef.current = false
+    }
+  }
+
+  async function handleAction(key: string, reason?: string, said?: string, how: { stay?: boolean; fill?: boolean } = {}) {
     if (!pageView || profile === null) return
     const company = pageView.company
     retract('vacancy-action')
@@ -392,6 +409,7 @@ export function InboxList({
     const { id, stage: from } = pageView
     const stays = from === 'inbox' && (to === 'shortlist' || to === 'dismissed')
     const listed = displayRows.some((r) => r.id === id)
+    const openedBefore = openedByIdRef.current
     const forget = () => setSessionDecisions((prev) => new Map([...prev].filter(([k]) => k !== id)))
     if (stays) {
       const originalRow = rows.find((r) => r.id === id) ?? {
@@ -417,12 +435,14 @@ export function InboxList({
         setSelectedId(null)
         setPageView(null)
       }
+    } else if (how.stay) {
+      openedByIdRef.current = id
     } else {
       selectAfterRemoval((r) => r.id === id)
     }
 
     try {
-      onCounts?.((await postDecision(id, { profile, from, to, reason: reason ?? '', includeUnlisted: filters.includeUnlisted })).counts)
+      onCounts?.((await postDecision(id, { profile, from, to, reason: reason ?? '', includeUnlisted: filters.includeUnlisted, fill: how.fill })).counts)
       if (said) announce({ kind: 'report', text: `${said} · ${company}` }, 'swipe', { label: 'Undo', onClick: () => void undoRef.current(id, from, to) })
       if (stays && view && more > 0 && !displayRows.slice(displayRows.findIndex((r) => r.id === id) + 1).some((r) => r.id !== id && !sessionDecisions.has(r.id))) loadOnward()
       if (!stays) {
@@ -430,6 +450,11 @@ export function InboxList({
         setBlockCount((n) => n + 1)
       }
     } catch (err) {
+      if (how.stay) {
+        openedByIdRef.current = openedBefore
+        announce(failure(err instanceof ServerError ? err : null, 'Could not save decision'), 'vacancy-action')
+        return
+      }
       if (stays) forget()
       else goneRef.current = new Set([...goneRef.current].filter((g) => g !== id))
       setActiveDialog({ kind: 'none' })
@@ -699,6 +724,7 @@ export function InboxList({
               view={shownView}
               sessionDecision={sessionDecisions.get(shownView.id) ?? null}
               onAction={(key, reason) => void handleAction(key, reason)}
+              onMove={(key, fill) => void move(key, fill)}
               employerOpened={openedIds.has(shownView.id)}
               reasonsOpen={reasonsOpen}
               onReasonsOpen={setReasonsOpen}
