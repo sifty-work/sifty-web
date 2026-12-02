@@ -217,7 +217,7 @@ interface AskRowProps {
 
 type Answer = 'have' | 'not'
 
-const ANSWERS: Record<Answer, string> = { have: '✓ I have it', not: '✕ I don’t' }
+const ANSWERS: Record<Answer, [string, string]> = { have: ['✓', 'I have it'], not: ['✕', 'I don’t'] }
 
 function AskRow({ item, checked, onDecision }: AskRowProps) {
   const [busy, setBusy] = useState<Answer | null>(null)
@@ -258,7 +258,7 @@ function AskRow({ item, checked, onDecision }: AskRowProps) {
           <div className="ask-actions">
             {(['have', 'not'] as const).map((kind) => (
               <button key={kind} className={chosen && chosen !== kind ? `${kind} dim` : kind} disabled={!!busy} onClick={() => void answer(kind)}>
-                {busy === kind ? '…' : ANSWERS[kind]}
+                {busy === kind ? '…' : <><span className="ask-mark">{ANSWERS[kind][0]}</span> {ANSWERS[kind][1]}</>}
               </button>
             ))}
           </div>

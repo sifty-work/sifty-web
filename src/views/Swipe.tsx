@@ -80,7 +80,7 @@ export function useSwipe(page: number | null, left?: SwipeSide, right?: SwipeSid
     style: phase === 'rest' ? undefined : { transform: `translateX(${dx}px)`, transition: phase === 'out' ? 'transform .18s ease-in' : phase === 'back' ? 'transform .2s ease-out' : 'none' },
     under: side && (
       <div className={`swipe-under ${dx < 0 ? 'to-left' : 'to-right'} ${side.tone}`} aria-hidden="true">
-        <span style={{ opacity: Math.min(1, Math.abs(dx) / (innerWidth / 3)) }}>{side.label}</span>
+        <span style={{ opacity: Math.min(1, Math.abs(dx) / (innerWidth / 3)) }}><span className="swipe-mark">{side.tone === 'no' ? '✕' : '✓'}</span> {side.label}</span>
       </div>
     ),
   }

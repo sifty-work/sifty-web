@@ -47,10 +47,10 @@ html .workspace>.detail:has(.overview-grid){background:#fff!important}
 .ask-evidence{margin-right:8px;font-size:13px;color:var(--ov-mute);white-space:nowrap}
 .ask-actions{display:flex;gap:4px;padding-top:2px}
 .ask-side>.ask-actions:first-child{margin-left:-8px}
-.detail .ask-actions button{padding:3px 8px;border-radius:0;background:none;color:var(--ov-mute);font-size:13px;font-weight:400}
+.detail .ask-actions button{padding:3px 8px;border-radius:0;background:none;color:var(--ink);font-size:13px;font-weight:400}
 .detail .ask-actions button:hover:not(:disabled){background:none;opacity:1}
-.detail .ask-actions .have{color:var(--ov-ok)}
-.detail .ask-actions .not{color:#e00000}
+.detail .ask-actions .have .ask-mark{color:var(--ov-ok)}
+.detail .ask-actions .not .ask-mark{color:#e00000}
 .detail .ask-actions .dim{opacity:.45}
 .ask-check{grid-column:2/-1;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:13px;line-height:18px;color:var(--ink-2)}
 .ov-listing .listing-text{max-width:680px;margin-top:10px;font-size:16px;line-height:27px;color:var(--ink-2)}
