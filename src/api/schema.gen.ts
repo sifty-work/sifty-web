@@ -1958,7 +1958,6 @@ export interface components {
             actions: components["schemas"]["Action"][];
             also_open: components["schemas"]["CompanyRole"][];
             applied?: string;
-            appliedOnFill: boolean;
             band: components["schemas"]["Band"];
             check: components["schemas"]["CheckView"] | null;
             company: string;

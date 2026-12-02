@@ -2175,8 +2175,6 @@ components:
                     type: array
                 applied:
                     type: string
-                appliedOnFill:
-                    type: boolean
                 band:
                     $ref: '#/components/schemas/Band'
                 check:
@@ -2246,7 +2244,6 @@ components:
                 - listing
                 - band
                 - check
-                - appliedOnFill
             type: object
         Version:
             properties:
