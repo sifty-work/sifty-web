@@ -134,7 +134,7 @@
 .sift-app:has(.app-page) .phone-arrows{display:none}
 .detail[data-swiping] .stage-shortlist .ov-btn.primary{visibility:hidden}
 .phone .settings-page{display:block}
-.phone-settings{padding:8px 0 24px;background:#fff!important}
+.phone .phone-settings{padding:8px 0 24px;background:#fff}
 .phone-settings h1{margin:4px 20px 12px;font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.01em}
 .phone-settings .phone-row{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 20px;border:0;border-radius:0;background:none;color:#18181b;font-size:16px;font-weight:400;text-align:left}
 .phone-settings .phone-row:hover:not(:disabled){background:none}
@@ -176,3 +176,6 @@
 .pp-new{display:flex;gap:8px;margin:0 12px;padding:4px 0}
 .pp-new input{flex:1;background:#f4f4f5;color:#18181b;font-size:16px}
 .phone-profile .pp-new .primary{background:#18181b;color:#fff;font-weight:600}
+@media (max-width:767px),(pointer:coarse) and (max-height:499px){:is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),textarea,select){font-size:16px!important}}
+.phone .files-file-actions .is-soft{margin-left:0}
+.phone .pf-which{margin:0 0 16px;font-size:14px;color:var(--ink-3)}.phone .pf-which b{color:var(--ink);font-weight:600}

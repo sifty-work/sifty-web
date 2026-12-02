@@ -19,6 +19,7 @@ import { ProfileTab } from './ProfileSearch.tsx'
 import { ProfileSwitcher } from './ProfileSwitcher.tsx'
 import { SignIn } from './SignIn.tsx'
 import { SourcesPage } from './SourcesPage.tsx'
+import { PhoneSettings, phoneRows } from './PhoneSettings.tsx'
 import { nextText, StatusBar } from './StatusBar.tsx'
 import { Toasts } from './Toasts.tsx'
 import { AccountRows, UserMenu } from './UserMenu.tsx'
@@ -151,7 +152,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
     setSettingsPanel((prev) => ({ id: panel, opened: prev.opened + 1 }))
     setSection(null)
     openPage('settings')
-    if (phone && panel) openSection(panel)
+    if (phone && panel && phoneRows(admin).some((r) => r.id === panel)) openSection(panel)
   }
 
   const stage = mainTab === 'archive' ? archiveTab : mainTab
@@ -296,13 +297,13 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
             profileTab={ProfileTab}
             filesTab={FilesTab}
           />
+        ) : phone && section === null ? (
+          <PhoneSettings onSection={openSection} account={<AccountRows session={session} onSession={onSession} onSignOut={() => void leave()} />} />
         ) : (
           <SourcesPage
             startPanel={settingsPanel.id}
             opened={settingsPanel.opened}
-            section={phone ? section : undefined}
-            onSection={openSection}
-            account={<AccountRows session={session} onSession={onSession} onSignOut={() => void leave()} />}
+            section={phone && section !== null ? section : undefined}
             status={status}
             applyStatus={applyStatus}
             statusText={collectText}

@@ -7,6 +7,7 @@ import {
   type Exclusion, type Location, type MeData, type MePatchReq, type ProfileDetailResp, type ProfilePatchReq, type ProfileReachResp, type RoleTitle, type WorkAuthorization,
 } from '../api/client.ts'
 import { announce, describe, failure, retract } from '../state/messages.ts'
+import { usePhone } from '../state/phone.ts'
 import { countryName, geoLabel, labelOf, regionLabel } from '../state/profile.ts'
 import { BUCKETS, CountryTypeahead, GoalList, fromLists, mapLists, toLists, type GeoItem, type GoalRow, type Lists } from './GoalsTable.tsx'
 import { OptionList, useOptionList } from './OptionList.tsx'
@@ -67,6 +68,7 @@ function placeBook(items: GeoItem[], ref: ProfilePageData['ref'], saved: Locatio
 }
 
 function GoalsSection({ data }: { data: ProfilePageData }) {
+  const phone = usePhone()
   const { profile, inherited, firstProfileName, ref } = data
   const eff = profile?.effective
   const items = useGeoItems(ref)
@@ -118,7 +120,7 @@ function GoalsSection({ data }: { data: ProfilePageData }) {
     { key: 'locations', title: 'Location', lists: cur.locations, from: from('locations'), suggest: items, known: book.known, onChange: (l: Lists) => change('locations', l) },
   ]
 
-  return <Part title="Goals" text="What raises the fit and what lowers it. Click a row to change it.">
+  return <Part title="Goals" text={`What raises the fit and what lowers it. ${phone ? 'Tap' : 'Click'} a row to change it.`}>
     <GoalList rows={rows}/>
   </Part>
 }
@@ -382,7 +384,9 @@ function PlaceSection({ data }: { data: ProfilePageData }) {
 }
 
 export function ProfileTab(data: ProfilePageData) {
+  const phone = usePhone()
   return <div className="pf-page">
+    {phone && data.profile ? <p className="pf-which">Search profile: <b>{data.profile.name}</b>{data.profile.active ? ' · active' : ''}</p> : null}
     <GoalsSection data={data}/>
     <SearchSection data={data}/>
     <MoneySection data={data}/>

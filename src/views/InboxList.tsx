@@ -599,7 +599,7 @@ export function InboxList({
   const stageNow = pageView?.stage
   const swipe = useSwipe(pageView?.id ?? null,
     stageNow === 'inbox' ? side('dismiss', 'Dismiss', 'Dismissed', 'no', 'left') : stageNow === 'shortlist' ? side('dismiss', 'Not for me', 'Not for me', 'no') : undefined,
-    stageNow === 'inbox' ? side('select', 'Select', 'Selected', 'yes', 'right') : stageNow === 'dismissed' ? side('restore', 'Restore to Inbox', 'Restored', 'yes') : undefined)
+    stageNow === 'inbox' ? side('select', 'Select', 'Selected', 'yes', 'right') : stageNow === 'dismissed' ? side('restore', 'Restore', 'Restored', 'yes') : undefined)
   const isArchive = mainTab === 'archive'
   const archiveSwitch = (look: string) => (
     <div className={look} role="group" aria-label="Archive">

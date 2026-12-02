@@ -114,7 +114,7 @@
 .app-asm-head span{font-size:13px;color:var(--ov-mute)}
 .app-asm-head .app-small{margin-left:auto}
 .app-asm-table{width:100%;margin-top:12px;border-collapse:collapse}
-.app-asm-table td{padding:9px 0;vertical-align:top;font-size:14px;line-height:21px}
+.app-asm-table td{padding:9px 0;vertical-align:top;font-size:14px;line-height:21px;overflow-wrap:anywhere}
 .app-asm-table td.app-asm-q{width:44%;padding-right:24px;color:var(--ink-3)}
 .app-asm-a{font-weight:500}
 .app-row-value.empty{font-weight:400;color:var(--ov-mute)}

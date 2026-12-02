@@ -1,6 +1,14 @@
-import { type ReactNode, useContext, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { PhoneBack } from '../state/phone.ts'
+
+let open = 0
+const watchers = new Set<() => void>()
+const tell = () => watchers.forEach((w) => w())
+
+export function useSheetOpen(): boolean {
+  return useSyncExternalStore((w) => { watchers.add(w); return () => { watchers.delete(w) } }, () => open > 0)
+}
 
 export function Sheet({ label, onClose, done, children }: { label: string; onClose: () => void; done?: boolean; children: ReactNode }) {
   const [drag, setDrag] = useState(0)
@@ -15,6 +23,11 @@ export function Sheet({ label, onClose, done, children }: { label: string; onClo
     pushed.current = true
     enter(() => latest.current.onClose())
   }, [enter])
+  useEffect(() => {
+    open++
+    tell()
+    return () => { open--; tell() }
+  }, [])
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') latest.current.leave() }
     document.addEventListener('keydown', key)
