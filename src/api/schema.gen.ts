@@ -372,22 +372,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/extension/fill/{form}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getApiExtensionFillForm"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/facts/classify": {
         parameters: {
             query?: never;
@@ -1503,8 +1487,6 @@ export interface components {
             /** Format: int64 */
             form: number;
             left: components["schemas"]["FillLeft"][];
-            open: string;
-            state: string;
             vacancy: components["schemas"]["FillVacancy"] | null;
         };
         FillVacancy: {
@@ -2858,27 +2840,6 @@ export interface operations {
                 "application/json": components["schemas"]["FillRequest"];
             };
         };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FillResponse"];
-                };
-            };
-            "4XX": components["responses"]["Error"];
-        };
-    };
-    getApiExtensionFillForm: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
