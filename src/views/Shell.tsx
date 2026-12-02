@@ -35,7 +35,7 @@ export function Shell() {
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    setUnauthorizedHandler(() => setGate({ state: 'out' }))
+    setUnauthorizedHandler((hint) => setGate({ state: 'out', hint }))
     const restored = (e: PageTransitionEvent) => { if (e.persisted) location.reload() }
     window.addEventListener('pageshow', restored)
     return () => window.removeEventListener('pageshow', restored)

@@ -90,7 +90,6 @@ export type ProposalItem = components['schemas']['ProposalItem']
 export type ProposalListResp = components['schemas']['ProposalListResp']
 export type Account = components['schemas']['Account']
 export type AccessChallenge = components['schemas']['challengeResp']
-export type AccessRequest = components['schemas']['AccessRequest']
 export type WaitlistJoin = components['schemas']['JoinRequest']
 export type WaitlistEntry = components['schemas']['WaitlistEntry']
 export type AccountChange = components['schemas']['Change']
@@ -138,18 +137,18 @@ export type VersionInfo = components['schemas']['VersionResp']
 type SignInRequest = components['schemas']['signInReq']
 type ErrorBody = components['responses']['Error']['content']['application/json']
 
-let onUnauthorized: () => void = () => {}
+let onUnauthorized: (hint: string) => void = () => {}
 let signedOut = false
 const SIGN_IN_TEXT = 'Sign in to Sifty.'
 
-export function setUnauthorizedHandler(handler: () => void) {
+export function setUnauthorizedHandler(handler: (hint: string) => void) {
   onUnauthorized = handler
 }
 
 function guard(res: Response) {
   if (res.status !== 401) return
   signedOut = true
-  onUnauthorized()
+  onUnauthorized(SIGN_IN_TEXT)
   throw new ServerError(SIGN_IN_TEXT)
 }
 
@@ -403,11 +402,6 @@ export async function getAccessChallenge(): Promise<AccessChallenge> {
   const res = await send('GET', '/api/access/challenge', jsonInit('GET'), true)
   if (!res.ok) throw await refusal(res)
   return res.json() as Promise<AccessChallenge>
-}
-
-export async function requestAccess(req: AccessRequest): Promise<void> {
-  const res = await send('POST', '/api/access-requests', jsonInit('POST', req), true)
-  if (!res.ok) throw await refusal(res)
 }
 
 export async function joinWaitlist(req: WaitlistJoin): Promise<void> {
