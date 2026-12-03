@@ -1329,13 +1329,13 @@ export interface components {
             target: number | null;
         };
         DecisionReq: {
-            fill?: boolean;
             /** @enum {string} */
             from: "inbox" | "shortlist" | "applied" | "dismissed";
             includeUnlisted?: boolean;
             /** Format: int64 */
             profile: number;
-            reason: string;
+            /** @enum {string} */
+            reason?: "not_interested" | "not_qualified" | "closed";
             /** @enum {string} */
             to: "inbox" | "shortlist" | "applied" | "dismissed";
         };
@@ -1726,7 +1726,10 @@ export interface components {
         };
         ReasonChoice: {
             label: string;
-            reason: string;
+            /** @enum {string} */
+            reason?: "not_interested" | "not_qualified" | "closed";
+            /** @enum {string} */
+            to?: "inbox" | "shortlist" | "applied" | "dismissed";
         };
         RecoveredFile: {
             file: string;

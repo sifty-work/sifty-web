@@ -68,7 +68,7 @@ interface Props {
   vacancy: VacancyView
   employerOpened: boolean
   onAction: (key: string, reason?: string) => void
-  onMove: (key: Move, fill?: boolean) => void
+  onMove: (key: Move) => void
   onLocate: () => Promise<void>
   onBack: () => void
 }

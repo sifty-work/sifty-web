@@ -41,7 +41,7 @@ interface Props {
   view: VacancyView
   sessionDecision?: SessionDecision | null
   onAction: (key: string, reason?: string) => void
-  onMove: (key: Move, fill?: boolean) => void
+  onMove: (key: Move) => void
   employerOpened: boolean
   reasonsOpen: boolean
   onReasonsOpen: (open: boolean) => void
