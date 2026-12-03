@@ -97,7 +97,7 @@ export function VacancyPage({ view, sessionDecision, onAction, onMove, employerO
         <Skills band={view.band} check={view.check} onDecision={onSkillDecision} />
         {view.check && <CheckLine check={view.check} onRetry={onCheckRetry} />}
         <OtherRequirements band={view.band} check={view.check} onDecision={onSkillDecision} />
-        <Warnings warnings={view.warnings ?? []} />
+        <Warnings warnings={view.warnings} />
         <ListingText key={view.id} listing={view.listing} />
         {view.original && <a className="ov-original" href={view.original} target="_blank" rel="noreferrer">Original listing ↗</a>}
       </div>
@@ -130,9 +130,9 @@ export function VacancyPage({ view, sessionDecision, onAction, onMove, employerO
   )
 }
 
-const WARNING: Record<string, string> = { scam: 'Possible scam', fee: 'Asks for a fee', complaint: 'Complaints mentioned' }
+const WARNING: Record<VacancyView['warnings'][number]['kind'], string> = { scam: 'Possible scam', fee: 'Asks for a fee', complaint: 'Complaints mentioned' }
 
-function Warnings({ warnings }: { warnings: NonNullable<VacancyView['warnings']> }) {
+function Warnings({ warnings }: { warnings: VacancyView['warnings'] }) {
   const shown = warnings.filter((w) => Object.hasOwn(WARNING, w.kind))
   if (shown.length === 0) return null
   return (
