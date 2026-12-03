@@ -153,6 +153,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const going = live || held
   const outcomeLine = outcome === null ? null : outcome.pressed ? `Submit pressed on ${name}${outcome.at ? ` at ${new Date(outcome.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}. Check the employer's page for the confirmation.` : `Not submitted: ${outcome.reason}`
   const lines = [answersLine(counts, words), fillLine, sent ? (system ? `Submitted on ${system}` : 'Submitted') : outcomeLine]
+  const done = (i: number) => sent || (i + 1 < step && (i > 0 || (counts !== null && counts.assumptions === 0)))
   const titles = ['Answers', letter ? 'E-mail' : 'Form', 'Submission']
 
   let next: { label: string; run: () => void; busy?: boolean; off?: boolean } | null = null
@@ -177,8 +178,8 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
     <>
       <ol className="app-steps" aria-label="Steps">
         {titles.map((title, i) => (
-          <li key={title} className={step === i + 1 ? 'now' : undefined} aria-current={step === i + 1 ? 'step' : undefined}>
-            <span className="app-step-n" aria-hidden="true">{i + 1}</span>
+          <li key={title} className={done(i) ? 'done' : !sent && step === i + 1 ? 'now' : 'wait'} aria-current={!sent && step === i + 1 ? 'step' : undefined}>
+            <span className="app-step-n" aria-hidden="true">{done(i) ? '✓' : i + 1}</span>
             <div>
               <b>{title}</b>
               {lines[i] && <small role={i === 2 && going && outcome?.pressed === false ? 'alert' : undefined}>{lines[i]}{i === 2 && sent && undo && <> · <button className="app-link app-undo" onClick={unmark}>Not yet?</button></>}</small>}
@@ -195,7 +196,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
       {step === 3 && auto && going && again && !running && <p className="app-next-hint">Press again to send a second application</p>}
       {notice && going && (listed || (extension?.elsewhere && live && step !== 2 && apply && !letter)) && <p className="app-next-hint warn" role="status">{notice}</p>}
       {step === 1 && long && <p className="app-next-hint">Too long for a mail link.</p>}
-      {step !== 2 && live && extension === null && apply && !letter && <p className="app-next-hint">Install the Sifty extension to fill it for you.</p>}
+      {step !== 2 && live && counts !== null && extension === null && apply && !letter && <p className="app-next-hint">Install the Sifty extension to fill it for you.</p>}
       {note && <p className="app-next-hint" role="status">{note}</p>}
       {(showMove || showOpen || showFillAgain || showSearch || showMail || (shut && apply)) && (
         <div className="app-step-links">

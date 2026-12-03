@@ -173,7 +173,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
       <aside className="overview-side">
         <ApplicationSteps
           counts={ready ? { answers: open.length, assumptions: pending.length } : null}
-          words={view && !ready ? (email ? 'Subject and letter' : view.text || 'No questions to answer') : null}
+          words={view && !ready ? (email ? 'Subject and letter' : typing ? 'No questions yet. Paste the form from the employer\'s page.' : view.text || 'No questions to answer') : null}
           letter={letter}
           system={view?.system}
           apply={actions.find((a) => a.key === 'apply')}
