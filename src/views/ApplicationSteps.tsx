@@ -19,6 +19,8 @@ interface Props {
   apply?: VacancyAction
   applied?: VacancyAction
   sent: boolean
+  failed: boolean
+  onRetry: () => void
   held: boolean
   undo: boolean
   employerOpened: boolean
@@ -40,7 +42,7 @@ function answersLine(counts: StepCounts | null, words: string | null): string {
   return [counts.answers > 0 ? plural(counts.answers, 'answer', 'answers') : null, checks].filter(Boolean).join(' · ')
 }
 
-export function ApplicationSteps({ counts, words, system, letter, apply, applied, sent, held, undo, employerOpened, closed, dismiss, onAction, onMove, onLocate }: Props) {
+export function ApplicationSteps({ counts, words, system, letter, apply, applied, sent, failed, onRetry, held, undo, employerOpened, closed, dismiss, onAction, onMove, onLocate }: Props) {
   const extension = useExtension()
   const url = apply?.url ?? ''
   const shut = closed && !sent
@@ -92,7 +94,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   }
 
   useEffect(() => {
-    if (!auto || (sent && !held)) return
+    if (!auto) return
     let live = true
     void submitStatus(auto, url).then((status) => {
       if (live) take(status)
@@ -152,8 +154,9 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const live = !sent && !shut
   const going = live || held
   const outcomeLine = outcome === null ? null : outcome.pressed ? `Submit pressed on ${name}${outcome.at ? ` at ${new Date(outcome.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}. Check the employer's page for the confirmation.` : `Not submitted: ${outcome.reason}`
-  const lines = [answersLine(counts, words), fillLine, sent ? (system ? `Submitted on ${system}` : 'Submitted') : outcomeLine]
-  const done = (i: number) => sent || (i + 1 < step && (i > 0 || (counts !== null && counts.assumptions === 0)))
+  const lines = [answersLine(counts, words), fillLine, sent ? (outcome?.pressed ? (system ? `Submitted on ${system}` : 'Submitted') : 'Applied') : outcomeLine]
+  const broken = (i: number) => i === 0 && failed
+  const done = (i: number) => !broken(i) && (sent || i + 1 < step) && (i > 0 || (counts !== null && counts.assumptions === 0))
   const titles = ['Answers', letter ? 'E-mail' : 'Form', 'Submission']
 
   let next: { label: string; run: () => void; busy?: boolean; off?: boolean } | null = null
@@ -178,11 +181,12 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
     <>
       <ol className="app-steps" aria-label="Steps">
         {titles.map((title, i) => (
-          <li key={title} className={done(i) ? 'done' : !sent && step === i + 1 ? 'now' : 'wait'} aria-current={!sent && step === i + 1 ? 'step' : undefined}>
-            <span className="app-step-n" aria-hidden="true">{done(i) ? '✓' : i + 1}</span>
+          <li key={title} className={broken(i) ? 'fail' : done(i) ? 'done' : !sent && step === i + 1 ? 'now' : 'wait'} aria-current={!sent && step === i + 1 ? 'step' : undefined}>
+            <span className="app-step-n" aria-hidden="true">{broken(i) ? '!' : done(i) ? '✓' : i + 1}</span>
             <div>
               <b>{title}</b>
-              {lines[i] && <small role={i === 2 && going && outcome?.pressed === false ? 'alert' : undefined}>{lines[i]}{i === 2 && sent && undo && <> · <button className="app-link app-undo" onClick={unmark}>Not yet?</button></>}</small>}
+              {broken(i) && <small role="alert">Couldn't prepare answers · <button className="app-link app-undo" onClick={onRetry}>Retry</button></small>}
+              {!broken(i) && lines[i] && <small role={i === 2 && going && outcome?.pressed === false ? 'alert' : undefined}>{lines[i]}{i === 2 && sent && undo && <> · <button className="app-link app-undo" onClick={unmark}>Not yet?</button></>}</small>}
               {i === 1 && fillError && <small role="alert">{fillError}</small>}
               {i === 2 && submitError && <small role="alert">{submitError}</small>}
             </div>

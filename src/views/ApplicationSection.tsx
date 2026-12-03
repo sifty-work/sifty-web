@@ -173,6 +173,8 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
       <aside className="overview-side">
         <ApplicationSteps
           counts={ready ? { answers: open.length, assumptions: pending.length } : null}
+          failed={view?.state === 'failed'}
+          onRetry={() => void retry()}
           words={view && !ready ? (email ? 'Subject and letter' : typing ? 'No questions yet. Paste the form from the employer\'s page.' : view.text || 'No questions to answer') : null}
           letter={letter}
           system={view?.system}
