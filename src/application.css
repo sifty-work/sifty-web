@@ -136,8 +136,7 @@
 .app-page .app-next:hover:not(:disabled){background:#000}
 .app-next-hint{margin-top:12px;font-size:13px;line-height:18px;color:var(--ov-mute)}
 .app-next-hint.warn{color:var(--ink-3)}
-.app-steps .app-not-yet{width:fit-content;margin-top:2px}
-.app-steps .app-not-yet .app-link{font-size:13px;line-height:18px}
+.app-steps .app-undo{font-size:inherit;line-height:inherit}
 .app-steps .dh-menu{left:0;right:auto;width:220px}
 .app-step-links{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px}
 .app-page .app-link{padding:0;border-radius:0;background:none;color:var(--ink-3);font-size:13px;font-weight:400;text-decoration:underline #c8c8cd;text-underline-offset:3px}

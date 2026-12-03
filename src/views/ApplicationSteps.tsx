@@ -152,8 +152,8 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const live = !sent && !shut
   const going = live || held
   const outcomeLine = outcome === null ? null : outcome.pressed ? `Submit pressed on ${name}${outcome.at ? ` at ${new Date(outcome.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}. Check the employer's page for the confirmation.` : `Not submitted: ${outcome.reason}`
-  const lines = [answersLine(counts, words), fillLine, sent ? null : outcomeLine]
-  const titles = ['Answers', letter ? 'Send the e-mail' : 'Fill the form', 'Applied']
+  const lines = [answersLine(counts, words), fillLine, sent ? (system ? `Submitted on ${system}` : 'Submitted') : outcomeLine]
+  const titles = ['Prepare answers', letter ? 'Send the e-mail' : 'Fill the form', 'Submit']
 
   let next: { label: string; run: () => void; busy?: boolean; off?: boolean } | null = null
   if (shut) next = null
@@ -181,8 +181,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
             <span className="app-step-n" aria-hidden="true">{i + 1}</span>
             <div>
               <b>{title}</b>
-              {i === 2 && sent && undo && <div className="app-not-yet"><button className="app-link" onClick={unmark}>Not yet?</button></div>}
-              {lines[i] && <small role={i === 2 && going && outcome?.pressed === false ? 'alert' : undefined}>{lines[i]}</small>}
+              {lines[i] && <small role={i === 2 && going && outcome?.pressed === false ? 'alert' : undefined}>{lines[i]}{i === 2 && sent && undo && <> · <button className="app-link app-undo" onClick={unmark}>Not yet?</button></>}</small>}
               {i === 1 && fillError && <small role="alert">{fillError}</small>}
               {i === 2 && submitError && <small role="alert">{submitError}</small>}
             </div>
