@@ -82,5 +82,5 @@
 .signin-site a:hover{color:var(--si-ink)}
 .signin-price s{display:inline-flex;align-items:baseline;gap:8px;text-decoration:none;white-space:nowrap}
 .signin-price:has(s){flex-wrap:wrap;row-gap:10px}
-.signin-price s+em{white-space:nowrap}
+.signin-price s+em{white-space:nowrap;color:#7fd08a}
 .signin-price s b,.signin-price s span{text-decoration:line-through;text-decoration-thickness:2px;color:var(--si-quiet)}
