@@ -16,6 +16,11 @@ export function ShortlistActions({ actions, onApply, onAction, reasonsOpen, onRe
 
   const dismiss = actions.find((a) => a.key === 'dismiss')
   const withReasons = !!dismiss?.reasons?.length
+  const choose = (r: NonNullable<VacancyAction['reasons']>[number]) => {
+    const move = r.to && actions.find((a) => a.key !== 'dismiss' && a.to === r.to)
+    if (move) onAction(move.key)
+    else onAction('dismiss', r.reason)
+  }
 
   return (
     <div className="ov-btns">
@@ -33,7 +38,7 @@ export function ShortlistActions({ actions, onApply, onAction, reasonsOpen, onRe
           {reasonsOpen && dismiss.reasons && (
             <div className="dh-menu" role="menu">
               {dismiss.reasons.map((r) => (
-                <button key={r.reason} role="menuitem" onClick={() => { onReasonsOpen(false); onAction('dismiss', r.reason) }}>
+                <button key={r.label} role="menuitem" onClick={() => { onReasonsOpen(false); choose(r) }}>
                   {r.label}
                 </button>
               ))}

@@ -195,7 +195,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
       </ol>
       {next && <button className="app-next" disabled={next.busy || next.off} onClick={next.run}>{next.label}</button>}
       {shut && <p className="app-next-hint" role="status">The employer closed this posting, so it can't be applied to.</p>}
-      {shut && dismiss && <button className="app-next" onClick={() => onAction('dismiss', 'vacancy is closed')}>Remove from Shortlist</button>}
+      {shut && dismiss && <button className="app-next" onClick={() => onAction('dismiss', 'closed')}>Remove from Shortlist</button>}
       {step === 3 && auto && going && counts !== null && counts.assumptions > 0 && <p className="app-next-hint">Confirm the {plural(counts.assumptions, 'assumption', 'assumptions')} first.</p>}
       {step === 3 && auto && going && again && !running && <p className="app-next-hint">Press again to send a second application</p>}
       {notice && going && (listed || (extension?.elsewhere && live && step !== 2 && apply && !letter)) && <p className="app-next-hint warn" role="status">{notice}</p>}

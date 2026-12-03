@@ -53,6 +53,7 @@ export type AttentionInfo = components['schemas']['Attention']
 export type StatusResponse = components['schemas']['StatusResp']
 export type StatusExtra = components['schemas']['StatusExtra']
 export type DecisionRequest = components['schemas']['DecisionReq']
+export type DismissReason = NonNullable<DecisionRequest['reason']>
 export type DecisionResponse = components['schemas']['DecisionResp']
 export type Exclusion = components['schemas']['Exclusion']
 export type RoleTitle = components['schemas']['RoleTitle']
