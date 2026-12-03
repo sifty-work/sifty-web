@@ -604,7 +604,7 @@ export function deleteAccount(id: number): Promise<void> {
   return request<void>('DELETE', `/api/admin/accounts/${id}`)
 }
 
-export type FlagState = components['schemas']['State']
+export type FlagState = components['schemas']['FlagState']
 
 export function getFlags(): Promise<Record<string, boolean>> {
   return request<components['schemas']['flagsResp']>('GET', '/api/flags').then((r) => r.flags)

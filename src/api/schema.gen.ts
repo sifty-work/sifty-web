@@ -1482,6 +1482,19 @@ export interface components {
             score: number | null;
             text: string;
         };
+        FlagChange: {
+            accounts: number[] | null;
+            global: boolean | null;
+        };
+        FlagState: {
+            accounts: number[];
+            default: boolean;
+            description: string;
+            expires: string;
+            global: boolean;
+            locked: boolean;
+            name: string;
+        };
         Hours: {
             weekly?: number | null;
             weeklyMax?: number | null;
@@ -1880,15 +1893,6 @@ export interface components {
             max_age_months: number | null;
             sources: components["schemas"]["Source"][];
         };
-        State: {
-            accounts: number[];
-            default: boolean;
-            description: string;
-            expires: string;
-            global: boolean;
-            locked: boolean;
-            name: string;
-        };
         StatusExtra: {
             attention: components["schemas"]["Attention"] | null;
             /** Format: int64 */
@@ -2014,7 +2018,7 @@ export interface components {
             values: string[];
         };
         flagStates: {
-            flags: components["schemas"]["State"][];
+            flags: components["schemas"]["FlagState"][];
         };
         flagsResp: {
             flags: {
@@ -2430,7 +2434,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Change"];
+                "application/json": components["schemas"]["FlagChange"];
             };
         };
         responses: {
