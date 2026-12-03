@@ -8,6 +8,7 @@ import { announce, failure, retract, type Note } from '../state/messages.ts'
 import { Icon } from './Icon.tsx'
 import { Refusal } from './Refusal.tsx'
 import { AccountsPanel, WaitlistPanel } from './AccountsPanel.tsx'
+import { FeaturesPanel } from './FeaturesPanel.tsx'
 import { AdvancedPanel } from './AdvancedPanel.tsx'
 import { LogsPanel } from './LogsPanel.tsx'
 import { ModelsPanel } from './ModelsPanel.tsx'
@@ -159,6 +160,7 @@ export function SourcesPage({ startPanel, opened, section, status, applyStatus, 
       panels: [
         { id: 'accounts', label: 'Accounts', body: <AccountsPanel /> },
         { id: 'waitlist', label: 'Waitlist', body: <WaitlistPanel /> },
+        { id: 'features', label: 'Features', body: <FeaturesPanel /> },
       ],
     },
   ]

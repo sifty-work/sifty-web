@@ -1,5 +1,6 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { type AccessChallenge, changePassword, confirmSignUp, getAccessChallenge, GoneError, joinWaitlist, signIn, signUp } from '../api/client.ts'
+import { useFlag } from '../state/flags.ts'
 import { describe } from '../state/messages.ts'
 import { confirmToken, PROVIDER_NAMES, useSignIn } from '../state/signin.ts'
 import { Brand } from './Brand.tsx'
@@ -228,6 +229,7 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
   const [error, setError] = useState(hint)
   const passwordRef = useRef<HTMLInputElement>(null)
   const { providers, note } = useSignIn()
+  const open = useFlag('signup')
   const via = (or: string) => providers.length > 0 && (
     <div className="signin-providers">
       {providers.map((p) => <a key={p} className="provider" href={`/api/oauth/${p}/start`}>{MARKS[p]}Continue with {PROVIDER_NAMES[p]}</a>)}
@@ -278,7 +280,7 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
                 <li>{TICK}<span>Collects, scores and drafts answers with your own model.</span></li>
                 <li className="signin-req"><span className="signin-dot" /><span>Needs Chrome on a computer.</span></li>
               </ul>
-              <button className="primary" type="button" onClick={() => switchTo('up')}>Create account</button>
+              {open && <button className="primary" type="button" onClick={() => switchTo('up')}>Create account</button>}
             </section>
             <div className="signin-rule" />
             <section className="signin-plan signin-soon">
@@ -293,7 +295,7 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
             </section>
           </div>
           <p className="signin-foot">Have an account? <button type="button" onClick={() => switchTo('in')}>Sign in</button></p>
-        </> : mode === 'up' ? <>
+        </> : mode === 'up' && open ? <>
           {via('or with your e-mail')}
           <SignUpForm onSent={(email) => { setSent(email); setMode('sent') }} />
           <p className="signin-foot"><button type="button" onClick={() => switchTo('plans')}>Back</button></p>
@@ -304,7 +306,7 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
           </div>
           <p className="signin-foot"><button type="button" onClick={() => switchTo('in')}>Back to sign in</button></p>
         </> : mode === 'confirm' && confirmToken !== null ? <>
-          <ConfirmForm token={confirmToken} onAgain={() => switchTo('up')} />
+          {open ? <ConfirmForm token={confirmToken} onAgain={() => switchTo('up')} /> : open === false && <p className="signin-error" role="alert">Sign-up is closed</p>}
           <p className="signin-foot">Have an account? <button type="button" onClick={() => switchTo('in')}>Sign in</button></p>
         </> : mode === 'in' ? <>
           {via('or with your login')}
