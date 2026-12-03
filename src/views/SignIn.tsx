@@ -227,6 +227,7 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
   const [password, setPassword] = useState('')
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState(hint)
+  const [notice, setNotice] = useState('')
   const passwordRef = useRef<HTMLInputElement>(null)
   const { providers, note } = useSignIn()
   const open = useFlag('signup')
@@ -239,7 +240,8 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
 
   useEffect(() => {
     if (!note) return
-    setError(note.text)
+    if (note.kind === 'report') setNotice(note.text)
+    else setError(note.text)
     setMode((m) => m === 'change' ? m : 'in')
   }, [note])
 
@@ -247,6 +249,7 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
     e.preventDefault()
     setWaiting(true)
     setError('')
+    setNotice('')
     try {
       await signIn(login, password)
       location.reload()
@@ -309,6 +312,7 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
           {open ? <ConfirmForm token={confirmToken} onAgain={() => switchTo('up')} /> : open === false && <p className="signin-error" role="alert">Sign-up is closed</p>}
           <p className="signin-foot">Have an account? <button type="button" onClick={() => switchTo('in')}>Sign in</button></p>
         </> : mode === 'in' ? <>
+          {notice && <p className="signin-joined" role="status">{notice}</p>}
           {via('or with your login')}
           <form key="in" onSubmit={(e) => void submit(e)}>
             <label>
