@@ -249,6 +249,7 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
     e.preventDefault()
     setWaiting(true)
     setError('')
+    setNotice('')
     try {
       await signIn(login, password)
       location.reload()
