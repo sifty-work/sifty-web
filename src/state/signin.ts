@@ -30,5 +30,5 @@ function returnNote(info: VersionInfo | null | undefined): Note | null {
   if (back === null || info === undefined) return null
   if (back.linked) return { kind: 'report', text: `${PROVIDER_NAMES[back.code]} connected.` }
   const said = info?.signInMessages && Object.hasOwn(info.signInMessages, back.code) ? info.signInMessages[back.code] : undefined
-  return { kind: 'failure', text: typeof said === 'string' && said.trim() ? said : GENERIC }
+  return { kind: back.code === 'waitlisted' ? 'report' : 'failure', text: typeof said === 'string' && said.trim() ? said : GENERIC }
 }
