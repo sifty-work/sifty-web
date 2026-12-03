@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { useDismiss } from '../dismiss.ts'
 import type { VacancyAction } from '../api/client.ts'
 import { plural } from './ApplicationEdit.tsx'
 import { copyLetter, mailtoUrl, tooLongForMail, type Letter } from '../state/mail.ts'
@@ -57,10 +56,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const [running, setRunning] = useState(false)
   const [again, setAgain] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const menuBox = useRef<HTMLDivElement>(null)
   const started = useRef<string | null>(null)
-  useDismiss(menuOpen, () => setMenuOpen(false), menuBox)
   const step: Step = sent ? 3 : chosen
   const name = system || 'the form'
 
@@ -155,16 +151,8 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const fillLine = letter ? letter.address : filled ? `Filled on ${name}. Check it there and submit.` : [system, auto ? 'auto-fill' : null].filter(Boolean).join(', ')
   const live = !sent && !shut
   const going = live || held
-  const choices = sent ? [] : [
-    dismiss ? { label: 'The posting is closed', run: () => onAction('dismiss', 'vacancy is closed') } : null,
-    dismiss ? { label: 'I changed my mind', run: () => onAction('dismiss', 'not suitable') } : null,
-    applied ? { label: 'I applied outside Sifty', run: () => onMove('applied') } : null,
-  ]
-  const items = choices.filter((c) => c !== null)
-  const menu = items.length > 0 && live && outcome?.pressed !== true
   const outcomeLine = outcome === null ? null : outcome.pressed ? `Submit pressed on ${name}${outcome.at ? ` at ${new Date(outcome.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}. Check the employer's page for the confirmation.` : `Not submitted: ${outcome.reason}`
-  const submitLine = outcome === null && !menu ? 'Not yet' : outcomeLine
-  const lines = [answersLine(counts, words), fillLine, sent ? null : submitLine]
+  const lines = [answersLine(counts, words), fillLine, sent ? null : outcomeLine]
   const titles = ['Answers', letter ? 'Send the e-mail' : 'Fill the form', 'Applied']
 
   let next: { label: string; run: () => void; busy?: boolean; off?: boolean } | null = null
@@ -193,16 +181,6 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
             <span className="app-step-n" aria-hidden="true">{i + 1}</span>
             <div>
               <b>{title}</b>
-              {i === 2 && menu && (
-                <div className="dh-menu-wrap app-not-yet" ref={menuBox}>
-                  <button className="app-link" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>Not yet ▾</button>
-                  {menuOpen && (
-                    <div className="dh-menu" role="menu">
-                      {items.map((c) => <button key={c.label} role="menuitem" onClick={() => { setMenuOpen(false); c.run() }}>{c.label}</button>)}
-                    </div>
-                  )}
-                </div>
-              )}
               {i === 2 && sent && undo && <div className="app-not-yet"><button className="app-link" onClick={unmark}>Not yet?</button></div>}
               {lines[i] && <small role={i === 2 && going && outcome?.pressed === false ? 'alert' : undefined}>{lines[i]}</small>}
               {i === 1 && fillError && <small role="alert">{fillError}</small>}
