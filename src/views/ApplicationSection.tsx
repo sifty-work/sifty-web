@@ -101,6 +101,8 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
   }
   const actions = vacancy.actions ?? []
   const ready = view?.state === 'ready' || view?.state === 'checking' || view?.state === 'unchecked'
+  const problem = view && action === 'Retry preparation' && (view.state === 'failed' || view.state === 'unchecked') ? { text: view.text, failed: view.state === 'failed' } : null
+  const [retrying, setRetrying] = useState(false)
   const hasApply = actions.some((a) => a.key === 'apply')
   const closed = view?.state === 'closed'
   const direct = action === DIRECT_ACTION && !hasApply && !closed
@@ -123,7 +125,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
         <header className="ov-head">
           <h1>Application</h1>
           {view && view.fields.length > 0 && summary && <div className="ov-meta">{summary}</div>}
-          {ready && view.text && <p className="muted">{view.text}</p>}
+          {ready && view.text && !problem && <p className="muted">{view.text}</p>}
         </header>
         {state.status === 'loading' && <p className="muted">Loading…</p>}
         {state.status === 'error' && <Refusal note={failure(state.message)} />}
@@ -167,8 +169,9 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
       <aside className="overview-side">
         <ApplicationSteps
           counts={ready ? { answers: open.length, assumptions: pending.length } : null}
-          failed={view?.state === 'failed'}
-          onRetry={() => void retry()}
+          problem={problem}
+          retrying={retrying}
+          onRetry={() => { setRetrying(true); void Promise.all([retry(), new Promise((r) => setTimeout(r, 700))]).then(() => setRetrying(false)) }}
           words={view && !ready ? (email ? 'Subject and letter' : typing ? 'No questions yet. Paste the form from the employer\'s page.' : view.text || 'No questions to answer') : null}
           letter={letter}
           system={view?.system}
