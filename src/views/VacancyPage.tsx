@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useFlag } from '../state/flags.ts'
 import { CompanyRole, SkillAnswer, VacancyAction, VacancyView } from '../api/client.ts'
 import { SessionDecision } from '../state/decisions.ts'
 import { ApplicationSection } from './ApplicationSection.tsx'
@@ -133,7 +134,8 @@ export function VacancyPage({ view, sessionDecision, onAction, onMove, employerO
 const WARNING: Record<VacancyView['warnings'][number]['kind'], string> = { scam: 'Possible scam', fee: 'Asks for a fee', complaint: 'Complaints mentioned' }
 
 function Warnings({ warnings }: { warnings: VacancyView['warnings'] }) {
-  const shown = warnings.filter((w) => Object.hasOwn(WARNING, w.kind))
+  const on = useFlag('vacancy_warnings')
+  const shown = !on ? [] : warnings.filter((w) => Object.hasOwn(WARNING, w.kind))
   if (shown.length === 0) return null
   return (
     <section className="ov-section ov-warnings" aria-label="Warnings">
