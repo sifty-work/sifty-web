@@ -20,8 +20,8 @@ No borders: surfaces are told apart by fill, not by lines. Only the toast has a 
 
 ## Changes and releases
 
-- `main` is always releasable. Nobody pushes to it directly.
+- `main` is always releasable. Nobody pushes commits to it directly; the releaser pushes only the release tag.
 - One feature, one branch, one pull request. Fixes and chores also go through a pull request. Name a branch descriptively, without a prefix or a number (for example `place-typeahead`); the commit title says whether it is a feature or a fix.
-- A pull request merges only after CI is green and an independent reviewer has approved it. The reviewer is not its author. Merge by squash.
+- A pull request merges only after CI is green (until CI exists: after `npm run check` and `npm run build` pass) and an independent reviewer has approved it. The reviewer is not its author. Merge by squash.
 - A new feature that users can see ships behind a feature flag that is off by default. The server reports the flags; the client hides whatever is off.
 - Releases are cut from `main` (see README). Old release branches are not continued.
