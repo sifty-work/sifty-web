@@ -327,6 +327,7 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
           <PasswordForm onChanged={() => onChanged?.()} />
           <p className="signin-foot"><button type="button" onClick={onSignOut}>Sign out</button></p>
         </>}
+        {(mode === 'in' || mode === 'plans') && <footer className="signin-site"><a href="https://github.com/sifty-work" target="_blank" rel="noopener noreferrer">GitHub</a></footer>}
       </div>
     </main>
   )
