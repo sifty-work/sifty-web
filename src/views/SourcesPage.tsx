@@ -7,7 +7,7 @@ import { type UseRemoteResult } from '../state/work.ts'
 import { announce, failure, retract, type Note } from '../state/messages.ts'
 import { Icon } from './Icon.tsx'
 import { Refusal } from './Refusal.tsx'
-import { AccountsPanel, RequestsPanel, WaitlistPanel } from './AccountsPanel.tsx'
+import { AccountsPanel, WaitlistPanel } from './AccountsPanel.tsx'
 import { AdvancedPanel } from './AdvancedPanel.tsx'
 import { LogsPanel } from './LogsPanel.tsx'
 import { ModelsPanel } from './ModelsPanel.tsx'
@@ -27,8 +27,6 @@ interface Props {
   applyStatus: (data: StatusExtra) => void
   statusText: string | null
   work: UseRemoteResult<WorkResponse>
-  pendingRequests: number
-  onAccountsChanged: () => void
 }
 
 const INTERVAL_OPTIONS = [
@@ -42,7 +40,7 @@ const INTERVAL_OPTIONS = [
   { label: '7 days', value: '168h' },
 ]
 
-export function SourcesPage({ startPanel, opened, section, status, applyStatus, statusText, work, pendingRequests, onAccountsChanged }: Props) {
+export function SourcesPage({ startPanel, opened, section, status, applyStatus, statusText, work }: Props) {
   const admin = useContext(AdminContext)
   const { state, add, toggle, remove, updateSchedule, setAgeLimit, addNote } = useSources()
   const [nameVal, setNameVal] = useState('')
@@ -159,8 +157,7 @@ export function SourcesPage({ startPanel, opened, section, status, applyStatus, 
     {
       title: 'Administration',
       panels: [
-        { id: 'requests', label: pendingRequests > 0 ? `Requests · ${pendingRequests}` : 'Requests', body: <RequestsPanel onChanged={onAccountsChanged} /> },
-        { id: 'accounts', label: 'Accounts', body: <AccountsPanel onChanged={onAccountsChanged} /> },
+        { id: 'accounts', label: 'Accounts', body: <AccountsPanel /> },
         { id: 'waitlist', label: 'Waitlist', body: <WaitlistPanel /> },
       ],
     },

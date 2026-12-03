@@ -3,7 +3,7 @@
 .signin-panel{position:relative;z-index:2;width:100%;max-width:320px}
 .signin .brand{width:fit-content;margin:5px auto 0;transform:scale(1.55);transform-origin:center}
 .signin-tag{text-align:center;text-wrap:balance;font-size:19px;line-height:26px;font-weight:600;color:var(--si-ink);margin:28px -60px 0}
-.signin-tag+form,.signin-tag+.signin-providers{margin-top:40px}
+.signin-tag+form,.signin-tag+.signin-providers,.signin-tag+.signin-done{margin-top:40px}
 .signin-providers{display:grid;gap:8px}
 .signin .provider{display:flex;align-items:center;justify-content:center;gap:10px;padding:12px;border-radius:8px;background:var(--si-raised);color:var(--si-ink);font-size:15px;font-weight:500}
 .signin .provider:hover{background:var(--si-raised-hover);color:var(--si-ink)}
@@ -17,6 +17,10 @@
 .signin .primary{margin-top:6px;padding:12px;font-size:15px;font-weight:500;background:var(--si-ink);color:#141416}
 .signin .primary:hover:not(:disabled){background:#fff}
 .signin-error{margin:0;font-size:13px;line-height:1.45;color:var(--error)}
+.signin-done{display:grid;gap:14px;text-align:center}
+.signin-done h2{margin:0;font-size:17px;line-height:22px;font-weight:600}
+.signin-done h2+p,.signin-lead{margin:0;font-size:15px;line-height:22px;color:var(--si-soft)}
+.signin-done b{font-weight:500;color:var(--si-ink)}
 .signin-foot{text-align:center;font-size:14px;line-height:18px;color:var(--si-quiet);margin:36px 0 0}
 .signin-foot button{padding:12px 2px;margin:-12px -2px;background:none;font-size:inherit;font-weight:400;color:var(--si-ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--si-card-text)}
 .signin-foot button:hover{background:none;color:#fff}
@@ -29,7 +33,7 @@
 .signin-plans{display:grid;grid-template-columns:1fr 1px 1fr;gap:56px;margin-top:56px}
 .signin-rule{background:linear-gradient(#0000,#3a3a40 20%,#3a3a40 80%,#0000)}
 .signin-plan h2{display:flex;align-items:center;gap:10px;margin:0;font-size:17px;line-height:22px;font-weight:600;color:var(--si-ink)}
-.signin-plan h2 em{font-style:normal;font-size:12px;font-weight:500;color:var(--si-soft)}
+.signin-plan h2 em,.signin-price em{font-style:normal;font-size:12px;font-weight:500;color:var(--si-soft)}
 .signin-price{display:flex;align-items:baseline;gap:8px;margin:14px 0 0;line-height:1}
 .signin-price b{font-size:52px;font-weight:600;letter-spacing:-.03em;color:#fff;font-variant-numeric:tabular-nums}
 .signin-price span{font-size:16px;color:var(--si-quiet)}

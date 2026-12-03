@@ -1,37 +1,11 @@
 import { Fragment, useState } from 'react'
-import { type Account, approveRequest, declineRequest, deleteAccount, deleteWaitlistEntry, listAccessRequests, listAccounts, listWaitlist, patchAccount, resetAccountPassword } from '../api/client.ts'
+import { type Account, deleteAccount, deleteWaitlistEntry, listAccounts, listWaitlist, patchAccount, resetAccountPassword } from '../api/client.ts'
 import { useAccountList } from '../state/accounts.ts'
 import { Modal } from './Dialogs.tsx'
 import { Icon } from './Icon.tsx'
 import { Refusal } from './Refusal.tsx'
 import { Band, Row, SettingsHead, Switch } from './SettingsBand.tsx'
 import { shortDate } from './format.ts'
-
-export function RequestsPanel({ onChanged }: { onChanged: () => void }) {
-  const { rows, notes, loadNote, act } = useAccountList(listAccessRequests, onChanged)
-  const [models, setModels] = useState<Record<number, boolean>>({})
-
-  return (
-    <div className="accounts">
-      <SettingsHead title="Access requests" lead="People who asked for an account. They can sign in once you approve them." />
-      <Band title="Waiting" note="Decline removes the request and frees its login.">
-        <Refusal note={loadNote} />
-        {rows?.length === 0 && <p className="muted">No requests waiting.</p>}
-        {rows?.map((r) => (
-          <Fragment key={r.id}>
-            <Row label={r.login} small={r.email} note={`Asked ${shortDate(r.requestedAt ?? r.createdAt)}`}>
-              <span className="band-note">Mac Mini model</span>
-              <Switch on={models[r.id] ?? false} label={`Mac Mini model for ${r.login}`} onChange={(on) => setModels({ ...models, [r.id]: on })} />
-              <button className="primary" onClick={() => void act(r.id, () => approveRequest(r.id, models[r.id] ?? false))}>Approve</button>
-              <button className="no-button" onClick={() => void act(r.id, () => declineRequest(r.id))}>Decline</button>
-            </Row>
-            <Refusal note={notes[r.id]} />
-          </Fragment>
-        ))}
-      </Band>
-    </div>
-  )
-}
 
 export function WaitlistPanel() {
   const { rows, notes, loadNote, act } = useAccountList(listWaitlist)
@@ -55,8 +29,8 @@ export function WaitlistPanel() {
   )
 }
 
-export function AccountsPanel({ onChanged }: { onChanged: () => void }) {
-  const { rows, notes, loadNote, act } = useAccountList(listAccounts, onChanged)
+export function AccountsPanel() {
+  const { rows, notes, loadNote, act } = useAccountList(listAccounts)
   const [reset, setReset] = useState<{ login: string; password: string } | null>(null)
   const [copied, setCopied] = useState(false)
   const [doomed, setDoomed] = useState<Account | null>(null)

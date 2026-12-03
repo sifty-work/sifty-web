@@ -6,18 +6,17 @@ export const PROVIDER_NAMES: Record<string, string> = { google: 'Google', github
 
 const GENERIC = 'Something went wrong. Try again.'
 
-const back = (() => {
-  const query = new URLSearchParams(location.search)
-  const link = query.get('link')
-  const code = link ?? query.get('signin')
-  if (query.has('link') || query.has('signin')) {
-    query.delete('link')
-    query.delete('signin')
-    const rest = query.toString()
-    history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : '') + location.hash)
-  }
-  return code === null ? null : { code, linked: link !== null && Object.hasOwn(PROVIDER_NAMES, link) }
-})()
+const query = new URLSearchParams(location.search)
+const [link, signin, confirm] = ['link', 'signin', 'confirm'].map((name) => query.get(name))
+if (link !== null || signin !== null || confirm !== null) {
+  for (const name of ['link', 'signin', 'confirm']) query.delete(name)
+  const rest = query.toString()
+  history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : '') + location.hash)
+}
+const code = link ?? signin
+const back = code === null ? null : { code, linked: link !== null && Object.hasOwn(PROVIDER_NAMES, link) }
+
+export const confirmToken = confirm
 
 export const serverVersion = getVersion().catch(() => null)
 

@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
-import { type AccessChallenge, changePassword, getAccessChallenge, joinWaitlist, signIn } from '../api/client.ts'
+import { type AccessChallenge, changePassword, confirmSignUp, getAccessChallenge, GoneError, joinWaitlist, signIn, signUp } from '../api/client.ts'
 import { describe } from '../state/messages.ts'
-import { PROVIDER_NAMES, useSignIn } from '../state/signin.ts'
+import { confirmToken, PROVIDER_NAMES, useSignIn } from '../state/signin.ts'
 import { Brand } from './Brand.tsx'
 import { SignInBackdrop } from './SignInBackdrop.tsx'
 
@@ -114,6 +114,73 @@ function Waitlist() {
   )
 }
 
+function SignUpForm({ onSent }: { onSent: (email: string) => void }) {
+  const [email, setEmail] = useState('')
+  const [waiting, setWaiting] = useState(false)
+  const [error, setError] = useState('')
+  const proof = useProof(setError)
+
+  async function send(e: FormEvent) {
+    e.preventDefault()
+    if (waiting) return
+    setWaiting(true)
+    setError('')
+    if (await proof.send((p) => signUp({ email, ...p }))) onSent(email)
+    else setWaiting(false)
+  }
+
+  return (
+    <form key="up" onSubmit={(e) => void send(e)}>
+      <label>
+        E-mail
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} onFocus={proof.start} autoComplete="email" autoFocus required />
+      </label>
+      <button className="primary" type="submit" aria-busy={waiting}>{waiting ? 'Sending…' : 'Create account'}</button>
+      {error && <p className="signin-error" role="alert">{error}</p>}
+      {proof.field}
+    </form>
+  )
+}
+
+function ConfirmForm({ token, onAgain }: { token: string; onAgain: () => void }) {
+  const [password, setPassword] = useState('')
+  const [waiting, setWaiting] = useState(false)
+  const [error, setError] = useState('')
+  const [gone, setGone] = useState(false)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setWaiting(true)
+    setError('')
+    try {
+      await confirmSignUp(token, password)
+      location.reload()
+    } catch (err) {
+      setError(describe(err))
+      setGone(err instanceof GoneError)
+      setWaiting(false)
+    }
+  }
+
+  if (gone) return (
+    <div className="signin-done">
+      <p className="signin-error" role="alert">{error}</p>
+      <button className="primary" type="button" onClick={onAgain}>Sign up again</button>
+    </div>
+  )
+  return (
+    <form key="confirm" onSubmit={(e) => void submit(e)}>
+      <p className="signin-lead">Set a password to finish creating your account.</p>
+      <label>
+        Password
+        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder="At least 12 characters" autoFocus />
+      </label>
+      <button className="primary" type="submit" disabled={waiting}>{waiting ? 'Creating…' : 'Create account'}</button>
+      {error && <p className="signin-error" role="alert">{error}</p>}
+    </form>
+  )
+}
+
 export function PasswordForm({ onChanged, children }: { onChanged: () => void; children?: ReactNode }) {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -150,20 +217,21 @@ export function PasswordForm({ onChanged, children }: { onChanged: () => void; c
   )
 }
 
-type Mode = 'in' | 'plans' | 'change'
+type Mode = 'in' | 'plans' | 'up' | 'sent' | 'confirm' | 'change'
 
 export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: string; change?: boolean; onChanged?: () => void; onSignOut?: () => void }) {
-  const [mode, setMode] = useState<Mode>(change ? 'change' : 'in')
+  const [mode, setMode] = useState<Mode>(change ? 'change' : confirmToken !== null ? 'confirm' : 'in')
+  const [sent, setSent] = useState('')
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState(hint)
   const passwordRef = useRef<HTMLInputElement>(null)
   const { providers, note } = useSignIn()
-  const via = providers.length > 0 && (
+  const via = (or: string) => providers.length > 0 && (
     <div className="signin-providers">
       {providers.map((p) => <a key={p} className="provider" href={`/api/oauth/${p}/start`}>{MARKS[p]}Continue with {PROVIDER_NAMES[p]}</a>)}
-      <p className="signin-or">or with your login</p>
+      <p className="signin-or">{or}</p>
     </div>
   )
 
@@ -204,13 +272,13 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
           <div className="signin-plans">
             <section className="signin-plan">
               <h2>Your own AI key</h2>
-              <p className="signin-price"><b>€4.99</b><span>/ month</span></p>
+              <p className="signin-price"><b>€4.99</b><span>/ month</span><em>Free during beta</em></p>
               <ul>
                 <li>{TICK}<span>Your key stays in the Sifty extension in your browser, never on our server.</span></li>
                 <li>{TICK}<span>Collects, scores and drafts answers with your own model.</span></li>
                 <li className="signin-req"><span className="signin-dot" /><span>Needs Chrome on a computer.</span></li>
               </ul>
-              <button className="primary" type="button" disabled>Create account</button>
+              <button className="primary" type="button" onClick={() => switchTo('up')}>Create account</button>
             </section>
             <div className="signin-rule" />
             <section className="signin-plan signin-soon">
@@ -225,11 +293,24 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
             </section>
           </div>
           <p className="signin-foot">Have an account? <button type="button" onClick={() => switchTo('in')}>Sign in</button></p>
+        </> : mode === 'up' ? <>
+          {via('or with your e-mail')}
+          <SignUpForm onSent={(email) => { setSent(email); setMode('sent') }} />
+          <p className="signin-foot"><button type="button" onClick={() => switchTo('plans')}>Back</button></p>
+        </> : mode === 'sent' ? <>
+          <div className="signin-done" role="status">
+            <h2>Check your mail</h2>
+            <p>We sent a link to <b>{sent}</b>. Open it within 24 hours to set your password.</p>
+          </div>
+          <p className="signin-foot"><button type="button" onClick={() => switchTo('in')}>Back to sign in</button></p>
+        </> : mode === 'confirm' && confirmToken !== null ? <>
+          <ConfirmForm token={confirmToken} onAgain={() => switchTo('up')} />
+          <p className="signin-foot">Have an account? <button type="button" onClick={() => switchTo('in')}>Sign in</button></p>
         </> : mode === 'in' ? <>
-          {via}
+          {via('or with your login')}
           <form key="in" onSubmit={(e) => void submit(e)}>
             <label>
-              Login
+              Login or e-mail
               <input value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="username" autoFocus />
             </label>
             <label>

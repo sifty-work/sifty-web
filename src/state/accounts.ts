@@ -3,7 +3,7 @@ import { failure, type Note } from './messages.ts'
 
 export const AdminContext = createContext(false)
 
-export function useAccountList<T>(read: () => Promise<T[]>, onChanged?: () => void) {
+export function useAccountList<T>(read: () => Promise<T[]>) {
   const [rows, setRows] = useState<T[] | null>(null)
   const [notes, setNotes] = useState<Record<number, Note>>({})
   const [loadNote, setLoadNote] = useState<Note | null>(null)
@@ -28,8 +28,7 @@ export function useAccountList<T>(read: () => Promise<T[]>, onChanged?: () => vo
       return
     }
     await load()
-    onChanged?.()
-  }, [load, onChanged])
+  }, [load])
 
   return { rows, notes, loadNote, act }
 }

@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/access-requests/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["postApiAccess-requestsConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/access/challenge": {
         parameters: {
             query?: never;
@@ -94,54 +110,6 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["postApiAdminAccountsIdReset-password"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getApiAdminRequests"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/requests/{id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["postApiAdminRequestsIdApprove"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/requests/{id}/decline": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["postApiAdminRequestsIdDecline"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1147,14 +1115,6 @@ export interface components {
         AbsentSkill: {
             name: string;
         };
-        AccessRequest: {
-            challenge: string;
-            email: string;
-            login: string;
-            nonce: string;
-            password: string;
-            website: string;
-        };
         Account: {
             admin: boolean;
             createdAt: string;
@@ -1165,7 +1125,6 @@ export interface components {
             lastSignIn: string;
             login: string;
             models: boolean;
-            requestedAt?: string;
             you: boolean;
         };
         Action: {
@@ -1287,6 +1246,10 @@ export interface components {
             equityOnTop: boolean | null;
             grossNet?: string;
             period?: string;
+        };
+        ConfirmRequest: {
+            password: string;
+            token: string;
         };
         ConfirmedFact: {
             have: boolean;
@@ -1813,6 +1776,12 @@ export interface components {
             /** Format: int64 */
             id: number;
         };
+        SignUpRequest: {
+            challenge: string;
+            email: string;
+            nonce: string;
+            website: string;
+        };
         Skill: {
             level?: string;
             name: string;
@@ -1882,8 +1851,6 @@ export interface components {
             models?: components["schemas"]["ModelsStatus"] | null;
             nextRun: string | null;
             offline: boolean;
-            /** Format: int64 */
-            pendingRequests: number;
             recovered: components["schemas"]["RecoveredFile"][];
             version: string;
         };
@@ -1962,9 +1929,6 @@ export interface components {
         addSourceReq: {
             name: string;
             url: string;
-        };
-        approveReq: {
-            models: boolean;
         };
         challengeResp: {
             /** Format: int64 */
@@ -2200,7 +2164,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AccessRequest"];
+                "application/json": components["schemas"]["SignUpRequest"];
             };
         };
         responses: {
@@ -2210,6 +2174,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    "postApiAccess-requestsConfirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["signedIn"];
+                };
             };
             "4XX": components["responses"]["Error"];
         };
@@ -2342,69 +2331,6 @@ export interface operations {
                         [key: string]: string;
                     };
                 };
-            };
-            "4XX": components["responses"]["Error"];
-        };
-    };
-    getApiAdminRequests: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["accountList"];
-                };
-            };
-            "4XX": components["responses"]["Error"];
-        };
-    };
-    postApiAdminRequestsIdApprove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["approveReq"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            "4XX": components["responses"]["Error"];
-        };
-    };
-    postApiAdminRequestsIdDecline: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             "4XX": components["responses"]["Error"];
         };

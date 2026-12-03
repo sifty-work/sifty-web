@@ -91,6 +91,7 @@ export type ProposalListResp = components['schemas']['ProposalListResp']
 export type Account = components['schemas']['Account']
 export type AccessChallenge = components['schemas']['challengeResp']
 export type WaitlistJoin = components['schemas']['JoinRequest']
+export type SignUp = components['schemas']['SignUpRequest']
 export type WaitlistEntry = components['schemas']['WaitlistEntry']
 export type AccountChange = components['schemas']['Change']
 
@@ -124,6 +125,8 @@ export class ServerError extends Error {
 }
 
 export const UNREACHABLE_TEXT = 'Sifty is not reachable right now. Try again in a minute.'
+
+export class GoneError extends ServerError {}
 
 export class OfflineError extends Error {
   constructor() {
@@ -409,6 +412,17 @@ export async function joinWaitlist(req: WaitlistJoin): Promise<void> {
   if (!res.ok) throw await refusal(res)
 }
 
+export async function signUp(req: SignUp): Promise<void> {
+  const res = await send('POST', '/api/access-requests', jsonInit('POST', req), true)
+  if (!res.ok) throw await refusal(res)
+}
+
+export async function confirmSignUp(token: string, password: string): Promise<void> {
+  const res = await send('POST', '/api/access-requests/confirm', jsonInit('POST', { token, password } satisfies components['schemas']['ConfirmRequest']), true)
+  if (res.status === 410) throw new GoneError(await parseErrorBody(res) ?? '')
+  if (!res.ok) throw await refusal(res)
+}
+
 export function changePassword(current: string, next: string): Promise<void> {
   return request<void>('PUT', '/api/session/password', { current, new: next } satisfies components['schemas']['passwordReq'])
 }
@@ -571,17 +585,8 @@ export function getLogs(): Promise<LogsResponse> {
   return request<LogsResponse>('GET', '/api/logs')
 }
 
-export function listAccessRequests(): Promise<Account[]> {
-  return request<components['schemas']['accountList']>('GET', '/api/admin/requests').then((r) => r.accounts)
-}
 export function listAccounts(): Promise<Account[]> {
   return request<components['schemas']['accountList']>('GET', '/api/admin/accounts').then((r) => r.accounts)
-}
-export function approveRequest(id: number, models: boolean): Promise<void> {
-  return request<void>('POST', `/api/admin/requests/${id}/approve`, { models })
-}
-export function declineRequest(id: number): Promise<void> {
-  return request<void>('POST', `/api/admin/requests/${id}/decline`)
 }
 export function listWaitlist(): Promise<WaitlistEntry[]> {
   return request<components['schemas']['waitlistResp']>('GET', '/api/admin/waitlist').then((r) => r.waitlist)

@@ -4,7 +4,7 @@ import { AdminContext } from '../state/accounts.ts'
 import { ExtensionIdContext } from '../state/extension.ts'
 import { announce, describe, failure, silent } from '../state/messages.ts'
 import { PhoneBack, usePhone } from '../state/phone.ts'
-import { useSignIn } from '../state/signin.ts'
+import { confirmToken, useSignIn } from '../state/signin.ts'
 import { useStatus } from '../state/status.ts'
 import { useWork } from '../state/work.ts'
 import { Brand } from './Brand.tsx'
@@ -158,12 +158,13 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
   const stage = mainTab === 'archive' ? archiveTab : mainTab
 
   const handleCatalogueChange = useCallback(() => setReloadCount((n) => n + 1), [])
-  const { state: statusState, recovered, extensionId, pendingRequests, refresh, applyStatus } = useStatus(handleCatalogueChange)
+  const { state: statusState, recovered, extensionId, applyStatus } = useStatus(handleCatalogueChange)
   const status = statusState.status === 'ok' ? statusState.data : null
   const work = useWork()
   const { note } = useSignIn()
 
   useEffect(() => { if (note) announce(note, 'sign-in-return') }, [note])
+  useEffect(() => { if (confirmToken !== null) announce({ kind: 'failure', text: 'You are already signed in. To make a new account from your mail link, sign out and open the link again.' }, 'sign-up-link') }, [])
 
   const prevStatusRef = useRef<string>('unknown')
   useEffect(() => {
@@ -251,10 +252,9 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
               <UserMenu session={session} onSession={onSession} onSignOut={() => void leave()} />
               <button
                 className={page === 'settings' ? 'settings-button active' : 'settings-button'}
-                onClick={() => (page === 'settings' ? back() : openSettings(admin && pendingRequests > 0 ? 'requests' : undefined))}
+                onClick={() => (page === 'settings' ? back() : openSettings())}
               >
                 <Icon name="settings" size={16} /> Settings
-                {admin && pendingRequests > 0 && <span className="filter-count" aria-label={`${pendingRequests} access requests`}>{pendingRequests}</span>}
               </button>
             </div>
           </header>
@@ -308,8 +308,6 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
             applyStatus={applyStatus}
             statusText={collectText}
             work={work}
-            pendingRequests={pendingRequests}
-            onAccountsChanged={() => void refresh()}
           />
         )}
 
