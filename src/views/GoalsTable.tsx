@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { OptionList, useOptionList } from './OptionList.tsx'
 import { Frow, Row, Seg } from './ProfileLayout.tsx'
 
@@ -42,10 +42,12 @@ export function CountryTypeahead({ value, onChange, label, allItems, placeholder
     const found = allItems.find((i) => i.code === value)
     return found ? found.label : value
   })
-  useEffect(() => {
+  const [shownValue, setShownValue] = useState(value)
+  if (shownValue !== value) {
+    setShownValue(value)
     const found = allItems.find((i) => i.code === value)
     setText(found ? found.label : value)
-  }, [value, allItems])
+  }
 
   const matches = useMemo(() => {
     if (!text.trim()) return allItems.slice(0, 50)
