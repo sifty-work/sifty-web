@@ -3,6 +3,7 @@ import { getSession, type Session, OfflineError, setUnauthorizedHandler, signOut
 import { AdminContext } from '../state/accounts.ts'
 import { ExtensionIdContext } from '../state/extension.ts'
 import { announce, describe, failure, silent } from '../state/messages.ts'
+import { FlagsContext } from '../state/flags.ts'
 import { PhoneBack, usePhone } from '../state/phone.ts'
 import { confirmToken, useSignIn } from '../state/signin.ts'
 import { useStatus } from '../state/status.ts'
@@ -33,6 +34,7 @@ type Gate = { state: 'checking' } | { state: 'stuck'; text: string } | { state: 
 export function Shell() {
   const [gate, setGate] = useState<Gate>({ state: 'checking' })
   const [attempt, setAttempt] = useState(0)
+  const { refresh } = useContext(FlagsContext)
 
   useEffect(() => {
     setUnauthorizedHandler((hint) => setGate({ state: 'out', hint }))
@@ -52,6 +54,8 @@ export function Shell() {
     )
     return () => clearTimeout(timer)
   }, [attempt])
+
+  useEffect(() => { if (gate.state === 'in' || gate.state === 'out') refresh() }, [gate.state, refresh])
 
   if (gate.state === 'in' && gate.session.mustChangePassword) return <SignIn change onChanged={() => setAttempt((n) => n + 1)} onSignOut={() => void leave()} />
   if (gate.state === 'in') return <AdminContext.Provider value={gate.session.admin === true}><Workspace session={gate.session} onSession={() => setAttempt((n) => n + 1)} /></AdminContext.Provider>

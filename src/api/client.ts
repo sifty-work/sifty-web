@@ -603,3 +603,15 @@ export function resetAccountPassword(id: number): Promise<string> {
 export function deleteAccount(id: number): Promise<void> {
   return request<void>('DELETE', `/api/admin/accounts/${id}`)
 }
+
+export type FlagState = components['schemas']['FlagState']
+
+export function getFlags(): Promise<Record<string, boolean>> {
+  return request<components['schemas']['flagsResp']>('GET', '/api/flags').then((r) => r.flags)
+}
+export function getAdminFlags(): Promise<FlagState[]> {
+  return request<components['schemas']['flagStates']>('GET', '/api/admin/flags').then((r) => r.flags)
+}
+export function patchAdminFlag(name: string, change: { global?: boolean; accounts?: number[] }): Promise<void> {
+  return request<void>('PATCH', `/api/admin/flags/${encodeURIComponent(name)}`, change)
+}

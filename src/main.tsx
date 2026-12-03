@@ -9,6 +9,7 @@ import './polish.css'
 import './profile.css'
 import './signin.css'
 import './phone.css'
+import { FlagsProvider } from './state/flags.ts'
 import { Shell } from './views/Shell.tsx'
 
 const root = document.getElementById('root')
@@ -16,6 +17,8 @@ if (!root) throw new Error('Root element not found')
 
 createRoot(root).render(
   <StrictMode>
-    <Shell />
+    <FlagsProvider>
+      <Shell />
+    </FlagsProvider>
   </StrictMode>,
 )
