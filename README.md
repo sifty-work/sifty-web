@@ -69,5 +69,5 @@ pins the web client by version and checksum using those two files.
 ```
 npm run check   # TypeScript type check and schema freshness check
 npm run build   # production build
-bash scripts/budget.sh  # line count against the 6,000-line budget
+bash scripts/budget.sh  # line count against the budget in scripts/budget.sh
 ```
