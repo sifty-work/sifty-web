@@ -14,7 +14,6 @@ export type ApplicationState =
 
 const POLL_MS = 3000
 
-export const RETRY_ACTION = 'Retry preparation'
 export const DIRECT_ACTION = 'Apply directly'
 export const PASTE_ACTION = 'Paste the form'
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ApplicationField, VacancyView } from '../api/client.ts'
-import { DIRECT_ACTION, PASTE_ACTION, RETRY_ACTION, useApplication, useFacts, useRewriting } from '../state/application.ts'
+import { DIRECT_ACTION, PASTE_ACTION, useApplication, useFacts, useRewriting } from '../state/application.ts'
 import { failure } from '../state/messages.ts'
 import { ApplicationSteps, type Move } from './ApplicationSteps.tsx'
 import { AnswerCard } from './AnswerCard.tsx'
@@ -104,7 +104,6 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
   const hasApply = actions.some((a) => a.key === 'apply')
   const closed = view?.state === 'closed'
   const direct = action === DIRECT_ACTION && !hasApply && !closed
-  const controls = action === RETRY_ACTION || direct
   const summary = email ? '' : [
     plural(open.length, 'question', 'questions'),
     `${plural(filled.filter((f) => f.source === 'my_data').length, 'answer', 'answers')} filled from your data`,
@@ -128,12 +127,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
         </header>
         {state.status === 'loading' && <p className="muted">Loading…</p>}
         {state.status === 'error' && <Refusal note={failure(state.message)} />}
-        {view && controls && (
-          <p className="check-line">
-            {action === RETRY_ACTION && <button onClick={() => void retry()}>{action}</button>}
-            {direct && <button onClick={() => onAction('apply')}>{action}</button>}
-          </p>
-        )}
+        {view && direct && <p className="check-line"><button onClick={() => onAction('apply')}>{action}</button></p>}
         {view && action === PASTE_ACTION && <PasteForm employerUrl={actions.find((a) => a.key === 'apply')?.url} onFind={find} onUse={accept} />}
         {view && typing && <EmailAddress key={view.email} address={view.email} onSave={keepEmail} />}
         {open.length > 0 && (
