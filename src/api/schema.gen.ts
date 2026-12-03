@@ -1961,6 +1961,7 @@ export interface components {
             title: string;
             unlisted?: boolean;
             unread: boolean;
+            warnings: components["schemas"]["Warning"][];
         };
         Version: {
             asks: string[];
@@ -1982,6 +1983,11 @@ export interface components {
             /** Format: int64 */
             id: number;
             joinedAt: string;
+        };
+        Warning: {
+            /** @enum {string} */
+            kind: "scam" | "fee" | "complaint";
+            quote: string;
         };
         WorkAuthorization: {
             country: string;

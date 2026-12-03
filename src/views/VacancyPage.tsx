@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useFlag } from '../state/flags.ts'
 import { CompanyRole, SkillAnswer, VacancyAction, VacancyView } from '../api/client.ts'
 import { SessionDecision } from '../state/decisions.ts'
 import { ApplicationSection } from './ApplicationSection.tsx'
@@ -97,6 +98,7 @@ export function VacancyPage({ view, sessionDecision, onAction, onMove, employerO
         <Skills band={view.band} check={view.check} onDecision={onSkillDecision} />
         {view.check && <CheckLine check={view.check} onRetry={onCheckRetry} />}
         <OtherRequirements band={view.band} check={view.check} onDecision={onSkillDecision} />
+        <Warnings warnings={view.warnings} />
         <ListingText key={view.id} listing={view.listing} />
         {view.original && <a className="ov-original" href={view.original} target="_blank" rel="noreferrer">Original listing ↗</a>}
       </div>
@@ -126,6 +128,24 @@ export function VacancyPage({ view, sessionDecision, onAction, onMove, employerO
         />
       </aside>
     </div>
+  )
+}
+
+const WARNING: Record<VacancyView['warnings'][number]['kind'], string> = { scam: 'Possible scam', fee: 'Asks for a fee', complaint: 'Complaints mentioned' }
+
+function Warnings({ warnings }: { warnings: VacancyView['warnings'] }) {
+  const on = useFlag('vacancy_warnings')
+  const shown = !on ? [] : warnings.filter((w) => Object.hasOwn(WARNING, w.kind))
+  if (shown.length === 0) return null
+  return (
+    <section className="ov-section ov-warnings" aria-label="Warnings">
+      {shown.map((w) => (
+        <div key={w.kind + w.quote} className="ov-warning">
+          <b>{WARNING[w.kind]}</b>
+          <q>{w.quote}</q>
+        </div>
+      ))}
+    </section>
   )
 }
 
