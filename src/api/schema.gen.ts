@@ -116,6 +116,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getApiAdminFlags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/flags/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["patchApiAdminFlagsName"];
+        trace?: never;
+    };
     "/api/admin/waitlist": {
         parameters: {
             query?: never;
@@ -364,6 +396,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getApiFactsSources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getApiFlags"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1832,6 +1880,15 @@ export interface components {
             max_age_months: number | null;
             sources: components["schemas"]["Source"][];
         };
+        State: {
+            accounts: number[];
+            default: boolean;
+            description: string;
+            expires: string;
+            global: boolean;
+            locked: boolean;
+            name: string;
+        };
         StatusExtra: {
             attention: components["schemas"]["Attention"] | null;
             /** Format: int64 */
@@ -1955,6 +2012,14 @@ export interface components {
             /** Format: int64 */
             revision: number;
             values: string[];
+        };
+        flagStates: {
+            flags: components["schemas"]["State"][];
+        };
+        flagsResp: {
+            flags: {
+                [key: string]: boolean;
+            };
         };
         logAttr: {
             key: string;
@@ -2331,6 +2396,50 @@ export interface operations {
                         [key: string]: string;
                     };
                 };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    getApiAdminFlags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["flagStates"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    patchApiAdminFlagsName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Change"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             "4XX": components["responses"]["Error"];
         };
@@ -2773,6 +2882,27 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    getApiFlags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["flagsResp"];
                 };
             };
             "4XX": components["responses"]["Error"];
