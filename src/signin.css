@@ -77,3 +77,6 @@
 @media(prefers-reduced-motion:reduce){.sb-track{animation:none}}
 @media(max-width:480px){.signin{padding-block:24px}.signin-panel{max-width:none}.signin-tag{margin-inline:0}.sb-veil{background:rgba(0,0,0,.9)}}
 @media(max-width:720px){.signin:has(.signin-wide){padding-block:40px}.signin-wide .signin-tag{font-size:24px;line-height:31px}.signin-plans{grid-template-columns:1fr;gap:44px}.signin-rule{height:1px;background:linear-gradient(90deg,#0000,#3a3a40,#0000)}.signin:has(.signin-wide) .sb-veil{background:rgba(0,0,0,.9)}}
+.signin-site{text-align:center;font-size:13px;margin:40px 0 0}
+.signin-site a{color:var(--si-quiet);text-decoration:underline;text-underline-offset:3px}
+.signin-site a:hover{color:var(--si-ink)}
