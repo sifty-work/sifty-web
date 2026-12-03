@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { VacancyAction } from '../api/client.ts'
 import { plural } from './ApplicationEdit.tsx'
 import { copyLetter, mailtoUrl, tooLongForMail, type Letter } from '../state/mail.ts'
-import { fillForm, hostMatches, submitForm, submitStatus, useExtension, useExtensionNotice, filledUrls, type SubmitStatus } from '../state/extension.ts'
+import { adoptThisSifty, fillForm, hostMatches, submitForm, submitStatus, useExtension, useExtensionNotice, filledUrls, type SubmitStatus } from '../state/extension.ts'
 
 export interface StepCounts {
   answers: number
@@ -19,7 +19,8 @@ interface Props {
   apply?: VacancyAction
   applied?: VacancyAction
   sent: boolean
-  failed: boolean
+  problem: { text: string; failed: boolean } | null
+  retrying: boolean
   onRetry: () => void
   held: boolean
   undo: boolean
@@ -42,7 +43,7 @@ function answersLine(counts: StepCounts | null, words: string | null): string {
   return [counts.answers > 0 ? plural(counts.answers, 'answer', 'answers') : null, checks].filter(Boolean).join(' · ')
 }
 
-export function ApplicationSteps({ counts, words, system, letter, apply, applied, sent, failed, onRetry, held, undo, employerOpened, closed, dismiss, onAction, onMove, onLocate }: Props) {
+export function ApplicationSteps({ counts, words, system, letter, apply, applied, sent, problem, retrying, onRetry, held, undo, employerOpened, closed, dismiss, onAction, onMove, onLocate }: Props) {
   const extension = useExtension()
   const url = apply?.url ?? ''
   const shut = closed && !sent
@@ -58,6 +59,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const [running, setRunning] = useState(false)
   const [again, setAgain] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [adoptError, setAdoptError] = useState<string | null>(null)
   const started = useRef<string | null>(null)
   const step: Step = sent ? 3 : chosen
   const name = system || 'the form'
@@ -155,7 +157,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const going = live || held
   const outcomeLine = outcome === null ? null : outcome.pressed ? `Submit pressed on ${name}${outcome.at ? ` at ${new Date(outcome.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}. Check the employer's page for the confirmation.` : `Not submitted: ${outcome.reason}`
   const lines = [answersLine(counts, words), fillLine, sent ? (outcome?.pressed ? (system ? `Submitted on ${system}` : 'Submitted') : 'Applied') : outcomeLine]
-  const broken = (i: number) => i === 0 && failed
+  const broken = (i: number) => i === 0 && problem?.failed === true && !retrying
   const done = (i: number) => !broken(i) && (sent || i + 1 < step) && (i > 0 || (counts !== null && counts.assumptions === 0))
   const titles = ['Answers', letter ? 'E-mail' : 'Form', 'Submission']
 
@@ -185,8 +187,10 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
             <span className="app-step-n" aria-hidden="true">{broken(i) ? '!' : done(i) ? '✓' : i + 1}</span>
             <div>
               <b>{title}</b>
-              {broken(i) && <small role="alert">Couldn't prepare answers · <button className="app-link app-undo" onClick={onRetry}>Retry</button></small>}
-              {!broken(i) && lines[i] && <small role={i === 2 && going && outcome?.pressed === false ? 'alert' : undefined}>{lines[i]}{i === 2 && sent && undo && <> · <button className="app-link app-undo" onClick={unmark}>Not yet?</button></>}</small>}
+              {broken(i) && <small role="alert">{problem?.text} · <button className="app-link app-undo" onClick={onRetry}>Retry</button></small>}
+              {i === 0 && retrying && <small role="status">Preparing…</small>}
+              {!broken(i) && !(i === 0 && retrying) && lines[i] && <small role={i === 2 && going && outcome?.pressed === false ? 'alert' : undefined}>{lines[i]}{i === 2 && sent && undo && <> · <button className="app-link app-undo" onClick={unmark}>Not yet?</button></>}</small>}
+              {i === 0 && !retrying && problem && !problem.failed && <small>{problem.text} · <button className="app-link app-undo" onClick={onRetry}>Retry</button></small>}
               {i === 1 && fillError && <small role="alert">{fillError}</small>}
               {i === 2 && submitError && <small role="alert">{submitError}</small>}
             </div>
@@ -194,11 +198,16 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
         ))}
       </ol>
       {next && <button className="app-next" disabled={next.busy || next.off} onClick={next.run}>{next.label}</button>}
+      {extension?.elsewhere && going && apply && !letter && (
+        <p className="app-next-hint warn" role="status">
+          {adoptError ?? notice} {!adoptError && <button className="app-link" onClick={() => void adoptThisSifty(extension).then(setAdoptError)}>Use this Sifty</button>}
+        </p>
+      )}
       {shut && <p className="app-next-hint" role="status">The employer closed this posting, so it can't be applied to.</p>}
       {shut && dismiss && <button className="app-next" onClick={() => onAction('dismiss', 'closed')}>Remove from Shortlist</button>}
       {step === 3 && auto && going && counts !== null && counts.assumptions > 0 && <p className="app-next-hint">Confirm the {plural(counts.assumptions, 'assumption', 'assumptions')} first.</p>}
       {step === 3 && auto && going && again && !running && <p className="app-next-hint">Press again to send a second application</p>}
-      {notice && going && (listed || (extension?.elsewhere && live && step !== 2 && apply && !letter)) && <p className="app-next-hint warn" role="status">{notice}</p>}
+      {notice && going && !extension?.elsewhere && listed && <p className="app-next-hint warn" role="status">{notice}</p>}
       {step === 1 && long && <p className="app-next-hint">Too long for a mail link.</p>}
       {step !== 2 && live && counts !== null && extension === null && apply && !letter && <p className="app-next-hint">Install the Sifty extension to fill it for you.</p>}
       {note && <p className="app-next-hint" role="status">{note}</p>}

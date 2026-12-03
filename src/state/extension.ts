@@ -81,7 +81,7 @@ const older = (a: string, b: string) => {
 export function useExtensionNotice(extension: Extension | null | undefined): string | null {
   const [sifty, setSifty] = useState<string | null>(null)
   useEffect(() => { void release.then(setSifty) }, [])
-  if (extension?.elsewhere) return `The Sifty extension is set to another Sifty address. Add ${window.location.origin} in its options.`
+  if (extension?.elsewhere) return 'The extension uses another Sifty.'
   if (extension?.broken) return 'The Sifty extension needs a reload: press the reload arrow on its card in chrome://extensions, then reload this page.'
   if (extension?.version && sifty && /^\d+\.\d+\.\d+$/.test(extension.version) && older(extension.version, sifty)) return `The Sifty extension is ${extension.version}, Sifty is ${sifty}. Press the reload arrow on its card in chrome://extensions.`
   return null
@@ -101,17 +101,32 @@ export function hostMatches(hosts: string[], url: string): boolean {
   }
 }
 
+const CHANGED = 'sifty-extension-changed'
+
+export async function adoptThisSifty(extension: Extension): Promise<string | null> {
+  const reply = (await send(extension.id, { kind: 'use-address' }).catch(() => null)) as { ok?: boolean; error?: string } | null
+  if (reply?.error === 'confirm') return "Click Save in the extension's settings that just opened."
+  if (reply?.ok !== true) return `Update the extension, or add ${window.location.origin} in its options.`
+  window.dispatchEvent(new Event(CHANGED))
+  return null
+}
+
 export function useExtension(): Extension | null | undefined {
   const id = useContext(ExtensionIdContext)
   const [extension, setExtension] = useState<Extension | null | undefined>(undefined)
   useEffect(() => {
     if (id === undefined) return
     let live = true
-    void ping(id).then((found) => {
+    const check = () => void ping(id).then((found) => {
       if (live) setExtension(found)
     })
+    check()
+    window.addEventListener(CHANGED, check)
+    window.addEventListener('focus', check)
     return () => {
       live = false
+      window.removeEventListener(CHANGED, check)
+      window.removeEventListener('focus', check)
     }
   }, [id])
   return extension
