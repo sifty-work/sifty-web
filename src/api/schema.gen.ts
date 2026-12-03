@@ -1329,7 +1329,6 @@ export interface components {
             target: number | null;
         };
         DecisionReq: {
-            fill?: boolean;
             /** @enum {string} */
             from: "inbox" | "shortlist" | "applied" | "dismissed";
             includeUnlisted?: boolean;

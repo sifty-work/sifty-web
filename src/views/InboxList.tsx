@@ -343,13 +343,13 @@ export function InboxList({
     }
   }
 
-  async function move(key: Move, fill?: boolean) {
+  async function move(key: Move) {
     if (movingRef.current || !pageView || profile === null) return
     movingRef.current = true
     const id = pageView.id
     try {
       if (key === 'confirm') await postDecision(id, { profile, from: 'applied', to: 'applied', includeUnlisted: filters.includeUnlisted })
-      else await handleAction(key, undefined, undefined, { stay: true, fill })
+      else await handleAction(key, undefined, undefined, { stay: true })
       keepIfOpen(await getVacancy(id, profile))
     } catch (err) {
       announce(failure(err instanceof ServerError ? err : null, 'Could not update the vacancy'), 'vacancy-action')
@@ -358,7 +358,7 @@ export function InboxList({
     }
   }
 
-  async function handleAction(key: string, reason?: string, said?: string, how: { stay?: boolean; fill?: boolean } = {}) {
+  async function handleAction(key: string, reason?: string, said?: string, how: { stay?: boolean } = {}) {
     if (!pageView || profile === null) return
     const company = pageView.company
     retract('vacancy-action')
@@ -442,7 +442,7 @@ export function InboxList({
     }
 
     try {
-      onCounts?.((await postDecision(id, { profile, from, to, reason: reason as DismissReason | undefined, includeUnlisted: filters.includeUnlisted, fill: how.fill })).counts)
+      onCounts?.((await postDecision(id, { profile, from, to, reason: reason as DismissReason | undefined, includeUnlisted: filters.includeUnlisted })).counts)
       if (said) announce({ kind: 'report', text: `${said} · ${company}` }, 'swipe', { label: 'Undo', onClick: () => void undoRef.current(id, from, to) })
       if (stays && view && more > 0 && !displayRows.slice(displayRows.findIndex((r) => r.id === id) + 1).some((r) => r.id !== id && !sessionDecisions.has(r.id))) loadOnward()
       if (!stays) {
@@ -724,7 +724,7 @@ export function InboxList({
               view={shownView}
               sessionDecision={sessionDecisions.get(shownView.id) ?? null}
               onAction={(key, reason) => void handleAction(key, reason)}
-              onMove={(key, fill) => void move(key, fill)}
+              onMove={(key) => void move(key)}
               employerOpened={openedIds.has(shownView.id)}
               reasonsOpen={reasonsOpen}
               onReasonsOpen={setReasonsOpen}
