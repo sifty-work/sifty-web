@@ -12,11 +12,6 @@ import { Refusal } from './Refusal.tsx'
 
 const SOURCES: Record<string, string> = { my_data: 'Your data', qa: 'Q&A', drafted: 'Drafted', user: 'Yours' }
 
-const movedText = (applied?: string) => {
-  const date = applied?.match(/Applied\s+(.+?)(?:\s+from\b.*)?$/)?.[1]
-  return date ? `Moved to Applied on ${date}` : 'Moved to Applied'
-}
-
 const isCard = (f: ApplicationField) => f.long && canEdit(f)
 
 interface RowProps {
@@ -183,7 +178,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
           system={view?.system}
           apply={actions.find((a) => a.key === 'apply')}
           applied={actions.find((a) => a.key === 'applied')}
-          movedText={vacancy.stage === 'applied' ? movedText(vacancy.applied) : null}
+          sent={vacancy.stage === 'applied'}
           held={vacancy.stage === 'applied' && actions.some((a) => a.key === 'apply')}
           undo={actions.some((a) => a.key === 'undo')}
           employerOpened={employerOpened}

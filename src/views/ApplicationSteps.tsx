@@ -19,7 +19,7 @@ interface Props {
   letter: Letter | null
   apply?: VacancyAction
   applied?: VacancyAction
-  movedText: string | null
+  sent: boolean
   held: boolean
   undo: boolean
   employerOpened: boolean
@@ -41,10 +41,9 @@ function answersLine(counts: StepCounts | null, words: string | null): string {
   return [counts.answers > 0 ? plural(counts.answers, 'answer', 'answers') : null, checks].filter(Boolean).join(' · ')
 }
 
-export function ApplicationSteps({ counts, words, system, letter, apply, applied, movedText, held, undo, employerOpened, closed, dismiss, onAction, onMove, onLocate }: Props) {
+export function ApplicationSteps({ counts, words, system, letter, apply, applied, sent, held, undo, employerOpened, closed, dismiss, onAction, onMove, onLocate }: Props) {
   const extension = useExtension()
   const url = apply?.url ?? ''
-  const sent = movedText !== null
   const shut = closed && !sent
   const listed = !letter && !shut && extension && hostMatches(extension.hosts, url) ? extension : null
   const auto = listed?.broken ? null : listed
@@ -61,17 +60,12 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const [menuOpen, setMenuOpen] = useState(false)
   const menuBox = useRef<HTMLDivElement>(null)
   const started = useRef<string | null>(null)
-  const before = useRef<Step | null>(null)
   useDismiss(menuOpen, () => setMenuOpen(false), menuBox)
   const step: Step = sent ? 3 : chosen
   const name = system || 'the form'
 
   async function fill() {
     if (!auto || filling) return
-    if (applied && !sent) {
-      before.current = step
-      onMove('applied', true)
-    }
     setFilling(true)
     setFillError(null)
     setChosen(3)
@@ -80,8 +74,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   }
 
   function unmark() {
-    setChosen(fillError ? 2 : before.current ?? 1)
-    before.current = null
+    setChosen(fillError ? 2 : filled ? 3 : 1)
     onMove('undo')
   }
 
@@ -162,16 +155,16 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const fillLine = letter ? letter.address : filled ? `Filled on ${name}. Check it there and submit.` : [system, auto ? 'auto-fill' : null].filter(Boolean).join(', ')
   const live = !sent && !shut
   const going = live || held
-  const choices = sent ? [undo ? { label: 'I haven’t applied yet', run: unmark } : null] : [
+  const choices = sent ? [] : [
     dismiss ? { label: 'The posting is closed', run: () => onAction('dismiss', 'vacancy is closed') } : null,
     dismiss ? { label: 'I changed my mind', run: () => onAction('dismiss', 'not suitable') } : null,
     applied ? { label: 'I applied outside Sifty', run: () => onMove('applied') } : null,
   ]
   const items = choices.filter((c) => c !== null)
-  const menu = items.length > 0 && (sent || (live && outcome?.pressed !== true))
+  const menu = items.length > 0 && live && outcome?.pressed !== true
   const outcomeLine = outcome === null ? null : outcome.pressed ? `Submit pressed on ${name}${outcome.at ? ` at ${new Date(outcome.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}. Check the employer's page for the confirmation.` : `Not submitted: ${outcome.reason}`
   const submitLine = outcome === null && !menu ? 'Not yet' : outcomeLine
-  const lines = [answersLine(counts, words), fillLine, sent ? (menu ? outcomeLine : movedText) : submitLine]
+  const lines = [answersLine(counts, words), fillLine, sent ? null : submitLine]
   const titles = ['Answers', letter ? 'Send the e-mail' : 'Fill the form', 'Applied']
 
   let next: { label: string; run: () => void; busy?: boolean; off?: boolean } | null = null
@@ -202,7 +195,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
               <b>{title}</b>
               {i === 2 && menu && (
                 <div className="dh-menu-wrap app-not-yet" ref={menuBox}>
-                  <button className="app-link" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{sent ? `${movedText} ▾` : 'Not yet ▾'}</button>
+                  <button className="app-link" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>Not yet ▾</button>
                   {menuOpen && (
                     <div className="dh-menu" role="menu">
                       {items.map((c) => <button key={c.label} role="menuitem" onClick={() => { setMenuOpen(false); c.run() }}>{c.label}</button>)}
@@ -210,6 +203,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
                   )}
                 </div>
               )}
+              {i === 2 && sent && undo && <div className="app-not-yet"><button className="app-link" onClick={unmark}>Not yet?</button></div>}
               {lines[i] && <small role={i === 2 && going && outcome?.pressed === false ? 'alert' : undefined}>{lines[i]}</small>}
               {i === 1 && fillError && <small role="alert">{fillError}</small>}
               {i === 2 && submitError && <small role="alert">{submitError}</small>}
