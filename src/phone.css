@@ -81,7 +81,7 @@
 .phone .overview-grid:not(.app-page) .ov-section{order:5}
 .phone .overview-grid:not(.app-page) .check-line{order:6}
 .phone .overview-grid:not(.app-page) .ov-co{order:7;margin:28px -20px 0;padding:18px 20px 24px}
-.phone .overview-grid:not(.app-page) .ov-listing{order:8}
+.phone .overview-grid:not(.app-page) .ov-warnings,.phone .overview-grid:not(.app-page) .ov-listing{order:8}
 .phone .detail-inner:has(.overview-grid){padding:20px 20px 110px}
 .phone .ov-head h1{margin:4px 0 6px;font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.01em;color:#18181b}
 .phone .ov-meta{font-size:13px}
