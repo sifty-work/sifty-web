@@ -153,7 +153,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const going = live || held
   const outcomeLine = outcome === null ? null : outcome.pressed ? `Submit pressed on ${name}${outcome.at ? ` at ${new Date(outcome.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}. Check the employer's page for the confirmation.` : `Not submitted: ${outcome.reason}`
   const lines = [answersLine(counts, words), fillLine, sent ? (system ? `Submitted on ${system}` : 'Submitted') : outcomeLine]
-  const titles = ['Prepare answers', letter ? 'Send the e-mail' : 'Fill the form', 'Submit']
+  const titles = ['Answers', letter ? 'E-mail' : 'Form', 'Submission']
 
   let next: { label: string; run: () => void; busy?: boolean; off?: boolean } | null = null
   if (shut) next = null
