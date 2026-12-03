@@ -104,7 +104,8 @@ export function hostMatches(hosts: string[], url: string): boolean {
 const CHANGED = 'sifty-extension-changed'
 
 export async function adoptThisSifty(extension: Extension): Promise<string | null> {
-  const reply = (await send(extension.id, { kind: 'use-address' }).catch(() => null)) as { ok?: boolean } | null
+  const reply = (await send(extension.id, { kind: 'use-address' }).catch(() => null)) as { ok?: boolean; error?: string } | null
+  if (reply?.error === 'confirm') return "Click Save in the extension's settings that just opened."
   if (reply?.ok !== true) return `Update the extension, or add ${window.location.origin} in its options.`
   window.dispatchEvent(new Event(CHANGED))
   return null
@@ -121,9 +122,11 @@ export function useExtension(): Extension | null | undefined {
     })
     check()
     window.addEventListener(CHANGED, check)
+    window.addEventListener('focus', check)
     return () => {
       live = false
       window.removeEventListener(CHANGED, check)
+      window.removeEventListener('focus', check)
     }
   }, [id])
   return extension
