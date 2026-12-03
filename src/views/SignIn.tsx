@@ -274,7 +274,7 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
           <div className="signin-plans">
             <section className="signin-plan">
               <h2>Your own AI key</h2>
-              <p className="signin-price"><b>€4.99</b><span>/ month</span><em>Free during beta</em></p>
+              <p className="signin-price"><s><b>€4.99</b><span>/ month</span></s><em>Free until 31 December 2026</em></p>
               <ul>
                 <li>{TICK}<span>Your key stays in the Sifty extension in your browser, never on our server.</span></li>
                 <li>{TICK}<span>Collects, scores and drafts answers with your own model.</span></li>
