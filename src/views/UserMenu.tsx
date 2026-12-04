@@ -58,6 +58,7 @@ export function UserMenu(props: Props) {
         onClick={() => { setOpen(false); item.run() }}>
         <span>{item.label}</span>
       </button>)}
+      <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="profile-menu-item" role="menuitem">Privacy notice</a>
     </div> : null}
     {dialog}
   </div>
@@ -68,6 +69,7 @@ export function AccountRows(props: Props) {
   const [leaving, setLeaving] = useState(false)
   return <>
     {items.map((item) => <button key={item.label} type="button" className="phone-row" disabled={item.disabled} onClick={item.run}>{item.label}{item.disabled && item.title && <small>{item.title}</small>}</button>)}
+    <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="phone-row">Privacy notice</a>
     <div className="phone-row phone-login">{props.session.login}</div>
     <button type="button" className="phone-row phone-signout" onClick={() => setLeaving(true)}>Sign out</button>
     {dialog}
