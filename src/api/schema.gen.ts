@@ -1306,6 +1306,11 @@ export interface components {
             topic?: string;
             wording?: string;
         };
+        ControllerConfig: {
+            address: string;
+            email: string;
+            name: string;
+        };
         Counts: {
             /** Format: int64 */
             applied: number;
@@ -1352,16 +1357,6 @@ export interface components {
         DeleteVacancyResp: {
             counts: components["schemas"]["Counts"];
         };
-        Demographics: {
-            criminalRecord?: string;
-            disability?: string;
-            ethnicity?: string;
-            gender?: string;
-            genderDescription?: string;
-            race?: string[];
-            raceDescription?: string;
-            veteranStatus?: string;
-        };
         DocumentItem: {
             address?: string;
             /** Format: int64 */
@@ -1407,6 +1402,8 @@ export interface components {
             asks: string[];
             changed?: boolean;
             confirm: boolean;
+            extensionKey?: string;
+            extensionOptions?: string[];
             generic: string[];
             key: string;
             kind: string;
@@ -1430,6 +1427,8 @@ export interface components {
         };
         FillAnswer: {
             confirm?: boolean;
+            extensionKey?: string;
+            extensionOptions?: string[];
             key: string;
             note: string;
             source: string;
@@ -1558,7 +1557,6 @@ export interface components {
             availability?: components["schemas"]["Availability"] | null;
             confirmedFacts?: components["schemas"]["ConfirmedFact"][];
             currentLocation?: components["schemas"]["Location"] | null;
-            demographics?: components["schemas"]["Demographics"] | null;
             displayName?: string;
             email?: string;
             experience?: components["schemas"]["Experience"][];
@@ -1577,7 +1575,6 @@ export interface components {
             availability?: components["schemas"]["Availability"] | null;
             confirmedFacts?: components["schemas"]["ConfirmedFact"][] | null;
             currentLocation?: components["schemas"]["Location"] | null;
-            demographics?: components["schemas"]["Demographics"] | null;
             displayName?: string | null;
             email?: string | null;
             experience?: components["schemas"]["Experience"][] | null;
@@ -1972,6 +1969,7 @@ export interface components {
         VersionResp: {
             api: string;
             collecting: boolean;
+            controller?: components["schemas"]["ControllerConfig"] | null;
             signIn: string[];
             signInMessages?: {
                 [key: string]: string;
