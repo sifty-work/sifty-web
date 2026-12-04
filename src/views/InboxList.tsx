@@ -4,6 +4,7 @@ import {
   addExclusion,
   deleteVacancy,
   FitMark,
+  getProfile,
   getVacancy,
   listSources,
   markSeen,
@@ -16,6 +17,7 @@ import {
   VacancyCounts,
   type DecisionRequest,
   type DismissReason,
+  type ProfileDetailResp,
   VacancyRow as VacancyRowData,
   VacancyView,
 } from '../api/client.ts'
@@ -76,6 +78,7 @@ interface Props {
   onOpened?: () => void
   nextCollection?: string | null
   onPosition?: (text: string | null) => void
+  onEditProfile?: () => void
 }
 
 export function InboxList({
@@ -93,6 +96,7 @@ export function InboxList({
   onOpened,
   nextCollection = null,
   onPosition,
+  onEditProfile,
 }: Props) {
   const admin = useContext(AdminContext)
   const [blockCount, setBlockCount] = useState(0)
@@ -127,6 +131,7 @@ export function InboxList({
   const [openedIds, setOpenedIds] = useState<Set<number>>(new Set())
   const [deleteDialogSaving, setDeleteDialogSaving] = useState(false)
   const [deleteDialogNote, setDeleteDialogNote] = useState<Note | null>(null)
+  const [profileDetail, setProfileDetail] = useState<ProfileDetailResp | null>(null)
 
   const dialogOpen = activeDialog.kind !== 'none'
   const profile = state.status === 'ok' ? state.profile : null
@@ -151,6 +156,11 @@ export function InboxList({
       setAllSources(resp.sources.map((s) => ({ key: s.key, name: s.name })))
     }).catch(silent('the source filter list is optional: the filter stays empty'))
   }, [])
+
+  useEffect(() => {
+    if (profileProp == null) { setProfileDetail(null); return }
+    void getProfile(profileProp).then(setProfileDetail).catch(silent('profile detail is optional for the empty state'))
+  }, [profileProp])
 
   useEffect(() => {
     setReturnedRows(new Map())
@@ -674,9 +684,18 @@ export function InboxList({
         <div className="job-list">
           {loading ? null : displayRows.length === 0 ? (
             <div className="empty">
-              <p>{listNote ? listNote.text : empty}</p>
-              {!listNote && (query.trim() !== '' || activeFilterCount > 0 || unread) && (
-                <button onClick={resetAll}>Reset filters</button>
+              {!listNote && !query.trim() && activeFilterCount === 0 && !unread && profileDetail && !profileDetail.effective.targetRoles?.length && !profileDetail.effective.keywords?.length ? (
+                <>
+                  <p>Add target roles or keywords to this profile to see matching roles.</p>
+                  {onEditProfile && <button onClick={onEditProfile}>Edit profile</button>}
+                </>
+              ) : (
+                <>
+                  <p>{listNote ? listNote.text : empty}</p>
+                  {!listNote && (query.trim() !== '' || activeFilterCount > 0 || unread) && (
+                    <button onClick={resetAll}>Reset filters</button>
+                  )}
+                </>
               )}
             </div>
           ) : (
