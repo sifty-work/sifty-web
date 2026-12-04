@@ -108,7 +108,7 @@ function Waitlist() {
           <button type="submit" aria-busy={waiting}>{waiting ? 'Joining…' : 'Join the waitlist'}</button>
         </form>
       )}
-      <p className="signin-fine">Only to tell you when it opens. Deleted on request.</p>
+      <p className="signin-fine">We keep your e-mail to tell you when this plan opens, and delete it after 12 months. <a href="/privacy.html" target="_blank" rel="noopener noreferrer">Privacy notice</a>.</p>
       {error && <p className="signin-error" role="alert">{error}</p>}
       {proof.field}
     </>
@@ -137,6 +137,7 @@ function SignUpForm({ onSent }: { onSent: (email: string) => void }) {
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} onFocus={proof.start} autoComplete="email" autoFocus required />
       </label>
       <button className="primary" type="submit" aria-busy={waiting}>{waiting ? 'Sending…' : 'Create account'}</button>
+      <p className="signin-fine">By creating an account you confirm that you have read the <a href="/privacy.html" target="_blank" rel="noopener noreferrer">Privacy notice</a>.</p>
       {error && <p className="signin-error" role="alert">{error}</p>}
       {proof.field}
     </form>
@@ -177,6 +178,7 @@ function ConfirmForm({ token, onAgain }: { token: string; onAgain: () => void })
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder="At least 12 characters" autoFocus />
       </label>
       <button className="primary" type="submit" disabled={waiting}>{waiting ? 'Creating…' : 'Create account'}</button>
+      <p className="signin-fine">By creating an account you confirm that you have read the <a href="/privacy.html" target="_blank" rel="noopener noreferrer">Privacy notice</a>.</p>
       {error && <p className="signin-error" role="alert">{error}</p>}
     </form>
   )
@@ -300,6 +302,7 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
           <p className="signin-foot">Have an account? <button type="button" onClick={() => switchTo('in')}>Sign in</button></p>
         </> : mode === 'up' && open ? <>
           {via('or with your e-mail')}
+          <p className="signin-fine">By creating an account you confirm that you have read the <a href="/privacy.html" target="_blank" rel="noopener noreferrer">Privacy notice</a>.</p>
           <SignUpForm onSent={(email) => { setSent(email); setMode('sent') }} />
           <p className="signin-foot"><button type="button" onClick={() => switchTo('plans')}>Back</button></p>
         </> : mode === 'sent' ? <>
@@ -331,7 +334,7 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
           <PasswordForm onChanged={() => onChanged?.()} />
           <p className="signin-foot"><button type="button" onClick={onSignOut}>Sign out</button></p>
         </>}
-        {(mode === 'in' || mode === 'plans') && <footer className="signin-site"><a href="https://github.com/sifty-work" target="_blank" rel="noopener noreferrer">GitHub</a></footer>}
+        {(mode === 'in' || mode === 'plans') && <footer className="signin-site"><a href="https://github.com/sifty-work" target="_blank" rel="noopener noreferrer">GitHub</a><a href="/privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a></footer>}
       </div>
     </main>
   )
