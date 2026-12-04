@@ -289,6 +289,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
             onOpened={openVacancy}
             nextCollection={status ? nextText(status) : null}
             onPosition={setPosition}
+            onEditProfile={activeProfileId !== null ? () => { setProfileId(activeProfileId); setProfileView('profile'); openPage('profile') } : undefined}
           />
         )}
         {page === 'inbox' ? null : page === 'profile' && profileId !== null ? (
