@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sifty browser extension: privacy</title>
+<title>Privacy notice · Sifty</title>
 <style>
 @font-face{font-family:'IBM Plex Sans';font-weight:400;font-display:swap;src:url('/fonts/ibm-plex-sans/ibm-plex-sans-latin-400-normal.woff2') format('woff2')}
 @font-face{font-family:'IBM Plex Sans';font-weight:600;font-display:swap;src:url('/fonts/ibm-plex-sans/ibm-plex-sans-latin-600-normal.woff2') format('woff2')}
@@ -13,6 +13,8 @@ main{max-width:680px;margin:0 auto;padding:48px 16px 64px}
 h1{font-size:28px;line-height:1.2;letter-spacing:-.01em;margin:0 0 8px}
 h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:#a3a3aa;margin:32px 0 8px}
 p{margin:0 0 12px;color:#d4d4d8}
+ul{margin:0 0 12px;padding-left:24px;color:#d4d4d8}
+li{margin-bottom:6px}
 code{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:13px;background:#222225;border-radius:4px;padding:1px 5px}
 a{color:#a6e39b}
 .lead{color:#a3a3aa}
@@ -20,7 +22,41 @@ a{color:#a6e39b}
 </head>
 <body>
 <main>
-<h1>Sifty browser extension: privacy</h1>
+<h1>Privacy notice</h1>
+<p class="lead">Last changed: <span id="last-changed">2026-12-04</span></p>
+
+<h2>Who we are</h2>
+<p id="who-we-are">This copy of Sifty does not name who runs it; ask the person who gave you access.</p>
+
+<h2>What Sifty keeps, why and for how long</h2>
+<ul>
+  <li><b>Your account:</b> your e-mail and login, a hash of your password, and the Google or GitHub account you sign in with, if any. Needed to run your account. Kept until you delete the account, or until it has not been used for 12 months, when it is deleted with everything in it.</li>
+  <li><b>Your sessions:</b> a hash of each sign-in token. Deleted 30 days after last use.</li>
+  <li><b>Your job search:</b> My data (name, contacts, photo, location, work authorisation, skills, experience, languages, availability), your profiles, your documents (CVs and their text), the application forms Sifty read for you with your answers and drafts, your decisions, your saved questions and answers, and what you told Sifty about yourself. This is the service you asked for. Kept until you delete it or the account.</li>
+  <li><b>Signing up and limits:</b> when you sign up, your e-mail and a hash of the link we mail you, kept for 24 hours; the address of your network when you sign up, sign in or join the waitlist, kept for 24 hours, to stop abuse.</li>
+  <li><b>The waitlist:</b> your e-mail and the date, to tell you when the plan opens. Deleted after 12 months, or sooner on request.</li>
+  <li><b>Logs:</b> errors with the id of the account involved, kept for 14 days, to keep Sifty working.</li>
+  <li><b>Backups:</b> encrypted copies of all of this, kept for 14 days, and a copy made before each update, the last five kept. Something you delete stays in them until they expire.</li>
+</ul>
+
+<h2>What Sifty never keeps</h2>
+<p>Your answers about gender, race, ethnicity, disability and veteran status stay in the Sifty extension on your computer; Sifty's server never receives them. Sifty keeps nothing about a criminal record. Your own AI key stays in the extension.</p>
+
+<h2>Who else receives your data</h2>
+<ul>
+  <li>OVH (Germany) hosts the server, under its data processing terms.</li>
+  <li>Scaleway (France) sends the confirmation e-mail, and receives only your e-mail address and the link.</li>
+  <li>Google or GitHub, if you sign in with them, know that you signed in to Sifty.</li>
+  <li>If you use your own AI key, the extension sends the text Sifty prepares (parts of your data, documents and a vacancy) from your browser to your provider (OpenAI or Anthropic), under your own agreement with them.</li>
+  <li>If the administrator turns on Sifty's own AI for your account, that text goes to Anthropic (United States) under standard contractual clauses.</li>
+  <li>An employer receives an application only when you press "Submit application", from your own browser.</li>
+  <li>Sifty sells nothing, shows no ads, and sets one cookie, the one that keeps you signed in.</li>
+</ul>
+
+<h2>Your rights</h2>
+<p>You can see and correct your data in Sifty at any time. To get a copy of it, to have it or your account deleted, to restrict or object to its use, write to <span id="contact-email">the person who gave you access</span>; we answer within a month. You can complain to the data protection authority where you live or to the CNIL in France, where Sifty is run.</p>
+
+<h2>The Sifty extension</h2>
 <p class="lead">The Sifty browser extension works only for your own Sifty account. What it sends goes to your Sifty — the site <a href="https://www.sifty.work">https://www.sifty.work</a> under your account, or a Sifty server on your own computer — where it is kept with your account and used only to prepare your applications. The extension has no analytics, no third parties and no advertising, and nothing it sends is sold, shared or used for anything else.</p>
 
 <h2>What it reads</h2>
@@ -36,16 +72,31 @@ a{color:#a6e39b}
 <p>The extension itself sends nothing to anyone but your Sifty. The form, with the answers and the CV, goes to the employer only when you press Submit application in Sifty; the extension then presses the form's submit button in your browser, once. Auto-fill and the toolbar button never submit a form, attach a file or tick a consent box.</p>
 
 <h2>What it stores</h2>
-<p>It stores in your browser only the Sifty addresses listed in its options and, for each form you submitted through Sifty, the form's address with the time and outcome of the press, so that a form is not sent twice by accident; until the browser closes it also keeps which tab it is working in. It stores no answers, no CV, no page text and no password.</p>
+<p>It stores in your browser only the Sifty addresses listed in its options and, for each form you submitted through Sifty, the form's address with the time and outcome of the press, so that a form is not sent twice by accident; until the browser closes it also keeps which tab it is working in. It stores no answers, no CV, no page text and no password. It also stores in your browser your answers about gender, race, ethnicity, disability and veteran status, used to fill those fields in forms.</p>
 
 <h2>Remote code</h2>
 <p>The extension runs only the code in its package. It loads no code from the network.</p>
 
-<h2>The waitlist on the sign-in page</h2>
-<p>The waitlist is separate from the extension. It keeps your e-mail and the date; the address of your network for up to two days, against abuse. The e-mail is used only to write to you once when Sifty opens; it is not shared or used for anything else. To be removed, write to <a href="mailto:team@sifty.work">team@sifty.work</a>.</p>
+<p>Sifty is not meant for anyone under 16.</p>
 
 <h2>Contact</h2>
 <p>Questions and reports: <a href="https://github.com/sifty-works/sifty-server/issues">https://github.com/sifty-works/sifty-server/issues</a></p>
 </main>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  fetch('/api/version').then(r => r.ok ? r.json() : null).then(data => {
+    const c = data?.controller
+    const whoEl = document.getElementById('who-we-are')
+    const emailEl = document.getElementById('contact-email')
+    if (c?.name && c?.address && c?.email) {
+      if (whoEl) whoEl.textContent = `Sifty is run by ${c.name}, ${c.address}. Write to ${c.email} about anything in this notice.`
+      if (emailEl) emailEl.innerHTML = `<a href="mailto:${c.email}">${c.email}</a>`
+    } else if (c?.email) {
+      if (whoEl) whoEl.textContent = `Write to ${c.email} about anything in this notice.`
+      if (emailEl) emailEl.innerHTML = `<a href="mailto:${c.email}">${c.email}</a>`
+    }
+  }).catch(() => {})
+})
+</script>
 </body>
 </html>
