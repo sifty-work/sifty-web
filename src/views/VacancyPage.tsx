@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useFlag } from '../state/flags.ts'
-import { CompanyRole, SkillAnswer, VacancyAction, VacancyView } from '../api/client.ts'
+import { CompanyRole, DismissOutcome, SkillAnswer, VacancyAction, VacancyView } from '../api/client.ts'
 import { SessionDecision } from '../state/decisions.ts'
 import { ApplicationSection } from './ApplicationSection.tsx'
 import type { Move } from './ApplicationSteps.tsx'
 import { CompanyBlock } from './CompanyBlock.tsx'
+import { ReasonChecks } from './ReasonChecks.tsx'
 import { ShortlistActions } from './ShortlistActions.tsx'
 import { FitBand } from './FitBand.tsx'
 import { KeyFacts } from './BandTiles.tsx'
@@ -42,6 +43,7 @@ interface Props {
   view: VacancyView
   sessionDecision?: SessionDecision | null
   onAction: (key: string, reason?: string) => void
+  onDismissWithReasons?: (reasons: string[], outcome: DismissOutcome) => void
   onMove: (key: Move) => void
   employerOpened: boolean
   reasonsOpen: boolean
@@ -53,9 +55,10 @@ interface Props {
   onOpenRole: (id: number, stage: CompanyRole['stage']) => void
 }
 
-export function VacancyPage({ view, sessionDecision, onAction, onMove, employerOpened, reasonsOpen, onReasonsOpen, onUndoDecision, onSkillDecision, onCheckRetry, onLocate, onOpenRole }: Props) {
+export function VacancyPage({ view, sessionDecision, onAction, onDismissWithReasons, onMove, employerOpened, reasonsOpen, onReasonsOpen, onUndoDecision, onSkillDecision, onCheckRetry, onLocate, onOpenRole }: Props) {
   const [applyingId, setApplyingId] = useState<number | null>(null)
   const canApply = view.stage === 'shortlist' || view.stage === 'applied'
+  const dismissReasonsOn = useFlag('dismiss_reasons_v1')
 
   useEffect(() => { onReasonsOpen(false) }, [view.id, onReasonsOpen])
 
@@ -107,6 +110,18 @@ export function VacancyPage({ view, sessionDecision, onAction, onMove, employerO
         <FitBand band={view.band} published={shortPublished(view.published)} publishedAt={view.publishedAt} />
         {sessionDecision ? (
           <SessionDecisionActions decision={sessionDecision} onUndo={onUndoDecision} />
+        ) : dismissReasonsOn && onDismissWithReasons && view.stage === 'shortlist' ? (
+          <>
+            <div className="ov-btns">
+              <button className="ov-btn primary" onClick={() => setApplyingId(view.id)}>Apply →</button>
+            </div>
+            <ReasonChecks
+              key={view.id}
+              stage="shortlist"
+              reasons={view.dismissReasons ?? []}
+              onDismiss={onDismissWithReasons}
+            />
+          </>
         ) : view.stage === 'shortlist' ? (
           <ShortlistActions
             actions={actions}
@@ -115,6 +130,16 @@ export function VacancyPage({ view, sessionDecision, onAction, onMove, employerO
             reasonsOpen={reasonsOpen}
             onReasonsOpen={onReasonsOpen}
           />
+        ) : dismissReasonsOn && onDismissWithReasons && view.dismissReasons ? (
+          <>
+            <StageButtons actions={actions} onAction={onAction} onApply={actions.some((a) => a.key === 'apply') ? () => setApplyingId(view.id) : undefined} />
+            <ReasonChecks
+              key={view.id}
+              stage="inbox"
+              reasons={view.dismissReasons}
+              onDismiss={onDismissWithReasons}
+            />
+          </>
         ) : (
           <StageButtons actions={actions} onAction={onAction} onApply={actions.some((a) => a.key === 'apply') ? () => setApplyingId(view.id) : undefined} />
         )}

@@ -3,6 +3,7 @@ import {
   countActiveFilters,
   addExclusion,
   deleteVacancy,
+  DismissOutcome,
   FitMark,
   getProfile,
   getVacancy,
@@ -23,6 +24,7 @@ import {
 } from '../api/client.ts'
 import { installActionShortcuts, installNavShortcuts } from '../keyboard.ts'
 import { AdminContext } from '../state/accounts.ts'
+import { useFlag } from '../state/flags.ts'
 import { ReturnedRow, SessionDecision } from '../state/decisions.ts'
 import { announce, failure, retract, type Note, silent } from '../state/messages.ts'
 import { rememberSwipe, swipedBefore, useViewRefresh, useVacancies } from '../state/vacancies.ts'
@@ -99,6 +101,7 @@ export function InboxList({
   onEditProfile,
 }: Props) {
   const admin = useContext(AdminContext)
+  const dismissReasonsOn = useFlag('dismiss_reasons_v1')
   const [blockCount, setBlockCount] = useState(0)
   const {
     state, query, setQuery, filters, setFilters, unread, setUnread, sort, setSort, resetAll, loadMore, loadingMore,
@@ -368,7 +371,11 @@ export function InboxList({
     }
   }
 
-  async function handleAction(key: string, reason?: string, said?: string, how: { stay?: boolean } = {}) {
+  async function handleDismissWithReasons(reasons: string[], outcome: DismissOutcome) {
+    await handleAction('dismiss', undefined, undefined, {}, { reasons, outcome })
+  }
+
+  async function handleAction(key: string, reason?: string, said?: string, how: { stay?: boolean } = {}, dismiss?: { reasons?: string[]; outcome?: DismissOutcome }) {
     if (!pageView || profile === null) return
     const company = pageView.company
     retract('vacancy-action')
@@ -452,7 +459,7 @@ export function InboxList({
     }
 
     try {
-      onCounts?.((await postDecision(id, { profile, from, to, reason: reason as DismissReason | undefined, includeUnlisted: filters.includeUnlisted })).counts)
+      onCounts?.((await postDecision(id, { profile, from, to, reason: reason as DismissReason | undefined, reasons: dismiss?.reasons, outcome: dismiss?.outcome, includeUnlisted: filters.includeUnlisted })).counts)
       if (said) announce({ kind: 'report', text: `${said} · ${company}` }, 'swipe', { label: 'Undo', onClick: () => void undoRef.current(id, from, to) })
       if (stays && view && more > 0 && !displayRows.slice(displayRows.findIndex((r) => r.id === id) + 1).some((r) => r.id !== id && !sessionDecisions.has(r.id))) loadOnward()
       if (!stays) {
@@ -572,10 +579,11 @@ export function InboxList({
       if (sessionDecisions.get(pageView.id) != null) return false
       const key = Object.keys(ACTIONS).find((k) => ACTIONS[k].code === code)
       if (!key || !pageView.actions?.some((a) => a.key === key && !a.disabled)) return false
+      if (dismissReasonsOn && key === 'dismiss' && pageView.stage === 'shortlist') return false
       handleActionRef.current(key)
       return true
     })
-  }, [pageView, sessionDecisions, dialogOpen, view])
+  }, [pageView, sessionDecisions, dialogOpen, view, dismissReasonsOn])
 
   const phoneOpen = displayRows.filter((r) => !sessionDecisions.has(r.id))
   const phoneAt = phoneOpen.findIndex((r) => r.id === selectedId)
@@ -743,6 +751,7 @@ export function InboxList({
               view={shownView}
               sessionDecision={sessionDecisions.get(shownView.id) ?? null}
               onAction={(key, reason) => void handleAction(key, reason)}
+              onDismissWithReasons={dismissReasonsOn ? (reasons, outcome) => void handleDismissWithReasons(reasons, outcome) : undefined}
               onMove={(key) => void move(key)}
               employerOpened={openedIds.has(shownView.id)}
               reasonsOpen={reasonsOpen}
