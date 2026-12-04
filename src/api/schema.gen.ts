@@ -1737,7 +1737,6 @@ export interface components {
             name: string;
         };
         ReferenceOptions: {
-            criminalRecord: components["schemas"]["OptionItem"][];
             currencies: components["schemas"]["OptionItem"][];
             disability: components["schemas"]["OptionItem"][];
             domains: components["schemas"]["OptionItem"][];
