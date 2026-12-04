@@ -23,6 +23,6 @@ No borders: surfaces are told apart by fill, not by lines. Only the toast has a 
 - `main` is always releasable. Nobody pushes commits to it directly; the releaser pushes only the release tag.
 - One feature, one branch, one pull request. Fixes and chores also go through a pull request. Name a branch descriptively, without a prefix or a number (for example `place-typeahead`); the commit title says whether it is a feature or a fix.
 - Open a pull request only when the card can be merged as it stands: the cards it depends on are in main, its API types are generated from main, and its preview, if any, is done.
-- A pull request merges only after CI is green (until CI exists: after `npm run check` and `npm run build` pass), an independent reviewer has approved it, and `bot:Spec check` gives "ready"; its verdict stays in the chat, never in GitHub. Merge by squash.
+- A pull request merges only after CI is green (until CI exists: after `npm run check` and `npm run build` pass), an independent reviewer has approved it, and `bot:Speccer` gives "ready"; its verdict stays in the chat, never in GitHub. Merge by squash.
 - A new feature that users can see ships behind a feature flag that is off by default. The server reports the flags; the client hides whatever is off.
 - Releases are cut from `main` (see README). Old release branches are not continued.
