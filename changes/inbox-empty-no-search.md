@@ -1,0 +1,1 @@
+- When the active profile has no target roles and no keywords, the empty Inbox shows "Add target roles or keywords to this profile to see matching roles." and an "Edit profile" button instead of the standard empty message.
