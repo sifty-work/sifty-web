@@ -137,7 +137,6 @@ function SignUpForm({ onSent }: { onSent: (email: string) => void }) {
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} onFocus={proof.start} autoComplete="email" autoFocus required />
       </label>
       <button className="primary" type="submit" aria-busy={waiting}>{waiting ? 'Sending…' : 'Create account'}</button>
-      <p className="signin-fine">By creating an account you confirm that you have read the <a href="/privacy.html" target="_blank" rel="noopener noreferrer">Privacy notice</a>.</p>
       {error && <p className="signin-error" role="alert">{error}</p>}
       {proof.field}
     </form>
@@ -301,8 +300,8 @@ export function SignIn({ hint = '', change, onChanged, onSignOut }: { hint?: str
           </div>
           <p className="signin-foot">Have an account? <button type="button" onClick={() => switchTo('in')}>Sign in</button></p>
         </> : mode === 'up' && open ? <>
-          {via('or with your e-mail')}
           <p className="signin-fine">By creating an account you confirm that you have read the <a href="/privacy.html" target="_blank" rel="noopener noreferrer">Privacy notice</a>.</p>
+          {via('or with your e-mail')}
           <SignUpForm onSent={(email) => { setSent(email); setMode('sent') }} />
           <p className="signin-foot"><button type="button" onClick={() => switchTo('plans')}>Back</button></p>
         </> : mode === 'sent' ? <>

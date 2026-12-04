@@ -174,10 +174,11 @@ export type FormAnswers = {
 
 export async function getFormAnswers(extension: Extension): Promise<FormAnswers> {
   const reply = (await send(extension.id, { kind: 'answers' })) as { answers?: FormAnswers; error?: string } | undefined
-  if (reply?.error) return {}
+  if (reply?.error) throw new Error(reply.error)
   return reply?.answers ?? {}
 }
 
 export async function setFormAnswers(extension: Extension, answers: FormAnswers): Promise<void> {
-  await send(extension.id, { kind: 'answers', set: answers })
+  const reply = (await send(extension.id, { kind: 'answers', set: answers })) as { error?: string } | undefined
+  if (reply?.error) throw new Error(reply.error)
 }

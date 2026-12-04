@@ -216,10 +216,12 @@ export function DemographicsSection({ data }: { data: ProfilePageData }) {
   const extension = useExtension()
   const [answers, setAnswers] = useState<FormAnswers>({})
   const [editing, setEditing] = useState<FormAnswers>({})
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!extension) return
-    void getFormAnswers(extension).then((a) => { setAnswers(a) })
+    setLoadError(null)
+    void getFormAnswers(extension).then((a) => { setAnswers(a) }).catch((e: unknown) => { setLoadError(e instanceof Error ? e.message : 'Could not read answers') })
   }, [extension])
 
   const editor = useSectionEditor(
@@ -245,10 +247,20 @@ export function DemographicsSection({ data }: { data: ProfilePageData }) {
     )
   }
 
+  if (loadError) {
+    return (
+      <section className="pf-section">
+        <h2>Application form answers</h2>
+        <p className="muted">These answers stay only in the Sifty extension on this computer. Sifty's server never receives them. They fill application forms when you use the extension.</p>
+        <p className="signin-error" role="alert">{loadError}</p>
+      </section>
+    )
+  }
+
   function toggleRace(v: string) {
     const cur = editing.race?.codes ?? []
-    if (v === 'prefer_not') setEditing({ ...editing, race: { codes: ['prefer_not'] } })
-    else setEditing({ ...editing, race: { ...editing.race, codes: cur.includes(v) ? cur.filter((x) => x !== v) : [...cur.filter((x) => x !== 'prefer_not'), v] } })
+    if (v === 'prefer_not_to_say') setEditing({ ...editing, race: { codes: ['prefer_not_to_say'] } })
+    else setEditing({ ...editing, race: { ...editing.race, codes: cur.includes(v) ? cur.filter((x) => x !== v) : [...cur.filter((x) => x !== 'prefer_not_to_say'), v] } })
   }
 
   const pickSingle = (key: 'gender' | 'ethnicity' | 'disability' | 'veteran', label: string) => <Frow key={key} label={label}>
@@ -272,7 +284,7 @@ export function DemographicsSection({ data }: { data: ProfilePageData }) {
       <Frow label="Race">
         {(opts?.race ?? []).map((o) => <button key={o.value} type="button" className="pf-chip" aria-pressed={(editing.race?.codes ?? []).includes(o.value)} onClick={() => toggleRace(o.value)}>{o.label}</button>)}
       </Frow>
-      {editing.race?.codes?.length && !editing.race.codes.includes('prefer_not') ? <Frow label=""><input className="pf-in pf-mid" aria-label="Race self-description" placeholder="Self-description" value={editing.race?.self ?? ''} onChange={(e) => setEditing({ ...editing, race: { ...editing.race, codes: editing.race?.codes ?? [], self: e.target.value } })}/></Frow> : null}
+      {editing.race?.codes?.length && !editing.race.codes.includes('prefer_not_to_say') ? <Frow label=""><input className="pf-in pf-mid" aria-label="Race self-description" placeholder="Self-description" value={editing.race?.self ?? ''} onChange={(e) => setEditing({ ...editing, race: { ...editing.race, codes: editing.race?.codes ?? [], self: e.target.value } })}/></Frow> : null}
       {pickSingle('ethnicity', 'Ethnicity')}{pickSingle('disability', 'Disability status')}{pickSingle('veteran', 'Veteran status')}
     </>}/>
 }
