@@ -163,3 +163,22 @@ export async function submitStatus(extension: Extension, url: string): Promise<S
     return null
   }
 }
+
+export type FormAnswers = {
+  gender?: { codes: string[]; self?: string }
+  race?: { codes: string[]; self?: string }
+  ethnicity?: { codes: string[]; self?: string }
+  disability?: { codes: string[]; self?: string }
+  veteran?: { codes: string[]; self?: string }
+}
+
+export async function getFormAnswers(extension: Extension): Promise<FormAnswers> {
+  const reply = (await send(extension.id, { kind: 'answers' })) as { answers?: FormAnswers; error?: string } | undefined
+  if (reply?.error) throw new Error(reply.error)
+  return reply?.answers ?? {}
+}
+
+export async function setFormAnswers(extension: Extension, answers: FormAnswers): Promise<void> {
+  const reply = (await send(extension.id, { kind: 'answers', set: answers })) as { error?: string } | undefined
+  if (reply?.error) throw new Error(reply.error)
+}
