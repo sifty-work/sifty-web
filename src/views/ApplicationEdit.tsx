@@ -7,7 +7,7 @@ import { Icon } from './Icon.tsx'
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 export const answerText = (f: ApplicationField) => f.values.join(', ')
 export const isMulti = (f: ApplicationField) => /multi/i.test(f.kind)
-export const canEdit = (f: ApplicationField) => f.kind !== 'file' && f.note !== 'Your consent'
+export const canEdit = (f: ApplicationField) => f.kind !== 'file' && f.note !== 'Your consent' && !f.extensionKey
 
 function draftOf(f: ApplicationField): string {
   return isMulti(f) ? f.values.join('\n') : f.values.join(', ')
