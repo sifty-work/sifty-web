@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useDismiss } from '../dismiss.ts'
-import { patchProfile, type Demographics, type Experience, type Language, type MePatchReq, type ProfilePatchReq, type Skill } from '../api/client.ts'
+import { patchProfile, type Experience, type Language, type MePatchReq, type ProfilePatchReq, type Skill } from '../api/client.ts'
 import { announce, failure, retract } from '../state/messages.ts'
 import { labelOf } from '../state/profile.ts'
+import { type FormAnswers, getFormAnswers, setFormAnswers, useExtension } from '../state/extension.ts'
 import { DateInput, fmtMY, parseMY } from './DateInputs.tsx'
 import { Band, Editable, Frow, None, Part, Pick, Row, Seg, orNull } from './ProfileLayout.tsx'
 import { type ProfilePageData, Md, useSectionEditor } from './ProfilePage.tsx'
@@ -210,42 +211,68 @@ export function LanguagesSection({ data }: { data: ProfilePageData }) {
     </>}/>
 }
 
-type Pickable = 'gender' | 'ethnicity' | 'disability' | 'veteranStatus' | 'criminalRecord'
-
 export function DemographicsSection({ data }: { data: ProfilePageData }) {
   const opts = data.ref?.options
-  const demo = data.me?.demographics
-  const [d, setD] = useState<Demographics>({})
-  const editor = useSectionEditor(() => setD({ ...demo }), () => {
-    const any = d.gender || d.race?.length || d.ethnicity || d.disability || d.veteranStatus || d.criminalRecord
-    return data.saveMe({ demographics: any ? d : null } as MePatchReq)
-  })
+  const extension = useExtension()
+  const [answers, setAnswers] = useState<FormAnswers>({})
+  const [editing, setEditing] = useState<FormAnswers>({})
+
+  useEffect(() => {
+    if (!extension) return
+    void getFormAnswers(extension).then((a) => { setAnswers(a) })
+  }, [extension])
+
+  const editor = useSectionEditor(
+    () => setEditing({ ...answers }),
+    async () => {
+      if (!extension) return
+      await setFormAnswers(extension, editing)
+      setAnswers({ ...editing })
+    },
+  )
+
+  if (extension === undefined) {
+    return <section className="pf-section"><h2>Application form answers</h2></section>
+  }
+
+  if (!extension) {
+    return (
+      <section className="pf-section">
+        <h2>Application form answers</h2>
+        <p className="muted">These answers stay only in the Sifty extension on this computer. Sifty's server never receives them. They fill application forms when you use the extension.</p>
+        <p className="muted"><a href="https://www.sifty.work" target="_blank" rel="noopener noreferrer">Install the Sifty extension</a></p>
+      </section>
+    )
+  }
 
   function toggleRace(v: string) {
-    const cur = d.race ?? []
-    if (v === 'prefer_not') setD({ ...d, race: ['prefer_not'], raceDescription: undefined })
-    else setD({ ...d, race: cur.includes(v) ? cur.filter((x) => x !== v) : [...cur.filter((x) => x !== 'prefer_not'), v] })
+    const cur = editing.race?.codes ?? []
+    if (v === 'prefer_not') setEditing({ ...editing, race: { codes: ['prefer_not'] } })
+    else setEditing({ ...editing, race: { ...editing.race, codes: cur.includes(v) ? cur.filter((x) => x !== v) : [...cur.filter((x) => x !== 'prefer_not'), v] } })
   }
-  const pick = (k: Pickable, label: string) => <Frow key={k} label={label}>
-    <Pick label={label} blank="Prefer not to say" value={d[k] ?? ''} options={opts?.[k] ?? []} onChange={(v) => setD({ ...d, [k]: v || undefined })}/>
+
+  const pickSingle = (key: 'gender' | 'ethnicity' | 'disability' | 'veteran', label: string) => <Frow key={key} label={label}>
+    <Pick label={label} blank="Prefer not to say" value={editing[key]?.codes[0] ?? ''} options={opts?.[key === 'veteran' ? 'veteranStatus' : key] ?? []} onChange={(v) => setEditing({ ...editing, [key]: v ? { codes: [v] } : undefined })}/>
   </Frow>
-  const said = (k: Pickable) => (demo?.[k] ? labelOf(opts?.[k] ?? [], demo[k]!) : '')
+
   const noted = (text: string, note?: string) => (text && note ? `${text} (${note})` : text)
   const shown = [
-    ['Gender', noted(said('gender'), demo?.genderDescription)],
-    ['Race', noted((demo?.race ?? []).map((v) => labelOf(opts?.race ?? [], v)).join(', '), demo?.raceDescription)],
-    ['Ethnicity', said('ethnicity')], ['Disability', said('disability')], ['Veteran status', said('veteranStatus')], ['Criminal record', said('criminalRecord')],
+    ['Gender', noted(labelOf(opts?.gender ?? [], answers.gender?.codes[0] ?? ''), answers.gender?.self)],
+    ['Race', noted((answers.race?.codes ?? []).map((v) => labelOf(opts?.race ?? [], v)).join(', '), answers.race?.self)],
+    ['Ethnicity', labelOf(opts?.ethnicity ?? [], answers.ethnicity?.codes[0] ?? '')],
+    ['Disability', labelOf(opts?.disability ?? [], answers.disability?.codes[0] ?? '')],
+    ['Veteran status', labelOf(opts?.veteranStatus ?? [], answers.veteran?.codes[0] ?? '')],
   ].filter(([, v]) => v)
 
-  return <Editable title="Application form answers" text="Used only to fill application forms, never sent to a model." editor={editor}
+  return <Editable title="Application form answers" text="These answers stay only in the Sifty extension on this computer. Sifty's server never receives them. They fill application forms when you use the extension." editor={editor}
     rows={shown.length ? shown.map(([label, v]) => <Row key={label} label={label}>{v}</Row>) : <Row label="Answers"><None/></Row>}
     form={<>
-      {pick('gender', 'Gender')}
-      {d.gender === 'self_describe' ? <Frow label=""><input className="pf-in pf-mid" aria-label="Gender self-description" placeholder="Self-description" value={d.genderDescription ?? ''} onChange={(e) => setD({ ...d, genderDescription: e.target.value })}/></Frow> : null}
+      {pickSingle('gender', 'Gender')}
+      {editing.gender?.codes[0] === 'self_describe' ? <Frow label=""><input className="pf-in pf-mid" aria-label="Gender self-description" placeholder="Self-description" value={editing.gender?.self ?? ''} onChange={(e) => setEditing({ ...editing, gender: { ...editing.gender, codes: editing.gender?.codes ?? [], self: e.target.value } })}/></Frow> : null}
       <Frow label="Race">
-        {(opts?.race ?? []).map((o) => <button key={o.value} type="button" className="pf-chip" aria-pressed={(d.race ?? []).includes(o.value)} onClick={() => toggleRace(o.value)}>{o.label}</button>)}
+        {(opts?.race ?? []).map((o) => <button key={o.value} type="button" className="pf-chip" aria-pressed={(editing.race?.codes ?? []).includes(o.value)} onClick={() => toggleRace(o.value)}>{o.label}</button>)}
       </Frow>
-      {d.race?.length && !d.race.includes('prefer_not') ? <Frow label=""><input className="pf-in pf-mid" aria-label="Race self-description" placeholder="Self-description" value={d.raceDescription ?? ''} onChange={(e) => setD({ ...d, raceDescription: e.target.value })}/></Frow> : null}
-      {pick('ethnicity', 'Ethnicity')}{pick('disability', 'Disability status')}{pick('veteranStatus', 'Veteran status')}{pick('criminalRecord', 'Criminal record')}
+      {editing.race?.codes?.length && !editing.race.codes.includes('prefer_not') ? <Frow label=""><input className="pf-in pf-mid" aria-label="Race self-description" placeholder="Self-description" value={editing.race?.self ?? ''} onChange={(e) => setEditing({ ...editing, race: { ...editing.race, codes: editing.race?.codes ?? [], self: e.target.value } })}/></Frow> : null}
+      {pickSingle('ethnicity', 'Ethnicity')}{pickSingle('disability', 'Disability status')}{pickSingle('veteran', 'Veteran status')}
     </>}/>
 }
