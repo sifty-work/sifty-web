@@ -1181,6 +1181,7 @@ export interface components {
             disabled?: boolean;
             key: string;
             label: string;
+            marks?: components["schemas"]["Mark"][];
             message?: string;
             note?: string;
             reasons?: components["schemas"]["ReasonChoice"][];
@@ -1337,10 +1338,13 @@ export interface components {
             /** @enum {string} */
             from: "inbox" | "shortlist" | "applied" | "dismissed";
             includeUnlisted?: boolean;
+            /** @enum {string} */
+            outcome?: "accepted" | "adjusted" | "own";
             /** Format: int64 */
             profile: number;
             /** @enum {string} */
-            reason?: "not_interested" | "not_qualified" | "closed";
+            reason?: "title" | "seniority" | "requirements" | "terms" | "company" | "closed" | "not_found";
+            reasons?: ("title" | "seniority" | "requirements" | "terms" | "company" | "closed" | "not_found")[];
             /** @enum {string} */
             to: "inbox" | "shortlist" | "applied" | "dismissed";
         };
@@ -1552,6 +1556,13 @@ export interface components {
             city?: string;
             country: string;
         };
+        Mark: {
+            code: string;
+            label: string;
+            marked?: boolean;
+            tip?: string;
+            why?: string;
+        };
         MeData: {
             absentSkills?: components["schemas"]["AbsentSkill"][];
             availability?: components["schemas"]["Availability"] | null;
@@ -1724,7 +1735,7 @@ export interface components {
         ReasonChoice: {
             label: string;
             /** @enum {string} */
-            reason?: "not_interested" | "not_qualified" | "closed";
+            reason?: "title" | "seniority" | "requirements" | "terms" | "company" | "closed" | "not_found";
             /** @enum {string} */
             to?: "inbox" | "shortlist" | "applied" | "dismissed";
         };

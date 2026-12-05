@@ -459,7 +459,7 @@ export function InboxList({
     }
 
     try {
-      onCounts?.((await postDecision(id, { profile, from, to, reason: reason as DismissReason | undefined, reasons: dismiss?.reasons, outcome: dismiss?.outcome, includeUnlisted: filters.includeUnlisted })).counts)
+      onCounts?.((await postDecision(id, { profile, from, to, reason: reason as DismissReason | undefined, reasons: dismiss?.reasons as DecisionRequest['reasons'], outcome: dismiss?.outcome, includeUnlisted: filters.includeUnlisted })).counts)
       if (said) announce({ kind: 'report', text: `${said} · ${company}` }, 'swipe', { label: 'Undo', onClick: () => void undoRef.current(id, from, to) })
       if (stays && view && more > 0 && !displayRows.slice(displayRows.findIndex((r) => r.id === id) + 1).some((r) => r.id !== id && !sessionDecisions.has(r.id))) loadOnward()
       if (!stays) {

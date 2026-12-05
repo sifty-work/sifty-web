@@ -118,7 +118,7 @@ export function VacancyPage({ view, sessionDecision, onAction, onDismissWithReas
             <ReasonChecks
               key={view.id}
               stage="shortlist"
-              reasons={view.dismissReasons ?? []}
+              reasons={view.actions?.find((a) => a.key === 'dismiss')?.marks ?? []}
               onDismiss={onDismissWithReasons}
             />
           </>
@@ -130,13 +130,13 @@ export function VacancyPage({ view, sessionDecision, onAction, onDismissWithReas
             reasonsOpen={reasonsOpen}
             onReasonsOpen={onReasonsOpen}
           />
-        ) : dismissReasonsOn && onDismissWithReasons && view.dismissReasons ? (
+        ) : dismissReasonsOn && onDismissWithReasons && view.actions?.find((a) => a.key === 'dismiss')?.marks ? (
           <>
             <StageButtons actions={actions} onAction={onAction} onApply={actions.some((a) => a.key === 'apply') ? () => setApplyingId(view.id) : undefined} />
             <ReasonChecks
               key={view.id}
               stage="inbox"
-              reasons={view.dismissReasons}
+              reasons={view.actions.find((a) => a.key === 'dismiss')!.marks!}
               onDismiss={onDismissWithReasons}
             />
           </>
