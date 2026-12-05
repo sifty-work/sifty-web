@@ -75,6 +75,12 @@ async function leave() {
 const urlParams = new URLSearchParams(window.location.search)
 const URL_VACANCY = urlParams.get('vacancy')
 const URL_SEARCH = urlParams.get('search') ?? undefined
+if (URL_VACANCY !== null || URL_SEARCH !== undefined) {
+  const clean = new URL(window.location.href)
+  clean.searchParams.delete('vacancy')
+  clean.searchParams.delete('search')
+  history.replaceState(null, '', clean.toString())
+}
 
 function Workspace({ session, onSession }: { session: Session; onSession: () => void }) {
   const admin = useContext(AdminContext)
@@ -94,6 +100,8 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
   const [vacancyOpen, setVacancyOpen] = useState(false)
   const [position, setPosition] = useState<string | null>(null)
   const layers = useRef<(() => void)[]>([])
+  const urlSearchRef = useRef<string | undefined>(URL_SEARCH)
+  useEffect(() => { urlSearchRef.current = undefined }, [])
 
   useEffect(() => {
     const back = () => layers.current.pop()?.()
@@ -182,21 +190,28 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
       try {
         const { profiles } = await getProfiles()
         const sorted = [...profiles].sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0))
-        for (const p of sorted) {
-          try {
-            const v = await getVacancy(id, p.id)
-            setActiveProfileId(p.id)
-            setReloadCount((n) => n + 1)
-            if (v.stage === 'applied' || v.stage === 'dismissed') {
-              setMainTab('archive')
-              setArchiveTab(v.stage)
-            } else {
-              setMainTab(v.stage as MainTab)
+        const results = await Promise.all(
+          sorted.map(async (p) => {
+            try {
+              const v = await getVacancy(id, p.id)
+              return { profile: p, vacancy: v }
+            } catch {
+              return null
             }
-            setWantedId(id)
-            return
-          } catch {}
+          })
+        )
+        const best = results.find((r) => r !== null && r.vacancy.stage !== 'inbox')
+          ?? results.find((r) => r !== null)
+        if (!best) return
+        setActiveProfileId(best.profile.id)
+        setReloadCount((n) => n + 1)
+        if (best.vacancy.stage === 'applied' || best.vacancy.stage === 'dismissed') {
+          setMainTab('archive')
+          setArchiveTab(best.vacancy.stage)
+        } else {
+          setMainTab(best.vacancy.stage as MainTab)
         }
+        setWantedId(id)
       } catch {}
     })()
   }, [])
@@ -321,7 +336,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
             nextCollection={status ? nextText(status) : null}
             onPosition={setPosition}
             onEditProfile={activeProfileId !== null ? () => { setProfileId(activeProfileId); setProfileView('profile'); openPage('profile') } : undefined}
-            initialSearch={URL_SEARCH}
+            initialSearch={urlSearchRef.current}
           />
         )}
         {page === 'inbox' ? null : page === 'profile' && profileId !== null ? (
