@@ -4,14 +4,14 @@ import { ExtensionIdContext, sendToExtension } from '../state/extension.ts'
 import { Band, Row, SettingsHead } from './SettingsBand.tsx'
 
 const OPENAI_CHECK_NOTE =
-  'About $0.0001 per check (gpt-6-luna) · About $0.004 (gpt-6.1-sol) · Prices: Dec 2026'
+  'About $0.0001 per check (gpt-4o-mini) · About $0.004 (gpt-4o)'
 const OPENAI_ANSWERS_NOTE =
-  'About $0.0004 per draft (gpt-6-luna) · About $0.014 (gpt-6.1-sol) · Prices: Dec 2026'
+  'About $0.0004 per draft (gpt-4o-mini) · About $0.014 (gpt-4o)'
 
 const ANTHROPIC_CHECK_NOTE =
-  'About $0.001 per check (Claude Haiku 5.5) · About $0.015 (Claude Sonnet 5.5) · Prices: Jan 2025'
+  'About $0.001 per check (claude-haiku-5-5) · About $0.015 (claude-sonnet-5-5)'
 const ANTHROPIC_ANSWERS_NOTE =
-  'About $0.0009 per draft, $0.0008 per revision (Claude Haiku 5.5) · About $0.013 / $0.012 (Claude Sonnet 5.5) · Prices: Jan 2025'
+  'About $0.0009 per draft, $0.0008 per revision (claude-haiku-5-5) · About $0.013 / $0.012 (claude-sonnet-5-5)'
 
 const KEY_STATE_LABELS: Record<string, string> = {
   Working: 'Working',
@@ -24,14 +24,16 @@ const KEY_STATE_LABELS: Record<string, string> = {
 const EXTENSION_BUTTON_STATES = new Set(['Working', 'Waiting', 'Refused'])
 
 function checkNote(provider: string): string {
-  if (provider === 'Anthropic') return ANTHROPIC_CHECK_NOTE
-  if (provider === 'OpenAI') return OPENAI_CHECK_NOTE
+  const p = provider.toLowerCase()
+  if (p === 'anthropic') return ANTHROPIC_CHECK_NOTE
+  if (p === 'openai') return OPENAI_CHECK_NOTE
   return ''
 }
 
 function answersNote(provider: string): string {
-  if (provider === 'Anthropic') return ANTHROPIC_ANSWERS_NOTE
-  if (provider === 'OpenAI') return OPENAI_ANSWERS_NOTE
+  const p = provider.toLowerCase()
+  if (p === 'anthropic') return ANTHROPIC_ANSWERS_NOTE
+  if (p === 'openai') return OPENAI_ANSWERS_NOTE
   return ''
 }
 
@@ -67,7 +69,7 @@ export function MemberModelsPanel() {
     setError(null)
     try {
       const resp = await patchAccountModels(p)
-      setData(resp)
+      setData((prev) => prev ? { ...prev, ...resp } : resp)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save')
     }
@@ -124,8 +126,11 @@ export function MemberModelsPanel() {
             onChange={(e) => void patch({ provider: e.target.value })}
           >
             <option value="">Not chosen</option>
-            <option value="Anthropic">Anthropic</option>
-            <option value="OpenAI">OpenAI</option>
+            {data.providers.map((p) => (
+              <option key={p.name} value={p.name}>
+                {{ anthropic: 'Anthropic', openai: 'OpenAI' }[p.name] ?? p.name}
+              </option>
+            ))}
           </select>
         </Row>
       </Band>

@@ -77,7 +77,6 @@ export type AccountChoiceResp = {
   provider: string
   providers: AccountProviderOption[]
   modelCheck: string
-  modelDraft: string
   modelAnswers: string
   allowPaidBulk: boolean
   dailyLimit: number
@@ -86,7 +85,6 @@ export type AccountChoiceResp = {
 export type AccountChoicePatch = {
   provider?: string
   modelCheck?: string
-  modelDraft?: string
   modelAnswers?: string
   allowPaidBulk?: boolean
   dailyLimit?: number
