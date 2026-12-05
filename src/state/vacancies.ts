@@ -197,9 +197,9 @@ async function fetchSpan(
   return { ...data, rows }
 }
 
-export function useVacancies(stage: string, reloadTrigger = 0, profile: number | null = null): UseVacanciesResult {
-  const [query, setQueryState] = useState<string>(loadSavedQuery)
-  const [pending, setPending] = useState<string>(loadSavedQuery)
+export function useVacancies(stage: string, reloadTrigger = 0, profile: number | null = null, initialQuery?: string): UseVacanciesResult {
+  const [query, setQueryState] = useState<string>(() => initialQuery !== undefined ? initialQuery : loadSavedQuery())
+  const [pending, setPending] = useState<string>(() => initialQuery !== undefined ? initialQuery : loadSavedQuery())
   const [filters, setFiltersState] = useState<VacancyFilters>(loadSavedFilters)
   const [unread, setUnreadState] = useState<boolean>(loadSavedUnread)
   const [sort, setSortState] = useState<'fit' | 'newest'>(loadSavedSort)

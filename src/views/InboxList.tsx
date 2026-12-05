@@ -79,6 +79,7 @@ interface Props {
   nextCollection?: string | null
   onPosition?: (text: string | null) => void
   onEditProfile?: () => void
+  initialSearch?: string
 }
 
 export function InboxList({
@@ -97,6 +98,7 @@ export function InboxList({
   nextCollection = null,
   onPosition,
   onEditProfile,
+  initialSearch,
 }: Props) {
   const admin = useContext(AdminContext)
   const [blockCount, setBlockCount] = useState(0)
@@ -106,6 +108,7 @@ export function InboxList({
     stage,
     (reloadTrigger ?? 0) + blockCount,
     profileProp ?? null,
+    initialSearch,
   )
 
   const [selectedId, setSelectedId] = useState<number | null>(null)

@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { getSession, type Session, OfflineError, setUnauthorizedHandler, signOut, triggerCollect, VacancyCounts } from '../api/client.ts'
+import { getSession, getProfiles, getVacancy, type Session, OfflineError, setUnauthorizedHandler, signOut, triggerCollect, VacancyCounts } from '../api/client.ts'
 import { AdminContext } from '../state/accounts.ts'
 import { ExtensionIdContext } from '../state/extension.ts'
 import { announce, describe, failure, silent } from '../state/messages.ts'
@@ -71,6 +71,10 @@ async function leave() {
     announce(failure(e), 'sign-out')
   }
 }
+
+const urlParams = new URLSearchParams(window.location.search)
+const URL_VACANCY = urlParams.get('vacancy')
+const URL_SEARCH = urlParams.get('search') ?? undefined
 
 function Workspace({ session, onSession }: { session: Session; onSession: () => void }) {
   const admin = useContext(AdminContext)
@@ -169,6 +173,33 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
 
   useEffect(() => { if (note) announce(note, 'sign-in-return') }, [note])
   useEffect(() => { if (confirmToken !== null) announce({ kind: 'failure', text: 'You are already signed in. To make a new account from your mail link, sign out and open the link again.' }, 'sign-up-link') }, [])
+
+  useEffect(() => {
+    if (!URL_VACANCY) return
+    const id = parseInt(URL_VACANCY, 10)
+    if (!Number.isFinite(id) || id <= 0) return
+    void (async () => {
+      try {
+        const { profiles } = await getProfiles()
+        const sorted = [...profiles].sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0))
+        for (const p of sorted) {
+          try {
+            const v = await getVacancy(id, p.id)
+            setActiveProfileId(p.id)
+            setReloadCount((n) => n + 1)
+            if (v.stage === 'applied' || v.stage === 'dismissed') {
+              setMainTab('archive')
+              setArchiveTab(v.stage)
+            } else {
+              setMainTab(v.stage as MainTab)
+            }
+            setWantedId(id)
+            return
+          } catch {}
+        }
+      } catch {}
+    })()
+  }, [])
 
   const prevStatusRef = useRef<string>('unknown')
   useEffect(() => {
@@ -290,6 +321,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
             nextCollection={status ? nextText(status) : null}
             onPosition={setPosition}
             onEditProfile={activeProfileId !== null ? () => { setProfileId(activeProfileId); setProfileView('profile'); openPage('profile') } : undefined}
+            initialSearch={URL_SEARCH}
           />
         )}
         {page === 'inbox' ? null : page === 'profile' && profileId !== null ? (
