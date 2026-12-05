@@ -197,7 +197,7 @@ export function OtherRequirements({ band, check, onDecision }: OtherProps) {
   return (
     <section className="ov-section">
       <div className="ov-h-row">
-        <h2>Other requirements</h2>
+        <h2>Other details</h2>
         <span>{answered} of {rows.length} answered</span>
       </div>
       <ul className="ask-list">
