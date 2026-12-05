@@ -40,6 +40,8 @@ components:
                     type: string
                 login:
                     type: string
+                models:
+                    type: boolean
                 you:
                     type: boolean
             required:
@@ -48,6 +50,7 @@ components:
                 - email
                 - admin
                 - disabled
+                - models
                 - createdAt
                 - lastSignIn
                 - you
@@ -224,8 +227,13 @@ components:
                     oneOf:
                         - type: boolean
                         - type: "null"
+                models:
+                    oneOf:
+                        - type: boolean
+                        - type: "null"
             required:
                 - disabled
+                - models
             type: object
         CheckAnswer:
             properties:
@@ -1059,36 +1067,12 @@ components:
             type: object
         Location:
             properties:
-                cacheend:
-                    format: int64
-                    type: integer
-                cachestart:
-                    format: int64
-                    type: integer
-                cachezone:
-                    oneOf:
-                        - $ref: '#/components/schemas/zone'
-                        - type: "null"
-                extend:
+                city:
                     type: string
-                name:
+                country:
                     type: string
-                tx:
-                    items:
-                        $ref: '#/components/schemas/zoneTrans'
-                    type: array
-                zone:
-                    items:
-                        $ref: '#/components/schemas/zone'
-                    type: array
             required:
-                - name
-                - zone
-                - tx
-                - extend
-                - cachestart
-                - cacheend
-                - cachezone
+                - country
             type: object
         MeData:
             properties:
@@ -2209,23 +2193,6 @@ components:
                 - line
                 - verdict
             type: object
-        Time:
-            properties:
-                ext:
-                    format: int64
-                    type: integer
-                loc:
-                    oneOf:
-                        - $ref: '#/components/schemas/Location'
-                        - type: "null"
-                wall:
-                    format: int64
-                    type: integer
-            required:
-                - wall
-                - ext
-                - loc
-            type: object
         VacancySource:
             properties:
                 name:
@@ -2407,65 +2374,6 @@ components:
             required:
                 - country
             type: object
-        accountChoicePatch:
-            properties:
-                allowPaidBulk:
-                    oneOf:
-                        - type: boolean
-                        - type: "null"
-                dailyLimit:
-                    oneOf:
-                        - format: int64
-                          type: integer
-                        - type: "null"
-                modelAnswers:
-                    oneOf:
-                        - type: string
-                        - type: "null"
-                modelCheck:
-                    oneOf:
-                        - type: string
-                        - type: "null"
-                provider:
-                    oneOf:
-                        - type: string
-                        - type: "null"
-            type: object
-        accountChoiceResp:
-            properties:
-                allowPaidBulk:
-                    type: boolean
-                dailyLimit:
-                    format: int64
-                    type: integer
-                keySavedAt:
-                    oneOf:
-                        - $ref: '#/components/schemas/Time'
-                        - type: "null"
-                keyState:
-                    type: string
-                modelAnswers:
-                    type: string
-                modelCheck:
-                    type: string
-                provider:
-                    type: string
-                providers:
-                    items:
-                        $ref: '#/components/schemas/accountProviderOption'
-                    type: array
-                todayCalls:
-                    format: int64
-                    type: integer
-            required:
-                - provider
-                - modelCheck
-                - modelAnswers
-                - allowPaidBulk
-                - dailyLimit
-                - todayCalls
-                - providers
-            type: object
         accountList:
             properties:
                 accounts:
@@ -2474,18 +2382,6 @@ components:
                     type: array
             required:
                 - accounts
-            type: object
-        accountProviderOption:
-            properties:
-                models:
-                    items:
-                        type: string
-                    type: array
-                name:
-                    type: string
-            required:
-                - name
-                - models
             type: object
         addSourceReq:
             properties:
@@ -2720,65 +2616,6 @@ components:
             required:
                 - ready
                 - revision
-            type: object
-        relayCallResp:
-            properties:
-                id:
-                    format: int64
-                    type: integer
-                kind:
-                    type: string
-                model:
-                    type: string
-                prompt:
-                    type: string
-                provider:
-                    type: string
-                schema:
-                    items:
-                        format: int64
-                        type: integer
-                    type: array
-                temperature:
-                    oneOf:
-                        - format: double
-                          type: number
-                        - type: "null"
-            required:
-                - id
-                - kind
-                - provider
-                - model
-                - prompt
-            type: object
-        relayKeyInfoResp:
-            properties:
-                keySavedAt:
-                    oneOf:
-                        - $ref: '#/components/schemas/Time'
-                        - type: "null"
-                keyState:
-                    type: string
-                provider:
-                    type: string
-            type: object
-        relayPostReq:
-            properties:
-                failClass:
-                    type: string
-                inTokens:
-                    format: int64
-                    type: integer
-                outTokens:
-                    format: int64
-                    type: integer
-                text:
-                    type: string
-            required:
-                - text
-                - inTokens
-                - outTokens
-                - failClass
             type: object
         removeSourceReq:
             properties:
@@ -3116,38 +2953,6 @@ components:
                 - eta
                 - reason
             type: object
-        zone:
-            properties:
-                isdst:
-                    type: boolean
-                name:
-                    type: string
-                offset:
-                    format: int64
-                    type: integer
-            required:
-                - name
-                - offset
-                - isdst
-            type: object
-        zoneTrans:
-            properties:
-                index:
-                    format: int64
-                    type: integer
-                isstd:
-                    type: boolean
-                isutc:
-                    type: boolean
-                when:
-                    format: int64
-                    type: integer
-            required:
-                - when
-                - index
-                - isstd
-                - isutc
-            type: object
 info:
     title: Sifty API
     version: dev
@@ -3196,35 +3001,6 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/challengeResp'
-                    description: OK
-    /api/account/models:
-        get:
-            operationId: getApiAccountModels
-            responses:
-                4XX:
-                    $ref: '#/components/responses/Error'
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/accountChoiceResp'
-                    description: OK
-        patch:
-            operationId: patchApiAccountModels
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            $ref: '#/components/schemas/accountChoicePatch'
-                required: true
-            responses:
-                4XX:
-                    $ref: '#/components/responses/Error'
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/accountChoiceResp'
                     description: OK
     /api/active-profile:
         put:
@@ -3573,44 +3349,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/FillResponse'
                     description: OK
-    /api/extension/key-info:
-        get:
-            operationId: getApiExtensionKey-info
-            responses:
-                4XX:
-                    $ref: '#/components/responses/Error'
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/relayKeyInfoResp'
-                    description: OK
-    /api/extension/model-calls:
-        get:
-            operationId: getApiExtensionModel-calls
-            responses:
-                4XX:
-                    $ref: '#/components/responses/Error'
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/relayCallResp'
-                    description: OK
-    /api/extension/model-calls/{id}:
-        post:
-            operationId: postApiExtensionModel-callsId
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            $ref: '#/components/schemas/relayPostReq'
-                required: true
-            responses:
-                4XX:
-                    $ref: '#/components/responses/Error'
-                "204":
-                    description: No Content
     /api/facts/classify:
         post:
             operationId: postApiFactsClassify

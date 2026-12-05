@@ -71,9 +71,26 @@ export type SkillEntry = components['schemas']['SkillEntry']
 export type SkillsDecisionResp = components['schemas']['SkillsDecisionResp']
 export type ModelsResponse = components['schemas']['modelsResp']
 export type ModelsPatch = components['schemas']['modelsPatch']
-export type AccountChoiceResp = components['schemas']['accountChoiceResp']
-export type AccountChoicePatch = components['schemas']['accountChoicePatch']
-export type AccountProviderOption = components['schemas']['accountProviderOption']
+export type AccountProviderOption = { name: string; models: string[] }
+export type AccountChoiceResp = {
+  keyState: string
+  provider: string
+  providers: AccountProviderOption[]
+  modelCheck: string
+  modelDraft: string
+  modelAnswers: string
+  allowPaidBulk: boolean
+  dailyLimit: number
+  todayCalls: number
+}
+export type AccountChoicePatch = {
+  provider?: string
+  modelCheck?: string
+  modelDraft?: string
+  modelAnswers?: string
+  allowPaidBulk?: boolean
+  dailyLimit?: number
+}
 export type FactSetting = components['schemas']['factSetting']
 export type VacancyPageResponse = components['schemas']['vacancyPageResp']
 export type ProviderView = components['schemas']['providerView']
