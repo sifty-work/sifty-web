@@ -3,10 +3,6 @@ import { getAccountModels, patchAccountModels, type AccountChoiceResp, type Acco
 import { ExtensionIdContext, sendToExtension } from '../state/extension.ts'
 import { Band, Row, SettingsHead } from './SettingsBand.tsx'
 
-// OpenAI pricing fetched from platform.openai.com/docs/pricing on 2026-12-05.
-// Current flagship models: gpt-6-luna ($0.05/$0.25 per 1M tokens),
-// gpt-6.1-terra ($0.50/$2.50), gpt-6.1-sol ($2.00/$10.00), gpt-6.2-sol ($2.00/$10.00).
-// Approximate costs for checking (~1K in, 200 out) and answers (~3K in, 800 out).
 const OPENAI_CHECK_NOTE =
   'About $0.0001 per check (gpt-6-luna) · About $0.004 (gpt-6.1-sol) · Prices: Dec 2026'
 const OPENAI_ANSWERS_NOTE =
