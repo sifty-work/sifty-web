@@ -83,7 +83,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
   const email = view?.system === 'email'
   const open = (email ? view?.fields : view?.fields.filter(isCard)) ?? []
   const filled = (email ? [] : view?.fields.filter((f) => !isCard(f))) ?? []
-  const pending = filled.filter((f) => f.confirm)
+  const pending = [...filled.filter((f) => f.confirm), ...open.filter((f) => f.confirm)]
   const [confirming, setConfirming] = useState(false)
   const [confirmError, setConfirmError] = useState<string | null>(null)
 

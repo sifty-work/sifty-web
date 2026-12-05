@@ -151,7 +151,7 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
             onClick={startEditing}
             onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) startEditing() }}
           >
-            {body ?? 'No answer yet'}
+            {body ?? (!field.source ? 'Drafting…' : 'No answer yet')}
           </p>
           {field.note && <p className="app-note">{field.note}</p>}
         </>
