@@ -78,6 +78,9 @@ export function VacancyPage({ view, sessionDecision, onAction, onDismissWithReas
 
   const actions = view.actions ?? []
   const dismissMarks = actions.find((a) => a.key === 'dismiss')?.marks
+  const dismissReasons = actions.find((a) => a.key === 'dismiss')?.reasons
+  const alreadyApplied = dismissReasons?.find((r) => r.to === 'applied')
+  const applyMoveKey = alreadyApplied ? actions.find((a) => a.key !== 'dismiss' && a.to === 'applied')?.key : undefined
 
   return (
     <div className={`overview-grid stage-${view.stage}${view.unlisted ? ' unlisted' : ''}`}>
@@ -115,6 +118,9 @@ export function VacancyPage({ view, sessionDecision, onAction, onDismissWithReas
           <>
             <div className="ov-btns">
               <button className="ov-btn primary" onClick={() => setApplyingId(view.id)}>Apply →</button>
+              {applyMoveKey && (
+                <button className="ov-btn" onClick={() => onAction(applyMoveKey)}>Already applied</button>
+              )}
             </div>
             <ReasonChecks
               key={view.id}

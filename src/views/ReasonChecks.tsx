@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { DismissReasonView, DismissOutcome } from '../api/client.ts'
+import { shouldIgnore } from '../keyboard.ts'
 
 interface Props {
   stage: 'inbox' | 'shortlist'
@@ -11,7 +12,8 @@ export function ReasonChecks({ stage, reasons, onDismiss }: Props) {
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
   const [adjusted, setAdjusted] = useState(false)
 
-  const markedCodes = reasons.filter((r) => r.marked).map((r) => r.code)
+  const visibleReasons = stage === 'inbox' ? reasons.filter((r) => r.code !== 'closed') : reasons
+  const markedCodes = visibleReasons.filter((r) => r.marked).map((r) => r.code)
   const hasMarks = markedCodes.length > 0
 
   function toggle(code: string) {
@@ -39,25 +41,26 @@ export function ReasonChecks({ stage, reasons, onDismiss }: Props) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.tagName === 'BUTTON' || target.tagName === 'A' || target.isContentEditable)) return
-      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return
-      const idx = '123456'.indexOf(e.key)
-      if (idx >= 0 && idx < reasons.length) {
+      if (shouldIgnore(e)) return
+      if (target && (target.tagName === 'BUTTON' || target.tagName === 'A')) return
+      if (target?.closest('[role="dialog"]')) return
+      const idx = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7'].indexOf(e.code)
+      if (idx >= 0 && idx < visibleReasons.length) {
         e.preventDefault()
-        toggle(reasons[idx].code)
+        toggle(visibleReasons[idx].code)
         return
       }
-      if (e.key === 'a' || e.key === 'A') {
+      if (e.code === 'KeyA') {
         if (hasMarks) { e.preventDefault(); adjust() }
         return
       }
-      if (e.key === 'Enter' || (stage === 'shortlist' && e.code === 'KeyN')) {
+      if (e.code === 'Enter' || (stage === 'shortlist' && e.code === 'KeyN')) {
         e.preventDefault()
         dismissOwn()
         return
       }
-      if (e.key === 'Escape') {
-        e.preventDefault()
+      if (e.code === 'Escape') {
+        if (ticked.size > 0) e.preventDefault()
         setTicked(new Set())
         setAdjusted(false)
       }
@@ -70,7 +73,7 @@ export function ReasonChecks({ stage, reasons, onDismiss }: Props) {
     <div className="reason-checks">
       <p className="reason-checks-hint">What didn't fit? It helps Sifty tune recommendations for this profile.</p>
       <div role="group" aria-label="What didn't fit?">
-        {reasons.map((r, i) => (
+        {visibleReasons.map((r, i) => (
           <label key={r.code} className="reason-row" title={r.tip}>
             <input
               type="checkbox"

@@ -1,4 +1,4 @@
-function shouldIgnore(e: KeyboardEvent): boolean {
+export function shouldIgnore(e: KeyboardEvent): boolean {
   if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return true
   if (e.isComposing) return true
   const target = e.target as HTMLElement | null
