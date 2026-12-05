@@ -3,7 +3,7 @@ import { AdminContext } from '../state/accounts.ts'
 
 const ROWS = [
   { id: 'sources', label: 'Sources', admin: true },
-  { id: 'exclusions', label: 'Exclusions', admin: false },
+  { id: 'exclusions', label: 'Blacklist', admin: false },
   { id: 'models', label: 'Models', admin: true },
   { id: 'vacancy-page', label: 'Vacancy page', admin: true },
 ]
