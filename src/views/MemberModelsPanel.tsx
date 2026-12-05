@@ -6,7 +6,7 @@ import { Band, Row, SettingsHead } from './SettingsBand.tsx'
 const OPENAI_CHECK_NOTE =
   'About $0.0001 per check (gpt-4o-mini) · About $0.004 (gpt-4o)'
 const OPENAI_ANSWERS_NOTE =
-  'About $0.0004 per draft (gpt-4o-mini) · About $0.014 (gpt-4o)'
+  'About $0.0004 per draft, $0.00035 per revision (gpt-4o-mini) · About $0.014 / $0.013 (gpt-4o)'
 
 const ANTHROPIC_CHECK_NOTE =
   'About $0.001 per check (claude-haiku-5-5) · About $0.015 (claude-sonnet-5-5)'
@@ -15,13 +15,12 @@ const ANTHROPIC_ANSWERS_NOTE =
 
 const KEY_STATE_LABELS: Record<string, string> = {
   Working: 'Working',
-  Waiting: 'Waiting (daily limit reached; calls resume tomorrow)',
+  Waiting: 'Waiting (the provider asked Sifty to slow down; calls resume in a few minutes)',
   Refused: 'Refused',
   'Not connected': 'Not connected',
   'No key': 'No key',
 }
 
-const EXTENSION_BUTTON_STATES = new Set(['Working', 'Waiting', 'Refused'])
 
 function checkNote(provider: string): string {
   const p = provider.toLowerCase()
@@ -90,7 +89,7 @@ export function MemberModelsPanel() {
 
   const keyState = data.keyState ?? 'No key'
   const keyLabel = KEY_STATE_LABELS[keyState] ?? keyState
-  const showButton = EXTENSION_BUTTON_STATES.has(keyState)
+  const extensionPresent = extensionId !== null
   const provider = data.provider
   const providerEntry = data.providers.find((p) => p.name === provider)
   const models = providerEntry?.models ?? []
@@ -103,7 +102,7 @@ export function MemberModelsPanel() {
 
       <Band title="Connection">
         <Row label="Key state" setting note={keyLabel}>
-          {showButton && (
+          {extensionPresent && (
             <button
               type="button"
               className="link-button"
@@ -112,7 +111,10 @@ export function MemberModelsPanel() {
               Open extension settings
             </button>
           )}
-          {!showButton && (
+          {extensionPresent && keyState === 'Not connected' && (
+            <span className="band-note">Open Chrome with the Sifty extension; it checks for work every 30 seconds.</span>
+          )}
+          {!extensionPresent && (
             <span className="band-note">Install the Sifty extension to add your key.</span>
           )}
         </Row>
@@ -150,7 +152,7 @@ export function MemberModelsPanel() {
             <option value="">Not chosen</option>
             {models.map((m) => (
               <option key={m} value={m}>
-                {m}{m.toLowerCase().includes('haiku') ? ' (recommended)' : ''}
+                {m}{m === 'claude-haiku-5-5' ? ' (recommended)' : ''}
               </option>
             ))}
           </select>
