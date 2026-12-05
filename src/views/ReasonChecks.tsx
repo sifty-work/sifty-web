@@ -9,6 +9,13 @@ interface Props {
   onPlainDismiss: () => void
 }
 
+function stripTitleWhy(why: string): string {
+  const m = why.match(/^"[^"]*"\s+is\s+(.+)$/i)
+  if (!m) return why
+  const rest = m[1]
+  return rest.charAt(0).toUpperCase() + rest.slice(1)
+}
+
 export function ReasonChecks({ stage, reasons, onDismiss, onPlainDismiss }: Props) {
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
   const [siftyApplied, setSiftyApplied] = useState(false)
@@ -82,6 +89,11 @@ export function ReasonChecks({ stage, reasons, onDismiss, onPlainDismiss }: Prop
 
   return (
     <div className="reason-checks">
+      <div className="ov-btns">
+        <button className="ov-btn outline" onClick={dismiss}>
+          Not for me<kbd>N</kbd>
+        </button>
+      </div>
       <p className="reason-checks-hint">What didn't fit? It helps Sifty tune recommendations for this profile.</p>
       <div role="group" aria-label="What didn't fit?">
         {visibleReasons.map((r, i) => (
@@ -93,7 +105,7 @@ export function ReasonChecks({ stage, reasons, onDismiss, onPlainDismiss }: Prop
             />
             <span className="reason-text">
               <span className="reason-label">{r.label}</span>
-              {r.marked && r.why && <span className="reason-why">{r.why}</span>}
+              {r.marked && r.why && <span className="reason-why">{stripTitleWhy(r.why)}</span>}
             </span>
             <kbd className="light">{i + 1}</kbd>
           </label>
@@ -104,11 +116,6 @@ export function ReasonChecks({ stage, reasons, onDismiss, onPlainDismiss }: Prop
           Tick Sifty's reasons<kbd className="light">A</kbd>
         </button>
       )}
-      <div className="ov-btns">
-        <button className="ov-btn outline" onClick={dismiss}>
-          Not for me<kbd>N</kbd>
-        </button>
-      </div>
     </div>
   )
 }

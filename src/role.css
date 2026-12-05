@@ -80,15 +80,16 @@ html .workspace>.detail:has(.overview-grid){background:#fff!important}
 .detail .ov-btn.outline:hover:not(:disabled){background:#141416;color:#f4f4f5}
 .detail .ov-btn.outline kbd{background:#3a3a3e;color:#d0d0d4}
 .detail .ov-btn.outline:hover:not(:disabled) kbd{background:#555;color:#f4f4f5}
-.reason-checks{margin-top:16px}
-.reason-checks-hint{margin:0 0 10px;font-size:13px;color:var(--ink-3)}
-.reason-row{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:start;gap:8px;padding:7px 0;cursor:pointer;font-size:14px}
+.reason-checks{margin-top:12px}
+.reason-checks>.ov-btns{margin-top:0}
+.reason-checks-hint{margin:12px 0 6px;font-size:13px;color:var(--ink-3)}
+.reason-row{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:start;gap:8px;padding:4px 0;cursor:pointer;font-size:14px}
 .reason-row input{margin-top:3px;accent-color:#141416}
 .reason-text{display:flex;flex-direction:column;gap:2px}
 .reason-label{line-height:20px;color:var(--ink)}
 .reason-why{font-size:12px;line-height:17px;color:var(--ink-3)}
 .reason-row kbd{margin-top:3px}
-.reason-adjust{display:block;margin-top:4px;font-size:13px}
+.reason-adjust{display:block;margin-top:6px;font-size:13px;color:var(--ink-2);text-decoration:underline;text-decoration-color:#c8c8cd;text-underline-offset:3px}
 .ov-co{margin-top:40px;padding:18px 20px 20px;background:var(--faint)}
 .ov-co-name{display:block;font-size:17px;font-weight:600}
 .ov-cap{margin:20px 0 8px;font-size:13px;color:var(--ov-mute)}

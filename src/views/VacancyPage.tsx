@@ -140,7 +140,7 @@ export function VacancyPage({ view, sessionDecision, onAction, onDismissWithReas
           />
         ) : dismissReasonsOn && onDismissWithReasons && dismissMarks ? (
           <>
-            <StageButtons actions={actions} onAction={onAction} onApply={actions.some((a) => a.key === 'apply') ? () => setApplyingId(view.id) : undefined} />
+            <StageButtons actions={actions.filter((a) => a.key !== 'dismiss')} onAction={onAction} onApply={actions.some((a) => a.key === 'apply') ? () => setApplyingId(view.id) : undefined} />
             <ReasonChecks
               key={view.id}
               stage="inbox"
