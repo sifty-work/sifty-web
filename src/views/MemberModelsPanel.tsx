@@ -1,6 +1,6 @@
-import { useContext, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getAccountModels, patchAccountModels, type AccountChoiceResp, type AccountChoicePatch } from '../api/client.ts'
-import { ExtensionIdContext, sendToExtension } from '../state/extension.ts'
+import { sendToExtension, useExtension } from '../state/extension.ts'
 import { Band, Row, SettingsHead } from './SettingsBand.tsx'
 
 const OPENAI_CHECK_NOTE =
@@ -37,7 +37,7 @@ function answersNote(provider: string): string {
 }
 
 export function MemberModelsPanel() {
-  const extensionId = useContext(ExtensionIdContext)
+  const extension = useExtension()
   const [data, setData] = useState<AccountChoiceResp | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -89,7 +89,6 @@ export function MemberModelsPanel() {
 
   const keyState = data.keyState ?? 'No key'
   const keyLabel = KEY_STATE_LABELS[keyState] ?? keyState
-  const extensionPresent = extensionId !== null
   const provider = data.provider
   const providerEntry = data.providers.find((p) => p.name === provider)
   const models = providerEntry?.models ?? []
@@ -102,19 +101,19 @@ export function MemberModelsPanel() {
 
       <Band title="Connection">
         <Row label="Key state" setting note={keyLabel}>
-          {extensionPresent && (
+          {extension != null && (
             <button
               type="button"
               className="link-button"
-              onClick={() => sendToExtension(extensionId, { kind: 'open-options' })}
+              onClick={() => sendToExtension(extension.id, { kind: 'open-options' })}
             >
               Open extension settings
             </button>
           )}
-          {extensionPresent && keyState === 'Not connected' && (
+          {extension != null && keyState === 'Not connected' && (
             <span className="band-note">Open Chrome with the Sifty extension; it checks for work every 30 seconds.</span>
           )}
-          {!extensionPresent && (
+          {extension === null && (
             <span className="band-note">Install the Sifty extension to add your key.</span>
           )}
         </Row>
