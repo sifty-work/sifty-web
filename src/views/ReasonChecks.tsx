@@ -43,7 +43,7 @@ export function ReasonChecks({ stage, reasons, onDismiss }: Props) {
       const target = e.target as HTMLElement | null
       if (shouldIgnore(e)) return
       if (target && (target.tagName === 'BUTTON' || target.tagName === 'A')) return
-      if (target?.closest('[role="dialog"]')) return
+      if (document.querySelector('dialog[open], [role="dialog"]')) return
       const idx = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7'].indexOf(e.code)
       if (idx >= 0 && idx < visibleReasons.length) {
         e.preventDefault()
