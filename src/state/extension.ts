@@ -172,6 +172,15 @@ export type FormAnswers = {
   veteran?: { codes: string[]; self?: string }
 }
 
+export function sendToExtension(id: string | undefined, message: unknown): void {
+  if (!id) return
+  const runtime = (window as { chrome?: { runtime?: Runtime } }).chrome?.runtime
+  if (!runtime?.sendMessage) return
+  try {
+    runtime.sendMessage(id, message, () => { void runtime.lastError })
+  } catch {}
+}
+
 export async function getFormAnswers(extension: Extension): Promise<FormAnswers> {
   const reply = (await send(extension.id, { kind: 'answers' })) as { answers?: FormAnswers; error?: string } | undefined
   if (reply?.error) throw new Error(reply.error)

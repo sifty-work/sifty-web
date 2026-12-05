@@ -71,6 +71,9 @@ export type SkillEntry = components['schemas']['SkillEntry']
 export type SkillsDecisionResp = components['schemas']['SkillsDecisionResp']
 export type ModelsResponse = components['schemas']['modelsResp']
 export type ModelsPatch = components['schemas']['modelsPatch']
+export type AccountChoiceResp = components['schemas']['accountChoiceResp']
+export type AccountChoicePatch = components['schemas']['accountChoicePatch']
+export type AccountProviderOption = components['schemas']['accountProviderOption']
 export type FactSetting = components['schemas']['factSetting']
 export type VacancyPageResponse = components['schemas']['vacancyPageResp']
 export type ProviderView = components['schemas']['providerView']
@@ -549,6 +552,14 @@ export function getModels(): Promise<ModelsResponse> {
 
 export function patchModels(patch: ModelsPatch): Promise<ModelsResponse> {
   return request<ModelsResponse>('PATCH', '/api/models', patch)
+}
+
+export function getAccountModels(): Promise<AccountChoiceResp> {
+  return request<AccountChoiceResp>('GET', '/api/account/models')
+}
+
+export function patchAccountModels(patch: AccountChoicePatch): Promise<AccountChoiceResp> {
+  return request<AccountChoiceResp>('PATCH', '/api/account/models', patch)
 }
 
 export const getVacancyPage = (): Promise<VacancyPageResponse> => request('GET', '/api/vacancy-page')
