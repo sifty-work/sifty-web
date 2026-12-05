@@ -39,7 +39,7 @@ export function ReasonChecks({ stage, reasons, onDismiss }: Props) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.tagName === 'BUTTON' || target.tagName === 'A' || target.isContentEditable)) return
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return
       const idx = '123456'.indexOf(e.key)
       if (idx >= 0 && idx < reasons.length) {

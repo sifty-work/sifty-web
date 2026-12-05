@@ -409,7 +409,7 @@ export function InboxList({
       return
     }
 
-    if (action.reasons?.length && reason === undefined) {
+    if (action.reasons?.length && reason === undefined && !dismiss) {
       setReasonsOpen(true)
       return
     }
