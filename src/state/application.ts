@@ -5,6 +5,7 @@ import {
   type ApplicationField, type ApplicationView, type PastedQuestion, type ProviderView, type ReviseRequest, type ReviseResponse, type SaidItem, type SaidPatch,
 } from '../api/client.ts'
 import { AdminContext } from './accounts.ts'
+import { ExtensionIdContext, sendToExtension } from './extension.ts'
 import { announce, describe, failure, retract } from './messages.ts'
 
 export type ApplicationState =
@@ -18,6 +19,7 @@ export const DIRECT_ACTION = 'Apply directly'
 export const PASTE_ACTION = 'Paste the form'
 
 export function useApplication(id: number) {
+  const extensionId = useContext(ExtensionIdContext)
   const [state, setState] = useState<ApplicationState>({ status: 'loading' })
   const latest = useRef(0)
   const loaded = useRef(false)
@@ -54,13 +56,14 @@ export function useApplication(id: number) {
 
   const retry = useCallback(async () => {
     try {
+      sendToExtension(extensionId, { kind: 'model-call' })
       const view = await retryApplication(id)
       latest.current++
       setState({ status: 'ok', view })
     } catch (err) {
       announce(failure(err instanceof ServerError ? err : null, 'Could not retry the preparation'), 'application')
     }
-  }, [id])
+  }, [id, extensionId])
 
   const commit = useCallback(async (call: () => Promise<ApplicationView>, fallback: string): Promise<string | null> => {
     try {
@@ -91,6 +94,7 @@ export function useApplication(id: number) {
 
   const revise = useCallback(async (field: string, req: ReviseRequest): Promise<ReviseResponse | string> => {
     try {
+      sendToExtension(extensionId, { kind: 'model-call' })
       const reply = await reviseApplicationField(id, field, req)
       latest.current++
       setState((prev) => prev.status === 'ok' ? { status: 'ok', view: withField(prev.view, reply.field) } : prev)
@@ -102,15 +106,16 @@ export function useApplication(id: number) {
       }
       return errorText(err, 'The model could not answer')
     }
-  }, [id, reload])
+  }, [id, extensionId, reload])
 
   const find = useCallback(async (text: string): Promise<PastedQuestion[] | string> => {
     try {
+      sendToExtension(extensionId, { kind: 'model-call' })
       return await findPastedQuestions(id, text)
     } catch (err) {
       return err instanceof ServerError ? err.message : errorText(err, 'Could not read the form')
     }
-  }, [id])
+  }, [id, extensionId])
 
   const accept = useCallback((questions: PastedQuestion[]) =>
     commit(() => submitPastedQuestions(id, questions), 'Could not use the questions'), [id, commit])
