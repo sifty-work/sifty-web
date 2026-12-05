@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getApiAccountModels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["patchApiAccountModels"];
+        trace?: never;
+    };
     "/api/active-profile": {
         parameters: {
             query?: never;
@@ -366,6 +382,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["postApiExtensionFill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extension/key-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getApiExtensionKey-info"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extension/model-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getApiExtensionModel-calls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extension/model-calls/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["postApiExtensionModel-callsId"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1172,7 +1236,6 @@ export interface components {
             id: number;
             lastSignIn: string;
             login: string;
-            models: boolean;
             you: boolean;
         };
         Action: {
@@ -1237,7 +1300,6 @@ export interface components {
         };
         Change: {
             disabled: boolean | null;
-            models: boolean | null;
         };
         CheckAnswer: {
             excerpt: string;
@@ -1549,8 +1611,15 @@ export interface components {
             profile: number;
         };
         Location: {
-            city?: string;
-            country: string;
+            /** Format: int64 */
+            cacheend: number;
+            /** Format: int64 */
+            cachestart: number;
+            cachezone: components["schemas"]["zone"] | null;
+            extend: string;
+            name: string;
+            tx: components["schemas"]["zoneTrans"][];
+            zone: components["schemas"]["zone"][];
         };
         MeData: {
             absentSkills?: components["schemas"]["AbsentSkill"][];
@@ -1927,6 +1996,13 @@ export interface components {
             value: string;
             verdict: string;
         };
+        Time: {
+            /** Format: int64 */
+            ext: number;
+            loc: components["schemas"]["Location"] | null;
+            /** Format: int64 */
+            wall: number;
+        };
         VacancySource: {
             name: string;
             url?: string;
@@ -1990,8 +2066,32 @@ export interface components {
             country: string;
             status?: string;
         };
+        accountChoicePatch: {
+            allowPaidBulk?: boolean | null;
+            dailyLimit?: number | null;
+            modelAnswers?: string | null;
+            modelCheck?: string | null;
+            provider?: string | null;
+        };
+        accountChoiceResp: {
+            allowPaidBulk: boolean;
+            /** Format: int64 */
+            dailyLimit: number;
+            keySavedAt?: components["schemas"]["Time"] | null;
+            keyState?: string;
+            modelAnswers: string;
+            modelCheck: string;
+            provider: string;
+            providers: components["schemas"]["accountProviderOption"][];
+            /** Format: int64 */
+            todayCalls: number;
+        };
         accountList: {
             accounts: components["schemas"]["Account"][];
+        };
+        accountProviderOption: {
+            models: string[];
+            name: string;
         };
         addSourceReq: {
             name: string;
@@ -2083,6 +2183,29 @@ export interface components {
             ready: boolean;
             /** Format: int64 */
             revision: number;
+        };
+        relayCallResp: {
+            /** Format: int64 */
+            id: number;
+            kind: string;
+            model: string;
+            prompt: string;
+            provider: string;
+            schema?: number[];
+            temperature?: number | null;
+        };
+        relayKeyInfoResp: {
+            keySavedAt?: components["schemas"]["Time"] | null;
+            keyState?: string;
+            provider?: string;
+        };
+        relayPostReq: {
+            failClass: string;
+            /** Format: int64 */
+            inTokens: number;
+            /** Format: int64 */
+            outTokens: number;
+            text: string;
         };
         removeSourceReq: {
             key: string;
@@ -2207,6 +2330,20 @@ export interface components {
             label: string;
             reason: components["schemas"]["workReason"] | null;
         };
+        zone: {
+            isdst: boolean;
+            name: string;
+            /** Format: int64 */
+            offset: number;
+        };
+        zoneTrans: {
+            /** Format: int64 */
+            index: number;
+            isstd: boolean;
+            isutc: boolean;
+            /** Format: int64 */
+            when: number;
+        };
     };
     responses: {
         /** @description Error */
@@ -2294,6 +2431,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["challengeResp"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    getApiAccountModels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["accountChoiceResp"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    patchApiAccountModels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["accountChoicePatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["accountChoiceResp"];
                 };
             };
             "4XX": components["responses"]["Error"];
@@ -2849,6 +3032,71 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FillResponse"];
                 };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    "getApiExtensionKey-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["relayKeyInfoResp"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    "getApiExtensionModel-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["relayCallResp"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    "postApiExtensionModel-callsId": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["relayPostReq"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             "4XX": components["responses"]["Error"];
         };
