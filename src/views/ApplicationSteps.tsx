@@ -175,7 +175,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const showMail = step === 3 && letter !== null && live
   const showOpen = apply && going && (step === 3 || (step === 2 && auto))
   const showFillAgain = step === 3 && auto && going
-  const showMove = live && applied && outcome?.pressed === true
+  const showApplied = live && step === 3
   const showSearch = step >= 2 && live && apply?.search
   const note = step >= 2 && live && !letter ? apply?.note : undefined
 
@@ -211,11 +211,11 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
       {step === 1 && long && <p className="app-next-hint">Too long for a mail link.</p>}
       {step !== 2 && live && counts !== null && extension === null && apply && !letter && <p className="app-next-hint">Install the Sifty extension to fill it for you.</p>}
       {note && <p className="app-next-hint" role="status">{note}</p>}
-      {(showMove || showOpen || showFillAgain || showSearch || showMail || (shut && apply)) && (
+      {(showApplied || showOpen || showFillAgain || showSearch || showMail || (shut && apply)) && (
         <div className="app-step-links">
           {showMail && !long && <button className="app-link" onClick={openMail}>Open in mail</button>}
           {showMail && <button className="app-link" onClick={() => void copyMail()}>Copy</button>}
-          {showMove && <button className="app-link" onClick={() => onMove('applied')}>Move to Applied</button>}
+          {showApplied && <button className="app-link" onClick={() => onMove('applied')}>I've applied</button>}
           {showFillAgain && <button className="app-link" disabled={filling} onClick={() => void fill()}>Fill the form again</button>}
           {showOpen && <button className="app-link" onClick={openSite}>{apply.label} ↗</button>}
           {shut && apply && <button className="app-link" onClick={() => onAction('apply')}>{apply.label} ↗</button>}
