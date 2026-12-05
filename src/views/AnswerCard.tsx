@@ -85,7 +85,7 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
     () => !text ? null : previous && showChanges ? changed(previous.text, text) : marked(text, field.generic),
     [text, previous, showChanges, field.generic],
   )
-  const tray = !editing
+  const tray = !editing && !!text
 
   async function act(call: Promise<string | null>) {
     setBusy(true)
