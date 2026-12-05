@@ -12,6 +12,7 @@ import { FeaturesPanel } from './FeaturesPanel.tsx'
 import { AdvancedPanel } from './AdvancedPanel.tsx'
 import { LogsPanel } from './LogsPanel.tsx'
 import { ModelsPanel } from './ModelsPanel.tsx'
+import { MemberModelsPanel } from './MemberModelsPanel.tsx'
 import { OfflineNotice } from './OfflineNotice.tsx'
 import { Band, Choice, Row, SettingsHead, Switch } from './SettingsBand.tsx'
 import { VacancyPagePanel } from './VacancyPagePanel.tsx'
@@ -138,6 +139,7 @@ export function SourcesPage({ startPanel, opened, section, status, applyStatus, 
       title: 'Sifty',
       panels: [
         { id: 'models', label: 'Models', body: <ModelsPanel /> },
+        { id: 'account-models', label: 'Models (account)', body: <MemberModelsPanel /> },
         { id: 'vacancy-page', label: 'Vacancy page', body: <VacancyPagePanel /> },
         browser,
       ],
@@ -164,7 +166,7 @@ export function SourcesPage({ startPanel, opened, section, status, applyStatus, 
       ],
     },
   ]
-  const groups = admin ? everything : [{ title: 'Collection', panels: [exclusions] }, { title: 'Sifty', panels: [browser] }]
+  const groups = admin ? everything : [{ title: 'Collection', panels: [exclusions] }, { title: 'Sifty', panels: [{ id: 'models', label: 'Models', body: <MemberModelsPanel /> }, browser] }]
   const panels = groups.flatMap((g) => g.panels)
   const active = panels.find((p) => p.id === nav) ?? panels[0]
 
