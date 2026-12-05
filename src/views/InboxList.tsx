@@ -579,7 +579,7 @@ export function InboxList({
       if (sessionDecisions.get(pageView.id) != null) return false
       const key = Object.keys(ACTIONS).find((k) => ACTIONS[k].code === code)
       if (!key || !pageView.actions?.some((a) => a.key === key && !a.disabled)) return false
-      if (dismissReasonsOn && key === 'dismiss' && pageView.stage === 'shortlist') return false
+      if (dismissReasonsOn && key === 'dismiss' && (pageView.stage === 'shortlist' || pageView.actions?.find((a) => a.key === 'dismiss')?.marks)) return false
       handleActionRef.current(key)
       return true
     })

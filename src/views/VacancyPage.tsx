@@ -127,6 +127,7 @@ export function VacancyPage({ view, sessionDecision, onAction, onDismissWithReas
               stage="shortlist"
               reasons={dismissMarks ?? []}
               onDismiss={onDismissWithReasons}
+              onPlainDismiss={() => onAction('dismiss')}
             />
           </>
         ) : view.stage === 'shortlist' ? (
@@ -145,6 +146,7 @@ export function VacancyPage({ view, sessionDecision, onAction, onDismissWithReas
               stage="inbox"
               reasons={dismissMarks}
               onDismiss={onDismissWithReasons}
+              onPlainDismiss={() => onAction('dismiss')}
             />
           </>
         ) : (

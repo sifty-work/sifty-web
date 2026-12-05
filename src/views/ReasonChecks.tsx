@@ -6,11 +6,13 @@ interface Props {
   stage: 'inbox' | 'shortlist'
   reasons: DismissReasonView[]
   onDismiss: (reasons: string[], outcome: DismissOutcome) => void
+  onPlainDismiss: () => void
 }
 
-export function ReasonChecks({ stage, reasons, onDismiss }: Props) {
+export function ReasonChecks({ stage, reasons, onDismiss, onPlainDismiss }: Props) {
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
-  const [adjusted, setAdjusted] = useState(false)
+  const [siftyApplied, setSiftyApplied] = useState(false)
+  const [siftySet, setSiftySet] = useState<ReadonlySet<string>>(new Set())
 
   const visibleReasons = stage === 'inbox' ? reasons.filter((r) => r.code !== 'closed') : reasons
   const markedCodes = visibleReasons.filter((r) => r.marked).map((r) => r.code)
@@ -25,17 +27,25 @@ export function ReasonChecks({ stage, reasons, onDismiss }: Props) {
     })
   }
 
-  function adjust() {
-    setTicked(new Set(markedCodes))
-    setAdjusted(true)
+  function tickSifty() {
+    const marks = new Set(markedCodes)
+    setTicked(marks)
+    setSiftyApplied(true)
+    setSiftySet(marks)
   }
 
-  function dismissOwn() {
-    onDismiss(Array.from(ticked), adjusted ? 'adjusted' : 'own')
+  function computeOutcome(): DismissOutcome {
+    if (!siftyApplied) return 'own'
+    if (ticked.size === siftySet.size && [...ticked].every((c) => siftySet.has(c))) return 'accepted'
+    return 'adjusted'
   }
 
-  function dismissAccepted() {
-    onDismiss(markedCodes, 'accepted')
+  function dismiss() {
+    if (ticked.size === 0) {
+      onPlainDismiss()
+    } else {
+      onDismiss(Array.from(ticked), computeOutcome())
+    }
   }
 
   useEffect(() => {
@@ -51,18 +61,19 @@ export function ReasonChecks({ stage, reasons, onDismiss }: Props) {
         return
       }
       if (e.code === 'KeyA') {
-        if (hasMarks) { e.preventDefault(); adjust() }
+        if (hasMarks) { e.preventDefault(); tickSifty() }
         return
       }
-      if (e.code === 'Enter' || (stage === 'shortlist' && e.code === 'KeyN')) {
+      if (e.code === 'KeyN') {
         e.preventDefault()
-        dismissOwn()
+        dismiss()
         return
       }
       if (e.code === 'Escape') {
         if (ticked.size > 0) e.preventDefault()
         setTicked(new Set())
-        setAdjusted(false)
+        setSiftyApplied(false)
+        setSiftySet(new Set())
       }
     }
     document.addEventListener('keydown', onKey)
@@ -80,25 +91,23 @@ export function ReasonChecks({ stage, reasons, onDismiss }: Props) {
               checked={ticked.has(r.code)}
               onChange={() => toggle(r.code)}
             />
-            {r.marked && <span className="reason-arrow" aria-label="Sifty suggests:">→</span>}
-            <span className="reason-label">{r.label}</span>
-            {r.marked && r.why && <span className="reason-why">{r.why}</span>}
+            <span className="reason-text">
+              <span className="reason-label">{r.label}</span>
+              {r.marked && r.why && <span className="reason-why">{r.why}</span>}
+            </span>
             <kbd className="light">{i + 1}</kbd>
           </label>
         ))}
       </div>
       {hasMarks && (
-        <button className="reason-adjust ov-link" onClick={adjust}>Adjust<kbd className="light">A</kbd></button>
+        <button className="reason-adjust ov-link" onClick={tickSifty}>
+          Tick Sifty's reasons<kbd className="light">A</kbd>
+        </button>
       )}
       <div className="ov-btns">
-        <button className="ov-btn primary" onClick={dismissOwn}>
-          Not for me{stage === 'shortlist' && <kbd className="light">N</kbd>}
+        <button className="ov-btn outline" onClick={dismiss}>
+          Not for me<kbd>N</kbd>
         </button>
-        {hasMarks && (
-          <button className="ov-btn" onClick={dismissAccepted}>
-            Not for me — Sifty's view
-          </button>
-        )}
       </div>
     </div>
   )
