@@ -175,7 +175,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const showMail = step === 3 && letter !== null && live
   const showOpen = apply && going && (step === 3 || (step === 2 && auto))
   const showFillAgain = step === 3 && auto && going
-  const showApplied = live && step === 3
+  const showApplied = live
   const showSearch = step >= 2 && live && apply?.search
   const note = step >= 2 && live && !letter ? apply?.note : undefined
 
