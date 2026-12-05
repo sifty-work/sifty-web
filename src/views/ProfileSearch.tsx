@@ -184,7 +184,7 @@ function SearchSection({ data }: { data: ProfilePageData }) {
   useEffect(() => {
     if (!profile) return
     void getExclusions(profile.id).then((r) => setExcept(r.exclusions.filter((e) => e.kind === 'word')))
-      .catch((e) => announce(failure(`The excluded words could not be loaded. ${describe(e, '')}`.trim()), 'excluded-words'))
+      .catch((e) => announce(failure(`The blacklisted words could not be loaded. ${describe(e, '')}`.trim()), 'excluded-words'))
   }, [profile])
 
   const editor = useSectionEditor(
@@ -202,7 +202,7 @@ function SearchSection({ data }: { data: ProfilePageData }) {
       for (const e of list.filter((x) => !next.includes(x.value))) list = words(await removeExclusion(e.id, profile.id))
       setExcept(list)
       setStamp((n) => n + 1)
-    } catch (e) { announce(failure(e, 'Could not change the excluded words'), 'excluded-words') }
+    } catch (e) { announce(failure(e, 'Could not change the blacklisted words'), 'excluded-words') }
   }
 
   const count = (counts: { term: string; count: number }[] | undefined, t: string) => counts?.find((c) => c.term === t.trim())?.count

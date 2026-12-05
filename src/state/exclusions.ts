@@ -43,7 +43,7 @@ export function useExclusions() {
       setState(applyResponse(d))
       return true
     } catch (err) {
-      setNote(failure(err instanceof ServerError ? err : null, 'Could not add exclusion.'))
+      setNote(failure(err instanceof ServerError ? err : null, 'Could not add to the blacklist.'))
       return false
     }
   }, [])
@@ -54,7 +54,7 @@ export function useExclusions() {
       const d = await removeExclusion(id)
       setState(applyResponse(d))
     } catch (err) {
-      announce(failure(err instanceof ServerError ? err : null, 'Could not remove exclusion.'), 'exclusions')
+      announce(failure(err instanceof ServerError ? err : null, 'Could not remove from the blacklist.'), 'exclusions')
     }
   }, [])
 
