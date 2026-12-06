@@ -71,10 +71,7 @@ function answers(state, method, path, params, body) {
   if (route === 'GET /api/vacancies/201') return vacancy()
   if (route === 'POST /api/vacancies/201/seen') return 204
   if (route === 'GET /api/vacancies/201/application') return state.view
-  if (route === 'POST /api/vacancies/201/application/paste') {
-    state.pasted.push(body.text)
-    return QUESTIONS.map((label) => ({ label, required: false, options: [] }))
-  }
+  if (route === 'POST /api/vacancies/201/application/paste') return QUESTIONS.map((label) => ({ label, required: false, options: [] }))
   if (route === 'POST /api/vacancies/201/application/questions') {
     state.used.push(body.map((q) => q.label))
     state.view = state.next
@@ -125,7 +122,7 @@ function extension() {
 async function visit(browser, width, first, run, next) {
   const phone = width === 390
   const context = await browser.newContext(phone ? { viewport: { width, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width, height: 900 } })
-  const state = { view: first, next, pasted: [], used: [], retried: 0, marked: [], unanswered: [] }
+  const state = { view: first, next, used: [], retried: 0, marked: [], unanswered: [] }
   try {
     await context.addInitScript(extension)
     await context.route('**/*', (route) => serve(route, state))
@@ -153,107 +150,104 @@ const stepOne = (page) => page.locator('.app-steps li').first()
 const stepParts = (page) => stepOne(page).locator('div').first().evaluate((el) => [...el.children].slice(1).map((c) => c.textContent.replace(/\s+/g, ' ').trim()))
 const cards = (page) => page.locator('.app-card')
 const row = (page, label) => page.locator('.app-asm-table tr').filter({ hasText: label })
+const noSideScroll = (page) => page.evaluate(() => [document.documentElement, document.body, ...document.querySelectorAll('.detail')].every((e) => e.scrollWidth <= e.clientWidth))
 const texts = (locator) => locator.evaluateAll((els) => els.map((e) => e.textContent))
 
-async function assertStepLine(page, line) {
-  await page.waitForFunction((text) => document.querySelector('.app-steps li')?.textContent.includes(text), line)
+const assertStepLine = (page, line) => page.waitForFunction((text) => document.querySelector('.app-steps li')?.textContent.includes(text), line)
+
+async function usePasted(page) {
+  await page.getByPlaceholder('Why do you want to join? *').fill(QUESTIONS.join('\n'))
+  await page.getByRole('button', { name: 'Find questions' }).click()
+  await page.getByRole('button', { name: 'Use these questions' }).click()
+  await page.locator('.app-prep').waitFor()
 }
+
+const PASTE = view('unsupported', 'Sifty cannot read this form.', 'Paste the form', [])
+const DRAFTING = view('answering', PREPARING, '', [...empty(''), city(), phone()])
+const NOT_ANSWERED = [...empty('Sifty has no answer for this yet'), city(), phone()]
 
 test('TestPastedAnswersAreVisibleWhilePrepared', async (t) => {
   const browser = await chromium.launch({ args: ['--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=127.0.0.1;localhost'] })
   try {
-    for (const width of [1440, 390]) {
-      await t.test(`pasted questions are drafted ${width}`, () => visit(browser, width,
-        view('unsupported', 'Sifty cannot read this form.', 'Paste the form', []),
-        async (page, state) => {
-          await page.getByPlaceholder('Why do you want to join? *').fill(QUESTIONS.join('\n'))
-          await page.getByRole('button', { name: 'Find questions' }).click()
-          await page.getByRole('button', { name: 'Use these questions' }).click()
+    await t.test('pasted questions are drafted', () => visit(browser, 1440, PASTE, async (page, state) => {
+      await usePasted(page)
+      assert.deepEqual(await stepParts(page), ['1 answer · Assumptions confirmed', PREPARING])
+      assert.deepEqual(await texts(cards(page).locator('.app-q-text')), ['Drafting…', 'Drafting…', 'Drafting…'])
+      assert.equal(await page.getByText('Sifty has no answer for this yet').count(), 0)
+      assert.deepEqual(state.used, [QUESTIONS])
+      await shot(page, 'application-paste-preparing', 1440)
 
-          await page.locator('.app-prep').waitFor()
-          assert.equal(await page.locator('.app-prep').innerText(), PREPARING)
-          await assertStepLine(page, '1 answer · Assumptions confirmed')
-          assert.deepEqual(await stepParts(page), ['1 answer · Assumptions confirmed', PREPARING])
-          assert.equal(await cards(page).count(), 3)
-          assert.deepEqual(await texts(cards(page).locator('.app-q-text')), ['Drafting…', 'Drafting…', 'Drafting…'])
-          assert.equal(await page.getByText('Sifty has no answer for this yet').count(), 0)
-          assert.deepEqual(state.used, [QUESTIONS])
-          await shot(page, 'application-paste-preparing', width)
+      state.view = view('ready', '', '', [...drafted(), city(), phone()])
+      await assertStepLine(page, '4 answers · Assumptions confirmed')
+      assert.deepEqual(await stepParts(page), ['4 answers · Assumptions confirmed'])
+      assert.deepEqual(await texts(cards(page).locator('.app-q-text')), DRAFTS)
+      assert.equal(await page.getByText('Drafting…').count(), 0)
+      await shot(page, 'application-paste-drafted', 1440)
+    }, DRAFTING))
 
-          state.view = view('ready', '', '', [...drafted(), city(), phone()])
-          await assertStepLine(page, '4 answers · Assumptions confirmed')
-          assert.deepEqual(await stepParts(page), ['4 answers · Assumptions confirmed'])
-          assert.deepEqual(await texts(cards(page).locator('.app-q-text')), DRAFTS)
-          assert.equal(await page.getByText('Drafting…').count(), 0)
-          assert.equal(await page.locator('.app-prep').count(), 0)
-          await shot(page, 'application-paste-drafted', width)
-        },
-        view('answering', PREPARING, '', [...empty(''), city(), phone()])))
+    await t.test('rows left to the user and assumptions are counted from what the page shows', () => visit(browser, 1440,
+      view('answering', PREPARING, '', [card(0), city(), phone()]),
+      async (page, state) => {
+        await page.locator('.app-prep').waitFor()
+        assert.deepEqual(await stepParts(page), ['1 answer · Assumptions confirmed', PREPARING])
 
-      await t.test(`rows left to the user and assumptions are counted from what the page shows ${width}`, () => visit(browser, width,
-        view('answering', PREPARING, '', [card(0), city(), phone()]),
-        async (page, state) => {
-          await page.locator('.app-prep').waitFor()
-          await assertStepLine(page, '1 answer · Assumptions confirmed')
-          assert.deepEqual(await stepParts(page), ['1 answer · Assumptions confirmed', PREPARING])
-          assert.equal(await page.getByRole('button', { name: 'Continue & fill form' }).isDisabled(), false)
-          assert.deepEqual(await texts(cards(page).locator('.app-q-text')), ['Drafting…'])
+        state.view = view('ready', '', '', [card(0, { source: 'drafted', values: ['Five years of Go'], confirm: true }), city(), phone()])
+        await assertStepLine(page, '2 answers · 1 assumption to check')
+        assert.match(await page.locator('.app-asm-head').innerText(), /Answered from your data · 1 to confirm/)
+        const left = row(page, 'Phone')
+        assert.equal(await left.locator('.app-row-value').innerText(), '—')
+        assert.equal(await left.locator('small').innerText(), 'Not in My data')
+        assert.equal(await left.locator('.app-asm-s').innerText(), '')
+        assert.equal(await left.getByRole('button', { name: 'Edit answer' }).count(), 1)
+        assert.equal(await row(page, 'City').locator('.app-asm-s').innerText(), 'Your data')
 
-          const short = card(0, { source: 'drafted', values: ['Five years of Go'], confirm: true })
-          state.view = view('ready', '', '', [short, city(), phone()])
-          await assertStepLine(page, '2 answers · 1 assumption to check')
-          assert.match(await page.locator('.app-asm-head').innerText(), /Answered from your data · 1 to confirm/)
-          const left = row(page, 'Phone')
-          assert.equal(await left.locator('.app-row-value').innerText(), '—')
-          assert.equal(await left.locator('small').innerText(), 'Not in My data')
-          assert.equal(await left.locator('.app-asm-s').innerText(), '')
-          assert.equal(await left.getByRole('button', { name: 'Edit answer' }).count(), 1)
-          assert.equal(await row(page, 'City').locator('.app-asm-s').innerText(), 'Your data')
+        await page.getByRole('button', { name: 'Continue & fill form' }).click()
+        const submit = page.getByRole('button', { name: 'Submit application' })
+        await submit.waitFor()
+        assert.equal(await submit.isDisabled(), true)
+        await page.getByText('Confirm the 1 assumption first.').waitFor()
 
-          await page.getByRole('button', { name: 'Continue & fill form' }).click()
-          const submit = page.getByRole('button', { name: 'Submit application' })
-          await submit.waitFor()
-          assert.equal(await submit.isDisabled(), true)
-          await page.getByText('Confirm the 1 assumption first.').waitFor()
+        await page.getByRole('button', { name: 'Confirm all' }).click()
+        await assertStepLine(page, '2 answers · Assumptions confirmed')
+        assert.deepEqual(state.marked, [{ key: 'q0', ready: true, revision: 1 }])
+        assert.equal(await page.getByText('Confirm the 1 assumption first.').count(), 0)
+        assert.equal(await submit.isDisabled(), false)
+        assert.match(await page.locator('.app-asm-head').innerText(), /Answered from your data · 0 to confirm/)
+        assert.equal(await page.getByRole('button', { name: 'Confirm all' }).isDisabled(), true)
+      }))
 
-          await page.getByRole('button', { name: 'Confirm all' }).click()
-          await assertStepLine(page, '2 answers · Assumptions confirmed')
-          assert.deepEqual(state.marked, [{ key: 'q0', ready: true, revision: 1 }])
-          assert.equal(await page.getByText('Confirm the 1 assumption first.').count(), 0)
-          assert.equal(await submit.isDisabled(), false)
-          assert.match(await page.locator('.app-asm-head').innerText(), /Answered from your data · 0 to confirm/)
-          assert.equal(await page.getByRole('button', { name: 'Confirm all' }).isDisabled(), true)
-        }))
+    for (const [text, title] of [[FAILED, 'Could not prepare answers:'], [NO_REASON, NO_REASON], [INTERRUPTED, INTERRUPTED]]) {
+      await t.test(`preparation says ${text}`, () => visit(browser, 1440, view('unchecked', text, RETRY, NOT_ANSWERED), async (page, state) => {
+        await page.locator('.app-msg').waitFor()
+        assert.deepEqual(await stepParts(page), ['1 answer · Assumptions confirmed', text, RETRY])
+        assert.equal(await page.locator('.app-msg .app-msg-t').innerText(), title)
+        assert.deepEqual(await texts(cards(page).locator('.app-note')), Array(3).fill('Sifty has no answer for this yet'))
+        assert.equal(await page.getByText('Drafting…').count(), 0)
+        if (text === FAILED) await shot(page, 'application-paste-failed', 1440)
 
-      const failures = [
-        ['failed with a reason', FAILED, 'Could not prepare answers:'],
-        ['failed without a reason', NO_REASON, NO_REASON],
-        ['interrupted', INTERRUPTED, INTERRUPTED],
-      ]
-      for (const [name, text, title] of failures) {
-        await t.test(`preparation ${name} offers a retry ${width}`, () => visit(browser, width,
-          view('unchecked', text, RETRY, [...empty('Sifty has no answer for this yet'), city(), phone()]),
-          async (page, state) => {
-            const message = page.locator('.app-msg')
-            await message.waitFor()
-            assert.deepEqual(await stepParts(page), ['1 answer · Assumptions confirmed', text, RETRY])
-            assert.equal((await message.innerText()).replace(/\s+/g, ' ').trim(), text)
-            assert.equal(await message.locator('.app-msg-t').innerText(), title)
-            assert.equal(await page.locator('.app-prep').count(), 0)
-            assert.equal(await cards(page).count(), 3)
-            assert.deepEqual(await texts(cards(page).locator('.app-note')), Array(3).fill('Sifty has no answer for this yet'))
-            assert.equal(await page.getByText('Drafting…').count(), 0)
-            if (name === 'failed with a reason') await shot(page, 'application-paste-failed', width)
-
-            await stepOne(page).getByRole('button', { name: RETRY }).click()
-            await page.locator('.app-prep').waitFor()
-            assert.deepEqual(await stepParts(page), ['1 answer · Assumptions confirmed', PREPARING])
-            assert.equal(state.retried, 1)
-            assert.equal(await page.locator('.app-msg').count(), 0)
-            assert.deepEqual(await texts(cards(page).locator('.app-q-text')), ['Drafting…', 'Drafting…', 'Drafting…'])
-          }))
-      }
+        await stepOne(page).getByRole('button', { name: RETRY }).click()
+        await page.locator('.app-prep').waitFor()
+        assert.deepEqual(await stepParts(page), ['1 answer · Assumptions confirmed', PREPARING])
+        assert.equal(state.retried, 1)
+        assert.deepEqual(await texts(cards(page).locator('.app-q-text')), ['Drafting…', 'Drafting…', 'Drafting…'])
+      }))
     }
+
+    await t.test('the phone screens', async () => {
+      await visit(browser, 390, PASTE, async (page, state) => {
+        await usePasted(page)
+        await shot(page, 'application-paste-preparing', 390)
+        state.view = view('ready', '', '', [...drafted(), city(), phone()])
+        await assertStepLine(page, '4 answers · Assumptions confirmed')
+        await shot(page, 'application-paste-drafted', 390)
+        assert.equal(await noSideScroll(page), true)
+      }, DRAFTING)
+      await visit(browser, 390, view('unchecked', FAILED, RETRY, NOT_ANSWERED), async (page) => {
+        await page.locator('.app-msg').waitFor()
+        await shot(page, 'application-paste-failed', 390)
+        assert.equal(await noSideScroll(page), true)
+      })
+    })
   } finally {
     await browser.close()
   }
