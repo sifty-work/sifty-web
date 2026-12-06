@@ -119,6 +119,7 @@
 .app-asm-a{font-weight:500}
 .app-row-value.empty{font-weight:400;color:var(--ov-mute)}
 .app-asm-a small{display:block;margin-top:2px;font-size:13px;font-weight:400;color:var(--warn-ink)}
+.app-asm-a small.decide{color:var(--decide-ink)}
 .app-asm-table td.app-asm-s{padding-left:16px;font-size:13px;text-align:right;white-space:nowrap;color:var(--ov-mute)}
 .app-asm-table td.app-asm-s.ok{color:var(--ov-ok)}
 .app-asm-table td.app-asm-e{width:40px;padding-left:12px;text-align:right}
