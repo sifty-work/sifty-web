@@ -1,0 +1,23 @@
+<!-- @dsCard group="Navigation" height=64 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><title>HeaderNav</title></head>
+<body>
+<script>
+// Mirrors frontend/Brand.tsx: mark + Tiny5 wordmark, optional collecting wave.
+function siftyBrand(el,opts){var style='tiny',running=!!opts.running,k=opts.scale||1,id='b'+Math.random().toString(36).slice(2);
+var CAP=18,MW=CAP*97/47,GAP=10,TS=CAP*1024/640,ADV=[640,256,640,512,512],SC=[1,1,1,1,1],x=0,L=[];
+'SIFTY'.split('').forEach(function(ch,i){L.push([ch,x,SC[i]]);x+=ADV[i]*TS/1024*SC[i];});
+var wordW=style==='tiny'?Math.ceil(x-128*TS/1024)+1:93,W=Math.ceil(MW+GAP+wordW),H=style==='tiny'?CAP+1:24,wx=MW+GAP;
+var C=[[11,0,3,"#abac48"],[19,0,5,"#738f2d"],[28,0,5,"#3db328"],[37,0,6,"#24ab3e"],[45,0,8,"#23986a"],[54,0,7,"#23858f"],[64,0,6,"#2675a9"],[74,0,4,"#255c98"],[83,0,4,"#203472"],[93,0,2,"#1b1f4c"],[2,10,3,"#7c7441"],[11,10,3,"#b2b04f"],[19,10,5,"#718b2f"],[28,10,5,"#3ead27"],[37,10,6,"#24a93f"],[45,10,8,"#21986a"],[54,10,7,"#258f99"],[11,20,3,"#b0ae4a"],[19,20,5,"#718e2e"],[28,20,5,"#3db126"],[37,20,6,"#22aa3e"],[45,20,8,"#209668"],[54,20,7,"#238994"],[64,20,6,"#267bb1"],[74,20,4,"#255a9a"],[83,20,4,"#203374"],[37,30,6,"#1d9c37"],[45,30,8,"#1a8c5f"],[54,30,7,"#20828d"],[64,30,6,"#2375ab"],[74,30,4,"#225593"],[83,30,4,"#1e3172"],[93,30,2,"#1b1f4f"],[2,40,3,"#7b7240"],[11,40,3,"#9d9e43"],[19,40,5,"#6d8a28"],[28,40,5,"#35a01f"],[37,40,6,"#1d9c35"],[45,40,8,"#1c8c5f"],[54,40,7,"#1e848c"],[64,40,6,"#2171a8"],[74,40,4,"#1f558e"],[83,40,4,"#1d316f"]];
+var mark=function(white){return '<g transform="scale('+(CAP/47)+')">'+C.map(function(c){return '<rect x="'+c[0]+'" y="'+c[1]+'" width="'+c[2]+'" height="7" rx="0.6" fill="'+(white?'#fff':c[3])+'"/>';}).join('')+'</g>';};
+var word=style==='tiny'?'<g transform="translate('+wx+',0)">'+L.map(function(l){return '<text y="'+CAP+'" font-family="Tiny5" font-size="'+TS+'" fill="#fff" transform="translate('+l[1]+',0) scale('+l[2]+',1)">'+l[0]+'</text>';}).join('')+'</g>':'<text x="'+wx+'" y="'+(CAP+1)+'" font-family="Honk" font-size="31" class="brand-honk">SIFTY</text>';
+el.innerHTML='<svg width="'+W*k+'" height="'+H*k+'" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><defs>'+
+'<linearGradient id="'+id+'w" gradientUnits="userSpaceOnUse" x1="'+wx+'" x2="'+(wx+wordW)+'"><stop offset="0" stop-color="var(--mark-olive)"/><stop offset=".3" stop-color="var(--mark-green)"/><stop offset=".55" stop-color="var(--mark-jade)"/><stop offset=".78" stop-color="var(--mark-teal)"/><stop offset="1" stop-color="var(--mark-blue)"/></linearGradient>'+
+'<linearGradient id="'+id+'s" gradientUnits="userSpaceOnUse" x1="-70" x2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>'+(running?'<animateTransform attributeName="gradientTransform" type="translate" values="0 0;'+(W+70)+' 0;'+(W+70)+' 0" keyTimes="0;0.563;1" dur="3.2s" repeatCount="indefinite"/>':'')+'</linearGradient>'+
+'<mask id="'+id+'l" maskUnits="userSpaceOnUse" x="0" y="0" width="'+W+'" height="'+H+'">'+word+'</mask><mask id="'+id+'a" maskUnits="userSpaceOnUse" x="0" y="0" width="'+W+'" height="'+H+'">'+mark(true)+word+'</mask></defs>'+
+mark(false)+'<rect x="'+wx+'" width="'+wordW+'" height="'+H+'" fill="url(#'+id+'w)" mask="url(#'+id+'l)"/>'+(running?'<rect width="'+W+'" height="'+H+'" fill="url(#'+id+'s)" mask="url(#'+id+'a)"/>':'')+'</svg>';}
+</script><div class="sf-chrome"><nav class="sf-stages"><button aria-current="page">Inbox<i>2031</i></button><button>Shortlist<i>0</i></button><button>Archive<i>39</i></button></nav>
+<div class="sf-brand" id="hb"></div>
+<div class="sf-actions"><button><span style="color:var(--accent)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>CTO ▾</button><button><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button></div></div>
+<script>document.fonts.ready.then(function(){siftyBrand(document.getElementById('hb'),{});});</script>
+</body></html>

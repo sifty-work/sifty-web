@@ -1,0 +1,173 @@
+/* Sifty Design System — generated from tokens.json */
+:root, [data-theme="app"] {
+  --chrome: #000000; /* App header only. */
+  --chrome-ink: #ececee; /* Text and icons of the active item in the header. 16:1 on chrome. */
+  --chrome-muted: #86868e; /* Inactive header tabs (Inbox, Shortlist, Archive). 5.8:1 on chrome. */
+  --rail: #26262b; /* Background of EVERY left column: vacancy list, Settings menu. The left column has no other colour. */
+  --rail-well: #1b1b1f; /* Inputs and the Segmented track inside the rail. */
+  --rail-raised: #3a3a40; /* Selected list row, selected menu item, selected segment in the rail. Hover uses rail-hover. */
+  --rail-hover: #303035; /* Hover for rows and menu items in the rail. */
+  --rail-ink: #f4f4f5; /* Primary text in the rail and on rail-raised. 10.3:1 on rail-raised. */
+  --rail-muted: #a1a1aa; /* Secondary text in the rail: company, location, group labels. 5.9:1 on rail, 4.4:1 on rail-raised. */
+  --paper: #ececef; /* Legacy grey work area. Do not use, except the area a phone swipe reveals under the vacancy. */
+  --card: #ffffff; /* The work area (the white sheet). Fields and buttons on the band; the raised segment. */
+  --well: #dfdfe3; /* Legacy: secondary buttons and tracks on cards. On the sheet use tag. */
+  --well-hover: #d4d4d9; /* Hover for well. */
+  --band: #f7f7f8; /* The one surface besides the sheet: an edge-to-edge strip, no radius, for a section in edit, a drop zone or a page-wide notice. One in view at a time. Also the fill of a field that must sit straight on the sheet. */
+  --tag: #f4f4f5; /* Secondary buttons, tags, Segmented tracks and Menu buttons on the white sheet. */
+  --ink: #18181b; /* Primary text on the sheet and the band. */
+  --ink-2: #55555b; /* Values and secondary text; unselected segment text. */
+  --ink-3: #6b6b72; /* Section descriptions, captions and hints. 5.2:1 on the sheet. */
+  --ink-4: #85858c; /* Non-essential only: placeholders, 'not stated'. 3.3:1, never for meaningful text. */
+  --primary: #141416; /* Fill of the one main button on a screen (Select, Apply, Save, Collect jobs). Nowhere else. */
+  --on-primary: #f4f4f5; /* Text on primary. */
+  --accent: #3db328; /* Brand green from the mark: profile dot, header-tab glow, graphics. Not for text on light (2.7:1). */
+  --accent-strong: #2b8a1c; /* On-switch track and focus ring. 4.4:1 on card. */
+  --on-accent: #ffffff; /* Switch knob on accent-strong. */
+  --selected-bg: #e3f2df; /* An ON Toggle on canvas (Fit chips, Hide expired). */
+  --selected-ink: #1f5a17; /* Text and check mark of an ON Toggle on selected-bg. 7.1:1. */
+  --rail-selected-bg: #2d4a2a; /* An ON Toggle in the rail (Unread, Filters with active filters). */
+  --rail-selected-ink: #a6e39b; /* Text and check mark of an ON Toggle in the rail. 6.6:1 on rail-selected-bg. */
+  --rail-broken-ink: #f2a46b; /* Broken title and icon on rail and chrome. 7.4:1 on rail, 5.5:1 on rail-raised. */
+  --rail-decide-ink: #e6c661; /* Decision title and icon on rail and chrome (No longer on the site in the list). 9.0:1 on rail, 6.8:1 on rail-raised. */
+  --rail-info-ink: #8fc6e3; /* Info title and icon on rail and chrome. 8.1:1 on rail, 6.1:1 on rail-raised. */
+  --ok-bg: #e3f2df; /* Legacy: ready pill. Not used on the sheet. */
+  --ok-ink: #1f5a17; /* Text on ok-bg. 7.1:1. */
+  --info-bg: #e2eef4; /* Legacy: tinted notification boxes. Not used on the sheet. */
+  --info-ink: #1d5a73; /* Notification text and info icon; Partial fit text. 6.4:1 on info-bg. */
+  --warn-bg: #f6edcf; /* Legacy: Weak fit pill. Not used on the sheet. */
+  --warn-ink: #7a5c00; /* Weak fit text on warn-bg. 5.3:1. */
+  --danger-bg: #fde8e4; /* Destructive actions only (delete confirmations). */
+  --danger-ink: #9b2c19; /* Destructive actions only: Delete role, Delete profile. 6.4:1 on danger-bg. */
+  --ai-bg: #eef0fb; /* Legacy panel colour for Sifty. Do not use as a panel; Sifty speaks in ai-ink on the sheet. */
+  --ai-ink: #2e3a8c; /* Everything Sifty says, with a ✦ before it; text Sifty added to an answer. */
+  --mark-olive: #b2b04f; /* Wordmark gradient stop 0 (from the mark's left cells). Graphics only. */
+  --mark-green: #3db328; /* Wordmark gradient stop 30%. */
+  --mark-jade: #22aa6e; /* Wordmark gradient stop 55%. */
+  --mark-teal: #258f99; /* Wordmark gradient stop 78%. */
+  --mark-blue: #3a95d0; /* Wordmark gradient end, lighter than the mark's darkest blue so the last letter stays visible on chrome. */
+  --score-ink: #3f3f46; /* The large fit score on the vacancy page. */
+  --score-label: #9d9da4; /* The fit band name beside the large score (Partial fit). Large text only. */
+  --fit-partial: #f2a900; /* Small score 55–74 where scores are compared (vacancy list). With mark-blue (85+) and mark-teal (75–84). */
+  --fit-weak: #e06a10; /* Small score 30–54 where scores are compared. */
+  --fit-poor: #c8321e; /* Small score below 30 where scores are compared. */
+  --broken-a: #fdf0e1; /* Legacy: striped and pill messages. Messages are now text in their ink; kept until the frontend drops them. */
+  --broken-b: #fbe5cc; /* Legacy: striped and pill messages. Messages are now text in their ink; kept until the frontend drops them. */
+  --broken-ink: #8a3b06; /* Broken title, icon and pill text. 7.0:1 on broken-b. */
+  --broken-pill: #fdebd6; /* Legacy: striped and pill messages. Messages are now text in their ink; kept until the frontend drops them. */
+  --decide-a: #fefbf0; /* Legacy: striped and pill messages. Messages are now text in their ink; kept until the frontend drops them. */
+  --decide-b: #faf3dd; /* Legacy: striped and pill messages. Messages are now text in their ink; kept until the frontend drops them. */
+  --decide-ink: #6b5300; /* Decision title, icon and pill text. 6.2:1 on decide-b. */
+  --decide-pill: #f8f0d0; /* Legacy: striped and pill messages. Messages are now text in their ink; kept until the frontend drops them. */
+  --retry-a: #f4f4f5; /* Legacy: striped and pill messages. Messages are now text in their ink; kept until the frontend drops them. */
+  --retry-b: #ebebee; /* Legacy: striped and pill messages. Messages are now text in their ink; kept until the frontend drops them. */
+  --retry-ink: #3f3f46; /* Retry title and icon. */
+  --retry-pill: #e4e4e7; /* Legacy: striped and pill messages. Messages are now text in their ink; kept until the frontend drops them. */
+  --shadow-none: none; /* Everywhere. */
+}
+:root {
+  --space-1: 4px; /* Gap inside the Segmented track. */
+  --space-2: 8px; /* Gap between buttons and chips. */
+  --space-3: 12px; /* Between rows. */
+  --space-4: 16px; /* Rail padding, list margins. */
+  --space-5: 20px; /* Band inner padding (20–24px). */
+  --space-6: 24px; /* Gap between menu groups. */
+  --space-8: 36px; /* Between a page title and its first section. */
+  --space-10: 40px; /* Between sections. */
+  --space-11: 44px; /* Top padding of the sheet. */
+  --space-12: 48px; /* Between sections on long pages. */
+  --radius-sm: 7px; /* Segment inside its track, tags. */
+  --radius-md: 8px; /* Buttons, Toggles, inputs, menu items. */
+  --radius-lg: 14px; /* The sheet's outer corners only. No cards. */
+  --radius-pill: 999px; /* Switch. */
+  --font-brand: "Tiny5", ui-monospace, monospace;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --text-wordmark: 400 28.8px/18px var(--font-brand); /* The name next to the mark in the header. Capitals; cap height 18px = mark height; natural letter width; one left-to-right gradient mark-olive → mark-blue. */
+  --text-title: 600 36px/44px var(--font-sans); /* Vacancy title, page title (Application, Sources, Jordan Ellis). */
+  --text-section: 600 20px/26px var(--font-sans); /* Section name in the left column of a section. */
+  --text-heading: 600 17px/24px var(--font-sans); /* A question, a fact group, an item title. */
+  --text-body: 400 16px/27px var(--font-sans); /* Text, answers and values. */
+  --text-ui: 500 14px/20px var(--font-sans); /* Buttons, segments, menu items, list rows. */
+  --text-small: 400 12px/16px var(--font-sans); /* Captions, meta, hints. */
+  --text-label: 600 11px/14px var(--font-sans); /* Legacy uppercase labels. Not used in the work area; captions are small in ink-4. */
+  --text-score: 600 76px/68px var(--font-sans); /* The large fit score; tabular figures. */
+  --text-count: 500 12px/16px var(--font-mono); /* Counters in tabs, /100, keyboard keys. */
+}
+.wordmark {
+  font-family: var(--font-brand);
+  font-size: 28.8px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.title {
+  font-family: var(--font-sans);
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.section {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.heading {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 27px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.ui {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.small {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+}
+.score {
+  font-family: var(--font-sans);
+  font-size: 76px;
+  line-height: 68px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+@font-face {
+  font-family: "Tiny5";
+  src: url("fonts/tiny5.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
