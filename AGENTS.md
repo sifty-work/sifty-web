@@ -16,7 +16,7 @@ A working copy uses the main checkout's `node_modules`; a branch that changes
 
 ## Appearance
 
-No borders: surfaces are told apart by fill, not by lines. Only the toast has a border; a thin divider may separate rows or sections inside one surface.
+How the frontend looks is set by the design system in `design/`: its `README.md` holds the rules and their exceptions, `tokens.css` and `tokens.json` the values. A change to `design/` goes through a pull request like any other change.
 
 ## Changes and releases
 
