@@ -152,9 +152,9 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
             onClick={startEditing}
             onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) startEditing() }}
           >
-            {body ?? (drafting ? 'Drafting…' : 'No answer yet')}
+            {body ?? (drafting ? 'Drafting…' : field.note || 'No answer yet')}
           </p>
-          {field.note && !(drafting && !text) && <p className="app-note">{field.note}</p>}
+          {field.note && text && <p className="app-note">{field.note}</p>}
         </>
       )}
       <div className="app-q-meta">

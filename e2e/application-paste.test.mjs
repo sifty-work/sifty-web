@@ -221,7 +221,8 @@ test('TestPastedAnswersAreVisibleWhilePrepared', async (t) => {
         await page.locator('.app-msg').waitFor()
         assert.deepEqual(await stepParts(page), ['1 answer · Assumptions confirmed', text, RETRY])
         assert.equal(await page.locator('.app-msg .app-msg-t').innerText(), title)
-        assert.deepEqual(await texts(cards(page).locator('.app-note')), Array(3).fill('Sifty has no answer for this yet'))
+        assert.deepEqual(await texts(cards(page).locator('.app-q-text')), Array(3).fill('Sifty has no answer for this yet'))
+        assert.equal(await page.getByText('No answer yet').count(), 0)
         assert.equal(await page.getByText('Drafting…').count(), 0)
         if (text === FAILED) await shot(page, 'application-paste-failed', 1440)
 
