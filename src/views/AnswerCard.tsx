@@ -58,10 +58,11 @@ interface Props {
   onRevise: (req: ReviseRequest) => Promise<ReviseResponse | string>
   onFacts: (items: SaidItem[]) => void
   rewriting: Rewriting | null
+  drafting: boolean
   onChoose: (name: string) => Promise<string | null>
 }
 
-export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting, onChoose }: Props) {
+export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting, drafting, onChoose }: Props) {
   const [editing, setEditing] = useEditing(field.revision)
   const [basis, setBasis] = useState(false)
   const [message, setMessage] = useState('')
@@ -151,9 +152,9 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
             onClick={startEditing}
             onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) startEditing() }}
           >
-            {body ?? 'No answer yet'}
+            {body ?? (drafting ? 'Drafting…' : field.note || 'No answer yet')}
           </p>
-          {field.note && <p className="app-note">{field.note}</p>}
+          {field.note && text && <p className="app-note">{field.note}</p>}
         </>
       )}
       <div className="app-q-meta">
