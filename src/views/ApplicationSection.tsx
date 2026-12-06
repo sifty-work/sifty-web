@@ -143,6 +143,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
                 onRevise={(req) => revise(f.key, req)}
                 onFacts={facts.add}
                 rewriting={rewriting}
+                drafting={view?.state === 'answering'}
                 onChoose={choose}
               />
             ))}
