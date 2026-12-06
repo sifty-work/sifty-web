@@ -1,0 +1,110 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
+/* Sifty controls. One look per state; black fill only for the primary action. */
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-sans);color:var(--ink);background:var(--paper)}
+.sf-canvas{background:var(--paper);color:var(--ink);padding:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sf-railbox{background:var(--rail);color:var(--rail-ink);padding:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sf-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sf-cap{width:100%;font:600 11px/14px var(--font-sans);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
+.sf-railbox .sf-cap{color:var(--rail-muted)}
+button{font:inherit;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px}
+
+/* Button — an action. Pressed never changes its kind. */
+.sf-btn{font:500 14px/20px var(--font-sans);padding:8px 14px;border-radius:var(--radius-md);background:var(--well);color:var(--ink)}
+.sf-btn:hover{background:var(--well-hover)}
+.sf-btn:active{transform:translateY(1px)}
+.sf-btn--primary{background:var(--primary);color:var(--on-primary);font-weight:600}
+.sf-btn--primary:hover{background:#000}
+.sf-btn--quiet{background:transparent;color:var(--ink-2)}
+.sf-btn--quiet:hover{background:var(--well)}
+.sf-btn--danger{background:transparent;color:var(--danger-ink)}
+.sf-btn--danger:hover{background:var(--danger-bg)}
+.sf-btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.sf-railbox .sf-btn{background:var(--rail-raised);color:var(--rail-ink)}
+.sf-railbox .sf-btn:hover{background:#45454d}
+.sf-kbd{font:500 11px/1 var(--font-mono);padding:2px 5px;border-radius:4px;background:rgba(127,127,127,.18);margin-left:6px}
+
+/* Toggle — an on/off filter. On = green tint + ✓. Same meaning on canvas and rail. */
+.sf-toggle{font:500 14px/20px var(--font-sans);padding:7px 12px;border-radius:var(--radius-md);background:var(--well);color:var(--ink-2);display:inline-flex;align-items:center;gap:6px}
+.sf-toggle:hover{background:var(--well-hover);color:var(--ink)}
+.sf-toggle[aria-pressed=true]{background:var(--selected-bg);color:var(--selected-ink);font-weight:600}
+.sf-toggle[aria-pressed=true]::before{content:"✓";font-weight:700}
+.sf-railbox .sf-toggle{background:var(--rail-raised);color:var(--rail-muted)}
+.sf-railbox .sf-toggle:hover{background:#45454d;color:var(--rail-ink)}
+.sf-railbox .sf-toggle[aria-pressed=true]{background:var(--rail-selected-bg);color:var(--rail-selected-ink)}
+.sf-toggle .sf-n{font:600 11px/1 var(--font-mono);padding:2px 6px;border-radius:999px;background:currentColor}
+.sf-toggle .sf-n span{color:var(--card)}
+.sf-railbox .sf-toggle .sf-n span{color:var(--rail)}
+
+/* Segmented — choose one of N (tabs, sort, file, period). Selected = raised surface, never black. */
+.sf-seg{display:inline-flex;gap:2px;padding:3px;border-radius:var(--radius-md);background:var(--well)}
+.sf-seg button{font:500 14px/20px var(--font-sans);padding:6px 14px;border-radius:var(--radius-sm);background:transparent;color:var(--ink-2)}
+.sf-seg button:hover:not([aria-pressed=true]):not(:disabled){color:var(--ink)}
+.sf-seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600}
+.sf-seg button:disabled{color:var(--ink-4);cursor:not-allowed}
+.sf-seg--sm button{font-size:12px;padding:4px 10px}
+.sf-railbox .sf-seg{background:var(--rail-well)}
+.sf-railbox .sf-seg button{color:var(--rail-muted)}
+.sf-railbox .sf-seg button:hover:not([aria-pressed=true]){color:var(--rail-ink)}
+.sf-railbox .sf-seg button[aria-pressed=true]{background:var(--rail-raised);color:var(--rail-ink)}
+
+/* Switch — a lasting setting that takes effect at once. */
+.sf-switch{display:inline-flex;align-items:center;gap:10px;background:transparent;padding:4px 0;font:600 14px/20px var(--font-sans);color:var(--ink)}
+.sf-switch .sf-track{width:34px;height:20px;border-radius:var(--radius-pill);background:#c9c9cf;padding:3px;display:flex}
+.sf-switch .sf-track span{width:14px;height:14px;border-radius:50%;background:var(--on-accent);transition:margin .15s}
+.sf-switch[aria-checked=true] .sf-track{background:var(--accent-strong)}
+.sf-switch[aria-checked=true] .sf-track span{margin-left:14px}
+.sf-switch .sf-state{font-weight:400;color:var(--ink-3)}
+.sf-railbox .sf-switch{color:var(--rail-ink)}
+.sf-railbox .sf-switch .sf-track{background:#55555c}
+
+/* Header stages — navigation in the chrome. */
+.sf-chrome{background:var(--chrome);height:64px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 24px}
+.sf-stages{display:flex;gap:4px;align-self:stretch}
+.sf-stages button{background:transparent;color:var(--chrome-muted);font:600 15px/20px var(--font-sans);padding:0 14px;position:relative}
+.sf-stages button:hover{color:var(--chrome-ink)}
+.sf-stages button[aria-current=page]{color:var(--chrome-ink);background:radial-gradient(55% 60% at 50% 105%,#3db328bb,#258f9955 45%,transparent 80%)}
+.sf-stages i{font:500 12px var(--font-mono);font-style:normal;margin-left:6px;color:#5f5f66}
+.sf-stages [aria-current=page] i{color:var(--accent)}
+.sf-brand{display:flex;gap:10px;align-items:center;justify-self:center;background:transparent;padding:6px 4px;border-radius:8px}
+.sf-brand svg{display:block;overflow:visible}
+.sf-actions{justify-self:end;display:flex;gap:6px;align-items:center}
+.sf-actions button{background:transparent;color:var(--chrome-ink);font:600 14px/20px var(--font-sans);padding:7px 12px;border-radius:999px;display:flex;gap:7px;align-items:center}
+.sf-actions button[aria-current=page]{background:radial-gradient(70% 90% at 50% 130%,#3db32888,#258f9944 50%,transparent 80%)}
+
+/* Rail menu — the left column of any page. Groups are blocks, not lines. */
+.sf-menu{background:var(--rail);padding:16px 12px;width:260px;display:grid;gap:var(--space-6)}
+.sf-group h4{margin:0 0 6px;padding:0 10px;display:flex;align-items:center;gap:8px;font:600 13px/18px var(--font-sans);color:var(--rail-ink)}
+.sf-group h4 svg{color:var(--rail-muted)}
+.sf-group-items{background:var(--rail-well);border-radius:var(--radius-md);padding:4px;display:grid;gap:2px}
+.sf-group-items button{text-align:left;background:transparent;color:var(--rail-muted);font:500 14px/20px var(--font-sans);padding:8px 10px;border-radius:var(--radius-sm)}
+.sf-group-items button:hover{background:var(--rail-hover);color:var(--rail-ink)}
+.sf-group-items button[aria-current=page]{background:var(--rail-raised);color:var(--rail-ink);font-weight:600}
+
+/* List row — a vacancy in the rail. */
+.sf-list{background:var(--rail);padding:8px;width:340px;display:grid;gap:2px}
+.sf-job{text-align:left;background:transparent;border-radius:var(--radius-md);padding:10px 12px;display:grid;gap:2px;color:var(--rail-ink)}
+.sf-job:hover{background:var(--rail-hover)}
+.sf-job[aria-current=true]{background:var(--rail-raised)}
+.sf-job small{font:400 12px/16px var(--font-sans);color:var(--rail-muted)}
+.sf-job b{font:600 14px/20px var(--font-sans)}
+.sf-job.seen b{font-weight:400;color:var(--rail-muted)}
+
+/* Status pill and fact chip — read-only state. */
+.sf-pill{font:600 12px/16px var(--font-sans);border-radius:var(--radius-pill);padding:2px 9px}
+.sf-pill.ok{background:var(--ok-bg);color:var(--ok-ink)}.sf-pill.info{background:var(--info-bg);color:var(--info-ink)}
+.sf-pill.warn{background:var(--warn-bg);color:var(--warn-ink)}.sf-pill.danger{background:var(--danger-bg);color:var(--danger-ink)}
+.sf-pill.neutral{background:var(--well);color:var(--ink-2)}
+.sf-fact{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 11px;border-radius:var(--radius-md);background:var(--card);font:500 14px/20px var(--font-sans)}
+.sf-fact.unknown{background:transparent;color:var(--ink-4);font-weight:400;font-size:12px}
+
+/* Messages: colour says who acts next; each kind has its own icon */
+.sf-pill.broken{background:var(--broken-pill);color:var(--broken-ink)}.sf-pill.decide{background:var(--decide-pill);color:var(--decide-ink)}.sf-pill.retry{background:var(--retry-pill);color:var(--retry-ink)}
+.sf-msg{position:relative;padding:11px 14px 11px 38px;border-radius:10px;font:400 13px/1.5 var(--font-sans);color:#3f3f46}
+.sf-msg button{font:500 12px var(--font-sans);border-radius:7px;padding:3px 9px;background:#fff;color:var(--ink);margin-left:4px}
+.sf-msg::before{content:'';position:absolute;left:13px;top:13px;width:16px;height:16px;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M20%2011a8%208%200%201%200-2.3%205.7%27/%3E%3Cpath%20d%3D%27M20%205v6h-6%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M20%2011a8%208%200%201%200-2.3%205.7%27/%3E%3Cpath%20d%3D%27M20%205v6h-6%27/%3E%3C/svg%3E") center/contain no-repeat;background:var(--retry-ink)}
+.sf-msg.broken{background:repeating-linear-gradient(135deg,var(--broken-a) 0 10px,var(--broken-b) 10px 20px)}.sf-msg.broken b{color:var(--broken-ink)}.sf-msg.broken::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203%202%2020h20z%27/%3E%3Cpath%20d%3D%27M12%2010v4M12%2017.5v.01%27/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203%202%2020h20z%27/%3E%3Cpath%20d%3D%27M12%2010v4M12%2017.5v.01%27/%3E%3C/svg%3E");background:var(--broken-ink)}
+.sf-msg.decide{background:repeating-linear-gradient(135deg,var(--decide-a) 0 10px,var(--decide-b) 10px 20px)}.sf-msg.decide b{color:var(--decide-ink)}.sf-msg.decide::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27/%3E%3Cpath%20d%3D%27M9.5%209.5a2.5%202.5%200%201%201%203.5%202.3c-.6.3-1%20.9-1%201.6v.6M12%2017v.01%27/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27/%3E%3Cpath%20d%3D%27M9.5%209.5a2.5%202.5%200%201%201%203.5%202.3c-.6.3-1%20.9-1%201.6v.6M12%2017v.01%27/%3E%3C/svg%3E");background:var(--decide-ink)}
+.sf-msg.retry{background:repeating-linear-gradient(135deg,var(--retry-a) 0 10px,var(--retry-b) 10px 20px)}.sf-msg.retry b{color:var(--retry-ink)}
+.sf-msg.info{background:var(--info-bg);color:var(--info-ink)}.sf-msg.info::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27/%3E%3Cpath%20d%3D%27M12%2011v6M12%207.5v.01%27/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27/%3E%3Cpath%20d%3D%27M12%2011v6M12%207.5v.01%27/%3E%3C/svg%3E");background:var(--info-ink)}

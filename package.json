@@ -6,11 +6,11 @@
   "scripts": {
     "build": "node node_modules/typescript-native/bin/tsc --noEmit && vite build",
     "dev": "vite",
-    "check": "node scripts/check-stale.mjs && git ls-files -- '*.ts' '*.tsx' '*.mjs' '*.css' '*.sh' 'index.html' | grep -v 'schema\\.gen\\.ts' | xargs node scripts/uncomment.mjs -l && node node_modules/typescript-native/bin/tsc --noEmit",
+    "check": "node scripts/check-stale.mjs && git ls-files -- '*.ts' '*.tsx' '*.mjs' '*.css' '*.sh' 'index.html' ':!design/' | grep -v 'schema\\.gen\\.ts' | xargs node scripts/uncomment.mjs -l && node node_modules/typescript-native/bin/tsc --noEmit && node --test e2e/design-folder.test.mjs",
     "gen-api": "openapi-typescript api/openapi.yaml -o src/api/schema.gen.ts",
     "sync-api": "node scripts/sync-api.mjs",
     "release": "node scripts/release.mjs",
-    "uncomment": "git ls-files -- '*.ts' '*.tsx' '*.mjs' '*.css' '*.sh' 'index.html' | grep -v 'schema\\.gen\\.ts' | xargs node scripts/uncomment.mjs -w",
+    "uncomment": "git ls-files -- '*.ts' '*.tsx' '*.mjs' '*.css' '*.sh' 'index.html' ':!design/' | grep -v 'schema\\.gen\\.ts' | xargs node scripts/uncomment.mjs -w",
     "e2e": "node --test e2e/*.test.mjs"
   },
   "dependencies": {

@@ -1,0 +1,100 @@
+{
+  "manifestVersion": 3,
+  "name": "Sifty Design System",
+  "namespace": "Sifty",
+  "files": [
+    "assets/Logos/README.md",
+    "components/Brand/README.md",
+    "components/Button/README.md",
+    "components/HeaderNav/README.md",
+    "components/Layout/README.md",
+    "components/ListRow/README.md",
+    "components/RailMenu/README.md",
+    "components/Segmented/README.md",
+    "components/Status/README.md",
+    "components/Switch/README.md",
+    "components/Toggle/README.md",
+    "components/bundle.css",
+    "fonts/tiny5.woff2",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "Brand",
+      "group": "Brand",
+      "summary": "The Sifty mark plus the wordmark, centred in the header."
+    },
+    {
+      "name": "Button",
+      "group": "Actions",
+      "summary": "An action: something happens when you press it (Select, Dismiss, Save, Collect jobs, Check)."
+    },
+    {
+      "name": "HeaderNav",
+      "group": "Navigation",
+      "summary": "The black chrome bar: stages on the left, the Brand in the centre, profile and Settings on the right."
+    },
+    {
+      "name": "Layout",
+      "group": "Navigation",
+      "summary": "The page is a black frame (chrome) with one sheet on it."
+    },
+    {
+      "name": "ListRow",
+      "group": "Navigation",
+      "summary": "A vacancy in the left-hand list."
+    },
+    {
+      "name": "RailMenu",
+      "group": "Navigation",
+      "summary": "The left-column menu (Settings)."
+    },
+    {
+      "name": "Segmented",
+      "group": "Selection",
+      "summary": "One choice out of several: Overview / Application, Original / By section, Best fit / Newest, Applied / Dismissed, the file in Advanced, Any / 7 / 30 days, prof…"
+    },
+    {
+      "name": "Status",
+      "group": "Display",
+      "summary": "Shows a state; never pressed."
+    },
+    {
+      "name": "Switch",
+      "group": "Selection",
+      "summary": "A lasting on/off setting that applies immediately: \"Assess vacancies\", a site in Sources."
+    },
+    {
+      "name": "Toggle",
+      "group": "Selection",
+      "summary": "Switches a filter on or off and keeps that state visible: Unread, Fit chips, Hide expired, Remote, Web3."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "sifty-mark.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Logos/sifty-mark.svg",
+          "id": "630a281522c9fac23543cbb77af6f164"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Logos/sifty-mark.svg": {
+        "store": "blob",
+        "id": "630a281522c9fac23543cbb77af6f164",
+        "bytes": 3174,
+        "type": "image/svg+xml"
+      }
+    },
+    "blobBytesUsed": 3174
+  }
+}
