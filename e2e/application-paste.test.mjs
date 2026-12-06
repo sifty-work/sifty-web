@@ -82,7 +82,7 @@ function answers(state, method, path, params, body) {
   }
   if (route === 'POST /api/vacancies/201/application/retry') {
     state.retried += 1
-    state.view = view('answering', PREPARING, '', [...empty('Sifty has no answer for this yet'), city(), phone()])
+    state.view = view('answering', PREPARING, '', [...empty(''), city(), phone()])
     return state.view
   }
   const ready = /^POST \/api\/vacancies\/201\/application\/fields\/([^/]+)\/ready$/.exec(route)
@@ -188,10 +188,10 @@ test('TestPastedAnswersAreVisibleWhilePrepared', async (t) => {
           assert.equal(await page.locator('.app-prep').count(), 0)
           await shot(page, 'application-paste-drafted', width)
         },
-        view('answering', PREPARING, '', [...empty('Sifty has no answer for this yet'), city(), phone()])))
+        view('answering', PREPARING, '', [...empty(''), city(), phone()])))
 
       await t.test(`rows left to the user and assumptions are counted from what the page shows ${width}`, () => visit(browser, width,
-        view('answering', PREPARING, '', [card(0, { note: 'Sifty has no answer for this yet' }), city(), phone()]),
+        view('answering', PREPARING, '', [card(0), city(), phone()]),
         async (page, state) => {
           await page.locator('.app-prep').waitFor()
           await assertStepLine(page, '1 answer · Assumptions confirmed')
@@ -232,7 +232,7 @@ test('TestPastedAnswersAreVisibleWhilePrepared', async (t) => {
       ]
       for (const [name, text, title] of failures) {
         await t.test(`preparation ${name} offers a retry ${width}`, () => visit(browser, width,
-          view('failed', text, RETRY, [...empty('Sifty has no answer for this yet'), city(), phone()]),
+          view('unchecked', text, RETRY, [...empty('Sifty has no answer for this yet'), city(), phone()]),
           async (page, state) => {
             const message = page.locator('.app-msg')
             await message.waitFor()

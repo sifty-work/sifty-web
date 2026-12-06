@@ -12,9 +12,10 @@ import { Refusal } from './Refusal.tsx'
 
 const SOURCES: Record<string, string> = { my_data: 'Your data', qa: 'Q&A', drafted: 'Drafted', user: 'Yours' }
 
-const LEFT_NOTES = ['Not in My data', 'Left to you: ', 'Does not apply: ']
+const NOT_IN_DATA = 'Not in My data'
+const LEFT_PREFIXES = ['Left to you: ', 'Does not apply: ']
 
-const isLeft = (f: ApplicationField) => !answerText(f) && !f.source && !f.confirm && LEFT_NOTES.some((n) => f.note === n || f.note.startsWith(n))
+const isLeft = (f: ApplicationField) => !answerText(f) && !f.source && !f.confirm && (f.note === NOT_IN_DATA || LEFT_PREFIXES.some((p) => f.note.startsWith(p)))
 
 const isCard = (f: ApplicationField) => f.long && canEdit(f) && !isLeft(f)
 

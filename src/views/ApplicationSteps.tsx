@@ -182,7 +182,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
     else if (apply) next = { label: 'Continue & open form', run: openSite, off }
     else next = { label: 'Continue', run: () => setChosen(3), off }
   } else if (step === 2 && auto) next = { label: 'Fill the form', run: () => void fill(), busy: filling }
-  else if (step === 3 && auto && going) next = { label: running ? 'Submitting…' : outcome?.pressed ? 'Submit again' : 'Submit application', run: () => void submit(), busy: running, off: counts === null || counts.assumptions > 0 || preparing !== null || problem !== null }
+  else if (step === 3 && auto && going) next = { label: running ? 'Submitting…' : outcome?.pressed ? 'Submit again' : 'Submit application', run: () => void submit(), busy: running, off: counts === null || counts.assumptions > 0 }
 
   const showMail = step === 3 && letter !== null && live
   const showOpen = apply && going && (step === 3 || (step === 2 && auto))
