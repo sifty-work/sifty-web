@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { getSession, type Session, OfflineError, setUnauthorizedHandler, signOut, triggerCollect, VacancyCounts } from '../api/client.ts'
+import { getSession, SIGN_IN_TEXT, type Session, OfflineError, setUnauthorizedHandler, signOut, triggerCollect, VacancyCounts } from '../api/client.ts'
 import { AdminContext } from '../state/accounts.ts'
+import { addressed, arrive, readArrival } from '../state/arrival.ts'
 import { ExtensionIdContext } from '../state/extension.ts'
 import { announce, describe, failure, silent } from '../state/messages.ts'
 import { FlagsContext } from '../state/flags.ts'
@@ -59,7 +60,7 @@ export function Shell() {
 
   if (gate.state === 'in' && gate.session.mustChangePassword) return <SignIn change onChanged={() => setAttempt((n) => n + 1)} onSignOut={() => void leave()} />
   if (gate.state === 'in') return <AdminContext.Provider value={gate.session.admin === true}><Workspace session={gate.session} onSession={() => setAttempt((n) => n + 1)} /></AdminContext.Provider>
-  if (gate.state === 'out') return <SignIn hint={gate.hint} />
+  if (gate.state === 'out') return <SignIn hint={gate.hint ?? (addressed() ? SIGN_IN_TEXT : undefined)} />
   return <main className="signin"><p className="muted">{gate.state === 'stuck' ? gate.text : ''}</p></main>
 }
 
@@ -90,6 +91,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
   const [vacancyOpen, setVacancyOpen] = useState(false)
   const [position, setPosition] = useState<string | null>(null)
   const layers = useRef<(() => void)[]>([])
+  const [arrival] = useState(readArrival)
 
   useEffect(() => {
     const back = () => layers.current.pop()?.()
@@ -189,6 +191,10 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
     if (phone) openVacancy()
   }
 
+  useEffect(() => {
+    if (arrival) void arrive(arrival, (id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }, openRole)
+  }, [])
+
   function switchMainTab(tab: MainTab) {
     setMainTab(tab)
     if (tab === 'archive') setArchiveTab('applied')
@@ -250,6 +256,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
             <div className="header-actions">
               <ProfileSwitcher
                 profileOpen={page === 'profile'}
+                current={activeProfileId}
                 onOpenProfile={(id) => { setProfileId(id); openPage('profile') }}
                 onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }}
               />

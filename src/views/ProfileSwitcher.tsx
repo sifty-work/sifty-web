@@ -7,14 +7,16 @@ import { Icon } from './Icon.tsx'
 
 export { colorFor }
 
-export function ProfileSwitcher({ profileOpen, onOpenProfile, onSwitch }: {
+export function ProfileSwitcher({ profileOpen, current, onOpenProfile, onSwitch }: {
   profileOpen: boolean
+  current: number | null
   onOpenProfile: (id: number) => void
   onSwitch: (id: number) => void
 }) {
   const [menu, setMenu] = useState(false)
   const [profiles, setProfiles] = useState<ProfileListItem[]>([])
-  const [activeId, setActiveId] = useState<number | null>(null)
+  const [fetchedId, setFetchedId] = useState<number | null>(null)
+  const activeId = current ?? fetchedId
   const [creating, setCreating] = useState(false)
   const [createName, setCreateName] = useState('')
   const [createBusy, setCreateBusy] = useState(false)
@@ -27,7 +29,7 @@ export function ProfileSwitcher({ profileOpen, onOpenProfile, onSwitch }: {
     void getProfiles().then((r) => {
       setProfiles(r.profiles)
       const active = r.profiles.find((p) => p.active)
-      if (active) setActiveId(active.id)
+      if (active) setFetchedId(active.id)
     }).catch(silent('the profile list is optional: the switcher shows the default name'))
   }, [])
 
@@ -42,7 +44,7 @@ export function ProfileSwitcher({ profileOpen, onOpenProfile, onSwitch }: {
     const r = await activateProfile(id, onSwitch)
     if (!r) return
     setProfiles(r.profiles)
-    setActiveId(id)
+    setFetchedId(id)
     setMenu(false)
   }
 
@@ -54,7 +56,7 @@ export function ProfileSwitcher({ profileOpen, onOpenProfile, onSwitch }: {
     setCreateBusy(false)
     if (!made) return
     setProfiles(made.list.profiles)
-    setActiveId(made.id)
+    setFetchedId(made.id)
     setCreateName(''); setCreating(false); setMenu(false)
     onOpenProfile(made.id)
   }
@@ -77,7 +79,7 @@ export function ProfileSwitcher({ profileOpen, onOpenProfile, onSwitch }: {
       const r = await deleteProfile(id)
       setProfiles(r.profiles)
       const next = r.profiles.find((p) => p.active)
-      if (next) { setActiveId(next.id); onSwitch(next.id) }
+      if (next) { setFetchedId(next.id); onSwitch(next.id) }
       setDeletingId(null)
     } catch (e) { announce(failure(e, 'Could not delete profile'), 'profiles') }
   }

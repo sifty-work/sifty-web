@@ -142,7 +142,7 @@ type ErrorBody = components['responses']['Error']['content']['application/json']
 
 let onUnauthorized: (hint: string) => void = () => {}
 let signedOut = false
-const SIGN_IN_TEXT = 'Sign in to Sifty.'
+export const SIGN_IN_TEXT = 'Sign in to Sifty.'
 
 export function setUnauthorizedHandler(handler: (hint: string) => void) {
   onUnauthorized = handler
