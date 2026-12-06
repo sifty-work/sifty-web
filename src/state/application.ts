@@ -45,12 +45,12 @@ export function useApplication(id: number) {
     return () => { latest.current++; retract('application') }
   }, [reload])
 
-  const reading = state.status === 'ok' && (state.view.state === 'reading' || state.view.state === 'checking')
+  const busy = state.status === 'ok' && (state.view.state === 'reading' || state.view.state === 'checking' || state.view.state === 'answering')
   useEffect(() => {
-    if (!reading) return
+    if (!busy) return
     const timer = setTimeout(() => { void reload() }, POLL_MS)
     return () => clearTimeout(timer)
-  }, [reading, state, reload])
+  }, [busy, state, reload])
 
   const retry = useCallback(async () => {
     try {

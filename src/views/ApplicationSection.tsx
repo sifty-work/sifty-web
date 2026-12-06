@@ -12,7 +12,12 @@ import { Refusal } from './Refusal.tsx'
 
 const SOURCES: Record<string, string> = { my_data: 'Your data', qa: 'Q&A', drafted: 'Drafted', user: 'Yours' }
 
-const isCard = (f: ApplicationField) => f.long && canEdit(f)
+const NOT_IN_DATA = 'Not in My data'
+const LEFT_PREFIXES = ['Left to you: ', 'Does not apply: ']
+
+const isLeft = (f: ApplicationField) => !answerText(f) && !f.source && !f.confirm && (f.note === NOT_IN_DATA || LEFT_PREFIXES.some((p) => f.note.startsWith(p)))
+
+const isCard = (f: ApplicationField) => f.long && canEdit(f) && !isLeft(f)
 
 interface RowProps {
   field: ApplicationField
@@ -56,7 +61,7 @@ function FilledRow({ field, onSave }: RowProps) {
         >
           {text || '—'}
         </span>
-        {field.note && <small>{field.note}</small>}
+        {field.note && <small className={isLeft(field) ? 'decide' : undefined}>{field.note}</small>}
       </td>
       <td className={field.source === 'drafted' && field.ready ? 'app-asm-s ok' : 'app-asm-s'}>{sourceLabel(field)}</td>
       <td className="app-asm-e">{editable && <EditButton onClick={() => setEditing(true)} />}</td>
@@ -83,7 +88,9 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
   const email = view?.system === 'email'
   const open = (email ? view?.fields : view?.fields.filter(isCard)) ?? []
   const filled = (email ? [] : view?.fields.filter((f) => !isCard(f))) ?? []
-  const pending = filled.filter((f) => f.confirm)
+  const shown = [...open, ...filled]
+  const pending = shown.filter((f) => f.confirm)
+  const answers = shown.filter((f) => answerText(f)).length
   const [confirming, setConfirming] = useState(false)
   const [confirmError, setConfirmError] = useState<string | null>(null)
 
@@ -101,7 +108,8 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
   }
   const actions = vacancy.actions ?? []
   const ready = view?.state === 'ready' || view?.state === 'checking' || view?.state === 'unchecked'
-  const problem = view && action === 'Retry preparation' && (view.state === 'failed' || view.state === 'unchecked') ? { text: view.text, failed: view.state === 'failed' } : null
+  const answering = view?.state === 'answering'
+  const problem = view && action === 'Retry preparation' && !answering && (!ready || view.state === 'unchecked') ? { text: view.text, action } : null
   const [retrying, setRetrying] = useState(false)
   const hasApply = actions.some((a) => a.key === 'apply')
   const closed = view?.state === 'closed'
@@ -143,12 +151,13 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
                 onRevise={(req) => revise(f.key, req)}
                 onFacts={facts.add}
                 rewriting={rewriting}
+                drafting={answering}
                 onChoose={choose}
               />
             ))}
           </ul>
         )}
-        {filled.length > 0 && (
+        {(filled.length > 0 || pending.length > 0) && (
           <section className="app-asm">
             <div className="app-asm-head">
               <h2>Sifty’s assumptions</h2>
@@ -156,23 +165,26 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
               <button className="app-small" disabled={confirming || pending.length === 0} onClick={() => void confirmAll()}>Confirm all</button>
             </div>
             {confirmError && <Refusal note={failure(confirmError)} />}
-            <table className="app-asm-table">
-              <tbody>
-                {filled.map((f) => (
-                  <FilledRow key={f.key} field={f} onSave={(values, revision) => save(f.key, values, revision)} />
-                ))}
-              </tbody>
-            </table>
+            {filled.length > 0 && (
+              <table className="app-asm-table">
+                <tbody>
+                  {filled.map((f) => (
+                    <FilledRow key={f.key} field={f} onSave={(values, revision) => save(f.key, values, revision)} />
+                  ))}
+                </tbody>
+              </table>
+            )}
           </section>
         )}
       </div>
       <aside className="overview-side">
         <ApplicationSteps
-          counts={ready ? { answers: open.length, assumptions: pending.length } : null}
+          counts={ready || answering || problem ? { answers, assumptions: pending.length } : null}
           problem={problem}
+          preparing={answering ? view.text : null}
           retrying={retrying}
           onRetry={() => { setRetrying(true); void Promise.all([retry(), new Promise((r) => setTimeout(r, 700))]).then(() => setRetrying(false)) }}
-          words={view && !ready ? (email ? 'Subject and letter' : typing ? 'No questions yet. Paste the form from the employer\'s page.' : view.text || 'No questions to answer') : null}
+          words={view && !ready && !answering && !problem ? (email ? 'Subject and letter' : typing ? 'No questions yet. Paste the form from the employer\'s page.' : view.text || 'No questions to answer') : null}
           letter={letter}
           system={view?.system}
           apply={actions.find((a) => a.key === 'apply')}

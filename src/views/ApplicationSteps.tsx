@@ -19,7 +19,8 @@ interface Props {
   apply?: VacancyAction
   applied?: VacancyAction
   sent: boolean
-  problem: { text: string; failed: boolean } | null
+  problem: { text: string; action: string } | null
+  preparing: string | null
   retrying: boolean
   onRetry: () => void
   held: boolean
@@ -40,10 +41,22 @@ function answersLine(counts: StepCounts | null, words: string | null): string {
   if (words) return words
   if (counts === null) return 'Loading…'
   const checks = counts.assumptions > 0 ? `${plural(counts.assumptions, 'assumption', 'assumptions')} to check` : 'Assumptions confirmed'
-  return [counts.answers > 0 ? plural(counts.answers, 'answer', 'answers') : null, checks].filter(Boolean).join(' · ')
+  return [plural(counts.answers, 'answer', 'answers'), checks].join(' · ')
 }
 
-export function ApplicationSteps({ counts, words, system, letter, apply, applied, sent, problem, retrying, onRetry, held, undo, employerOpened, closed, dismiss, onAction, onMove, onLocate }: Props) {
+function Problem({ problem, onRetry }: { problem: { text: string; action: string }; onRetry: () => void }) {
+  const colon = problem.text.indexOf(': ')
+  const title = colon < 0 ? problem.text : problem.text.slice(0, colon + 1)
+  const reason = colon < 0 ? '' : problem.text.slice(colon + 1)
+  return (
+    <>
+      <div className="app-msg" role="alert"><p><span className="app-msg-t">{title}</span>{reason}</p></div>
+      <button className="app-small app-again" onClick={onRetry}>{problem.action}</button>
+    </>
+  )
+}
+
+export function ApplicationSteps({ counts, words, system, letter, apply, applied, sent, problem, preparing, retrying, onRetry, held, undo, employerOpened, closed, dismiss, onAction, onMove, onLocate }: Props) {
   const extension = useExtension()
   const url = apply?.url ?? ''
   const shut = closed && !sent
@@ -157,8 +170,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const going = live || held
   const outcomeLine = outcome === null ? null : outcome.pressed ? `Submit pressed on ${name}${outcome.at ? ` at ${new Date(outcome.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}. Check the employer's page for the confirmation.` : `Not submitted: ${outcome.reason}`
   const lines = [answersLine(counts, words), fillLine, sent ? (outcome?.pressed ? (system ? `Submitted on ${system}` : 'Submitted') : 'Applied') : outcomeLine]
-  const broken = (i: number) => i === 0 && problem?.failed === true && !retrying
-  const done = (i: number) => !broken(i) && (sent || i + 1 < step) && (i > 0 || (counts !== null && counts.assumptions === 0))
+  const done = (i: number) => (sent || i + 1 < step) && (i > 0 || (counts !== null && counts.assumptions === 0))
   const titles = ['Answers', letter ? 'E-mail' : 'Form', 'Submission']
 
   let next: { label: string; run: () => void; busy?: boolean; off?: boolean } | null = null
@@ -183,14 +195,14 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
     <>
       <ol className="app-steps" aria-label="Steps">
         {titles.map((title, i) => (
-          <li key={title} className={broken(i) ? 'fail' : done(i) ? 'done' : !sent && step === i + 1 ? 'now' : 'wait'} aria-current={!sent && step === i + 1 ? 'step' : undefined}>
-            <span className="app-step-n" aria-hidden="true">{broken(i) ? '!' : done(i) ? '✓' : i + 1}</span>
+          <li key={title} className={done(i) ? 'done' : !sent && step === i + 1 ? 'now' : 'wait'} aria-current={!sent && step === i + 1 ? 'step' : undefined}>
+            <span className="app-step-n" aria-hidden="true">{done(i) ? '✓' : i + 1}</span>
             <div>
               <b>{title}</b>
-              {broken(i) && <small role="alert">{problem?.text} · <button className="app-link app-undo" onClick={onRetry}>Retry</button></small>}
+              {lines[i] && <small role={i === 2 && going && outcome?.pressed === false ? 'alert' : undefined}>{lines[i]}{i === 2 && sent && undo && <> · <button className="app-link app-undo" onClick={unmark}>Not yet?</button></>}</small>}
               {i === 0 && retrying && <small role="status">Preparing…</small>}
-              {!broken(i) && !(i === 0 && retrying) && lines[i] && <small role={i === 2 && going && outcome?.pressed === false ? 'alert' : undefined}>{lines[i]}{i === 2 && sent && undo && <> · <button className="app-link app-undo" onClick={unmark}>Not yet?</button></>}</small>}
-              {i === 0 && !retrying && problem && !problem.failed && <small>{problem.text} · <button className="app-link app-undo" onClick={onRetry}>Retry</button></small>}
+              {i === 0 && !retrying && preparing && <small className="app-prep" role="status"><span className="app-dot" aria-hidden="true" />{preparing}</small>}
+              {i === 0 && !retrying && problem && <Problem problem={problem} onRetry={onRetry} />}
               {i === 1 && fillError && <small role="alert">{fillError}</small>}
               {i === 2 && submitError && <small role="alert">{submitError}</small>}
             </div>
