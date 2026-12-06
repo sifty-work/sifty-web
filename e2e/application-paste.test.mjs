@@ -82,7 +82,7 @@ function answers(state, method, path, params, body) {
   }
   if (route === 'POST /api/vacancies/201/application/retry') {
     state.retried += 1
-    state.view = view('answering', PREPARING, '', empty('Sifty has no answer for this yet'))
+    state.view = view('answering', PREPARING, '', [...empty('Sifty has no answer for this yet'), city(), phone()])
     return state.view
   }
   const ready = /^POST \/api\/vacancies\/201\/application\/fields\/([^/]+)\/ready$/.exec(route)
@@ -150,6 +150,7 @@ async function shot(page, name, width) {
 }
 
 const stepOne = (page) => page.locator('.app-steps li').first()
+const stepParts = (page) => stepOne(page).locator('div').first().evaluate((el) => [...el.children].slice(1).map((c) => c.textContent.replace(/\s+/g, ' ').trim()))
 const cards = (page) => page.locator('.app-card')
 const row = (page, label) => page.locator('.app-asm-table tr').filter({ hasText: label })
 const texts = (locator) => locator.evaluateAll((els) => els.map((e) => e.textContent))
@@ -172,6 +173,7 @@ test('TestPastedAnswersAreVisibleWhilePrepared', async (t) => {
           await page.locator('.app-prep').waitFor()
           assert.equal(await page.locator('.app-prep').innerText(), PREPARING)
           await assertStepLine(page, '1 answer · Assumptions confirmed')
+          assert.deepEqual(await stepParts(page), ['1 answer · Assumptions confirmed', PREPARING])
           assert.equal(await cards(page).count(), 3)
           assert.deepEqual(await texts(cards(page).locator('.app-q-text')), ['Drafting…', 'Drafting…', 'Drafting…'])
           assert.equal(await page.getByText('Sifty has no answer for this yet').count(), 0)
@@ -180,6 +182,7 @@ test('TestPastedAnswersAreVisibleWhilePrepared', async (t) => {
 
           state.view = view('ready', '', '', [...drafted(), city(), phone()])
           await assertStepLine(page, '4 answers · Assumptions confirmed')
+          assert.deepEqual(await stepParts(page), ['4 answers · Assumptions confirmed'])
           assert.deepEqual(await texts(cards(page).locator('.app-q-text')), DRAFTS)
           assert.equal(await page.getByText('Drafting…').count(), 0)
           assert.equal(await page.locator('.app-prep').count(), 0)
@@ -192,6 +195,7 @@ test('TestPastedAnswersAreVisibleWhilePrepared', async (t) => {
         async (page, state) => {
           await page.locator('.app-prep').waitFor()
           await assertStepLine(page, '1 answer · Assumptions confirmed')
+          assert.deepEqual(await stepParts(page), ['1 answer · Assumptions confirmed', PREPARING])
           assert.equal(await page.getByRole('button', { name: 'Continue & fill form' }).isDisabled(), false)
           assert.deepEqual(await texts(cards(page).locator('.app-q-text')), ['Drafting…'])
 
@@ -232,6 +236,7 @@ test('TestPastedAnswersAreVisibleWhilePrepared', async (t) => {
           async (page, state) => {
             const message = page.locator('.app-msg')
             await message.waitFor()
+            assert.deepEqual(await stepParts(page), ['1 answer · Assumptions confirmed', text, RETRY])
             assert.equal((await message.innerText()).replace(/\s+/g, ' ').trim(), text)
             assert.equal(await message.locator('.app-msg-t').innerText(), title)
             assert.equal(await page.locator('.app-prep').count(), 0)
@@ -242,7 +247,7 @@ test('TestPastedAnswersAreVisibleWhilePrepared', async (t) => {
 
             await stepOne(page).getByRole('button', { name: RETRY }).click()
             await page.locator('.app-prep').waitFor()
-            assert.equal(await page.locator('.app-prep').innerText(), PREPARING)
+            assert.deepEqual(await stepParts(page), ['1 answer · Assumptions confirmed', PREPARING])
             assert.equal(state.retried, 1)
             assert.equal(await page.locator('.app-msg').count(), 0)
             assert.deepEqual(await texts(cards(page).locator('.app-q-text')), ['Drafting…', 'Drafting…', 'Drafting…'])

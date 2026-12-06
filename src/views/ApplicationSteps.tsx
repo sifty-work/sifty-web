@@ -19,7 +19,7 @@ interface Props {
   apply?: VacancyAction
   applied?: VacancyAction
   sent: boolean
-  problem: { text: string; failed: boolean; action: string } | null
+  problem: { text: string; action: string } | null
   preparing: string | null
   retrying: boolean
   onRetry: () => void
@@ -182,7 +182,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
     else if (apply) next = { label: 'Continue & open form', run: openSite, off }
     else next = { label: 'Continue', run: () => setChosen(3), off }
   } else if (step === 2 && auto) next = { label: 'Fill the form', run: () => void fill(), busy: filling }
-  else if (step === 3 && auto && going) next = { label: running ? 'Submitting…' : outcome?.pressed ? 'Submit again' : 'Submit application', run: () => void submit(), busy: running, off: counts === null || counts.assumptions > 0 || preparing !== null }
+  else if (step === 3 && auto && going) next = { label: running ? 'Submitting…' : outcome?.pressed ? 'Submit again' : 'Submit application', run: () => void submit(), busy: running, off: counts === null || counts.assumptions > 0 || preparing !== null || problem !== null }
 
   const showMail = step === 3 && letter !== null && live
   const showOpen = apply && going && (step === 3 || (step === 2 && auto))
@@ -199,9 +199,9 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
             <span className="app-step-n" aria-hidden="true">{done(i) ? '✓' : i + 1}</span>
             <div>
               <b>{title}</b>
+              {lines[i] && <small role={i === 2 && going && outcome?.pressed === false ? 'alert' : undefined}>{lines[i]}{i === 2 && sent && undo && <> · <button className="app-link app-undo" onClick={unmark}>Not yet?</button></>}</small>}
               {i === 0 && retrying && <small role="status">Preparing…</small>}
               {i === 0 && !retrying && preparing && <small className="app-prep" role="status"><span className="app-dot" aria-hidden="true" />{preparing}</small>}
-              {!(i === 0 && (retrying || problem?.failed)) && lines[i] && <small role={i === 2 && going && outcome?.pressed === false ? 'alert' : undefined}>{lines[i]}{i === 2 && sent && undo && <> · <button className="app-link app-undo" onClick={unmark}>Not yet?</button></>}</small>}
               {i === 0 && !retrying && problem && <Problem problem={problem} onRetry={onRetry} />}
               {i === 1 && fillError && <small role="alert">{fillError}</small>}
               {i === 2 && submitError && <small role="alert">{submitError}</small>}

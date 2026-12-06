@@ -108,7 +108,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
   const actions = vacancy.actions ?? []
   const ready = view?.state === 'ready' || view?.state === 'checking' || view?.state === 'unchecked'
   const answering = view?.state === 'answering'
-  const problem = view && action === 'Retry preparation' && !answering && (!ready || view.state === 'unchecked') ? { text: view.text, failed: view.state !== 'unchecked', action } : null
+  const problem = view && action === 'Retry preparation' && !answering && (!ready || view.state === 'unchecked') ? { text: view.text, action } : null
   const [retrying, setRetrying] = useState(false)
   const hasApply = actions.some((a) => a.key === 'apply')
   const closed = view?.state === 'closed'
@@ -178,12 +178,12 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
       </div>
       <aside className="overview-side">
         <ApplicationSteps
-          counts={ready || answering ? { answers, assumptions: pending.length } : null}
+          counts={ready || answering || problem ? { answers, assumptions: pending.length } : null}
           problem={problem}
           preparing={answering ? view.text : null}
           retrying={retrying}
           onRetry={() => { setRetrying(true); void Promise.all([retry(), new Promise((r) => setTimeout(r, 700))]).then(() => setRetrying(false)) }}
-          words={view && !ready && !answering ? (email ? 'Subject and letter' : typing ? 'No questions yet. Paste the form from the employer\'s page.' : view.text || 'No questions to answer') : null}
+          words={view && !ready && !answering && !problem ? (email ? 'Subject and letter' : typing ? 'No questions yet. Paste the form from the employer\'s page.' : view.text || 'No questions to answer') : null}
           letter={letter}
           system={view?.system}
           apply={actions.find((a) => a.key === 'apply')}
