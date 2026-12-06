@@ -186,10 +186,10 @@ test('TestPastedAnswersAreVisibleWhilePrepared', async (t) => {
     }, DRAFTING))
 
     await t.test('rows left to the user and assumptions are counted from what the page shows', () => visit(browser, 1440,
-      view('answering', PREPARING, '', [card(0), city(), phone()]),
+      view('answering', PREPARING, '', [card(0), phone()]),
       async (page, state) => {
         await page.locator('.app-prep').waitFor()
-        assert.deepEqual(await stepParts(page), ['1 answer · Assumptions confirmed', PREPARING])
+        assert.deepEqual(await stepParts(page), ['0 answers · Assumptions confirmed', PREPARING])
 
         state.view = view('ready', '', '', [card(0, { source: 'drafted', values: ['Five years of Go'], confirm: true }), city(), phone()])
         await assertStepLine(page, '2 answers · 1 assumption to check')

@@ -41,7 +41,7 @@ function answersLine(counts: StepCounts | null, words: string | null): string {
   if (words) return words
   if (counts === null) return 'Loading…'
   const checks = counts.assumptions > 0 ? `${plural(counts.assumptions, 'assumption', 'assumptions')} to check` : 'Assumptions confirmed'
-  return [counts.answers > 0 ? plural(counts.answers, 'answer', 'answers') : null, checks].filter(Boolean).join(' · ')
+  return [plural(counts.answers, 'answer', 'answers'), checks].join(' · ')
 }
 
 function Problem({ problem, onRetry }: { problem: { text: string; action: string }; onRetry: () => void }) {
