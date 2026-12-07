@@ -31,7 +31,7 @@ function loadSavedQuery(): string {
   }
 }
 
-function saveQuery(q: string): void {
+export function saveQuery(q: string): void {
   try {
     if (q) {
       localStorage.setItem(QUERY_KEY, q)

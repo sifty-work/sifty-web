@@ -1456,6 +1456,7 @@ export interface components {
         };
         FillRequest: {
             fields: components["schemas"]["FillField"][];
+            posting?: string;
             text: string;
             title: string;
             url: string;
@@ -1471,6 +1472,9 @@ export interface components {
             company: string;
             /** Format: int64 */
             id: number;
+            list: string;
+            /** Format: int64 */
+            profile?: number;
             title: string;
         };
         FitMark: {
