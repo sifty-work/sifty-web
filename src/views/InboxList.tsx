@@ -579,7 +579,7 @@ export function InboxList({
     return installActionShortcuts((code, e) => {
       if (dialogOpen || (view && view !== 'vacancy') || !pageView) return false
       if (sessionDecisions.get(pageView.id) != null) return false
-      if (shownMarks && pageView.actions?.some((a) => a.key === 'dismiss' && !a.disabled)) {
+      if (!view && shownMarks && pageView.actions?.some((a) => a.key === 'dismiss' && !a.disabled)) {
         const digit = /^Digit([1-9])$/.exec(code)
         const pick = digit ? shownMarks[Number(digit[1]) - 1] : undefined
         if (pick) { toggleTick(pick.code); return true }
