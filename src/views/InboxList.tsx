@@ -583,7 +583,7 @@ export function InboxList({
         const digit = /^Digit([1-9])$/.exec(code)
         const pick = digit ? shownMarks[Number(digit[1]) - 1] : undefined
         if (pick) { toggleTick(pick.code); return true }
-        if ((code === 'KeyN' && pageView.stage === 'shortlist') || (code === 'Enter' && !(e.target as Element).closest('button:not(.job-row), a'))) { notForMe(); return true }
+        if ((code === 'KeyN' && pageView.stage === 'shortlist') || (code === 'Enter' && !(e.target as Element).closest('button:not(.job-row[aria-pressed="true"]), a'))) { notForMe(); return true }
         if (code === 'Escape' && ticked.length > 0) { tick([]); return true }
       }
       const key = Object.keys(ACTIONS).find((k) => ACTIONS[k].code === code)

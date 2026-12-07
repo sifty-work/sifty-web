@@ -344,6 +344,11 @@ test('TestDismissReasonsPanel keys other vacancy', () => visit([role(TITLE_TERMS
 
 test('TestDismissReasonsPanel keys on a button', () => visit([role(TITLE_TERMS, 1, 'Staff Engineer'), role(TITLE_TERMS, 2, 'Data Engineer')], async (page, state) => {
   await open(page, 'Staff Engineer')
+  await page.locator('.job-row', { hasText: 'Data Engineer' }).focus()
+  await page.keyboard.press('Enter')
+  await settle(page)
+  assert.equal(state.posted.length, 0)
+  await open(page, 'Staff Engineer')
   await dismiss(page).focus()
   await page.keyboard.press('Enter')
   assert.deepEqual(await posted(state, 1), [sent('inbox', 'dismissed')])
