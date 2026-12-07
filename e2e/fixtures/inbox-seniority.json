@@ -1,0 +1,148 @@
+{
+  "actions": [
+    {
+      "key": "block",
+      "label": "Block company"
+    },
+    {
+      "key": "dismiss",
+      "label": "Dismiss",
+      "marks": [
+        {
+          "code": "title",
+          "label": "Title",
+          "marked": false
+        },
+        {
+          "code": "seniority",
+          "label": "Seniority",
+          "marked": true,
+          "why": "You have 1 year"
+        },
+        {
+          "code": "requirements",
+          "label": "Requirements",
+          "marked": false
+        },
+        {
+          "code": "terms",
+          "label": "Terms",
+          "marked": false
+        },
+        {
+          "code": "company",
+          "label": "Company",
+          "marked": false
+        },
+        {
+          "code": "not_found",
+          "label": "Can't find the listing",
+          "marked": false,
+          "tip": "The link is dead, or the site needs a sign-in or payment"
+        }
+      ],
+      "to": "dismissed"
+    },
+    {
+      "key": "select",
+      "label": "Select",
+      "to": "shortlist"
+    }
+  ],
+  "also_open": [],
+  "band": {
+    "brokenMust": false,
+    "bucket": "Not scored",
+    "groups": [],
+    "reasons": [],
+    "requirementsText": "",
+    "score": null,
+    "scoredOf": 0,
+    "scoredOn": 0,
+    "text": "Your profile states no goals to compare",
+    "tiles": [
+      {
+        "line": "Not stated",
+        "name": "Money",
+        "value": "Not stated",
+        "verdict": "?"
+      },
+      {
+        "line": "Not stated",
+        "name": "Location",
+        "value": "Not stated",
+        "verdict": "?"
+      },
+      {
+        "line": "Not stated",
+        "name": "Work mode",
+        "value": "Not stated",
+        "verdict": "?"
+      },
+      {
+        "line": "Not stated",
+        "name": "Contract",
+        "value": "Not stated",
+        "verdict": "?"
+      },
+      {
+        "line": "Not stated",
+        "name": "Time zone",
+        "value": "Not stated",
+        "verdict": "?"
+      },
+      {
+        "line": "Not stated",
+        "name": "Languages",
+        "value": "Not stated",
+        "verdict": "?"
+      },
+      {
+        "line": "Not stated",
+        "name": "Hours",
+        "value": "Not stated",
+        "verdict": "?"
+      },
+      {
+        "line": "Not stated",
+        "name": "Work authorization",
+        "value": "Not stated",
+        "verdict": "?"
+      },
+      {
+        "line": "You have 1 year",
+        "name": "Experience",
+        "value": "10+ years",
+        "verdict": "✕"
+      }
+    ]
+  },
+  "check": null,
+  "company": "Acme",
+  "fit": {
+    "brokenMust": false,
+    "bucket": "Not scored",
+    "dimmed": false,
+    "requirementsText": "Not analysed yet",
+    "score": null,
+    "text": "Not compared yet"
+  },
+  "history": [],
+  "id": 1,
+  "listing": {
+    "html": "\u003cp\u003ejob description\u003c/p\u003e",
+    "state": "Full text"
+  },
+  "location": "Location unstated",
+  "original": "https://example.com/jobs/inbox-seniority",
+  "published": "Publication date not reported",
+  "sources": [
+    {
+      "name": "src"
+    }
+  ],
+  "stage": "inbox",
+  "title": "Role",
+  "unread": true,
+  "warnings": []
+}

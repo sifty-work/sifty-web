@@ -43,12 +43,15 @@ export function CompanyBlock({ company, block, alsoOpen, history, onBlock, onOpe
       {history.length > 0 && (
         <>
           <div className="ov-cap ov-cap-gap">Your history</div>
-          {history.map((item) => (
-            <div key={item.id} className="ov-hist">
-              <Mark kind={item.decision === 'applied' ? 'ok' : 'no'} />
-              <span><b>{item.title}</b> {item.decision} in {MONTH_NAME.format(new Date(item.date))}</span>
-            </div>
-          ))}
+          {history.map((item) => {
+            const month = MONTH_NAME.format(new Date(item.date))
+            return (
+              <div key={item.id} className="ov-hist">
+                <Mark kind={item.decision === 'applied' ? 'ok' : 'no'} />
+                <span><b>{item.title}</b> {item.status ? `${item.status} · ${month}` : `${item.decision} in ${month}`}</span>
+              </div>
+            )
+          })}
         </>
       )}
     </div>

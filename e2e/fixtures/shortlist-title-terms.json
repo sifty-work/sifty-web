@@ -1,0 +1,186 @@
+{
+  "actions": [
+    {
+      "key": "dismiss",
+      "label": "Not for me",
+      "marks": [
+        {
+          "code": "title",
+          "label": "Title",
+          "marked": true,
+          "why": "Far from your target roles."
+        },
+        {
+          "code": "seniority",
+          "label": "Seniority",
+          "marked": false
+        },
+        {
+          "code": "requirements",
+          "label": "Requirements",
+          "marked": false
+        },
+        {
+          "code": "terms",
+          "label": "Terms",
+          "marked": true,
+          "why": "Pays €50k a year — 50% below your minimum of EUR 100,000 a year"
+        },
+        {
+          "code": "company",
+          "label": "Company",
+          "marked": false
+        },
+        {
+          "code": "closed",
+          "label": "Closed or outdated",
+          "marked": false
+        },
+        {
+          "code": "not_found",
+          "label": "Can't find the listing",
+          "marked": false,
+          "tip": "The link is dead, or the site needs a sign-in or payment"
+        }
+      ],
+      "reasons": [
+        {
+          "label": "Not interested",
+          "reason": "not_interested"
+        },
+        {
+          "label": "I don't qualify",
+          "reason": "not_qualified"
+        },
+        {
+          "label": "Closed or outdated",
+          "reason": "closed"
+        },
+        {
+          "label": "Already applied",
+          "to": "applied"
+        }
+      ],
+      "to": "dismissed"
+    },
+    {
+      "key": "apply",
+      "label": "Open employer site",
+      "search": true,
+      "url": "https://example.com/jobs/shortlist-title-terms",
+      "via": "search for employer site"
+    },
+    {
+      "key": "applied",
+      "label": "I've applied",
+      "to": "applied"
+    },
+    {
+      "key": "block",
+      "label": "Block company"
+    },
+    {
+      "confirm": "delete",
+      "key": "delete",
+      "label": "Delete role…"
+    }
+  ],
+  "also_open": [],
+  "band": {
+    "brokenMust": false,
+    "bucket": "Weak",
+    "groups": [],
+    "reasons": [
+      "\"Staff Engineer\" is far from your target roles",
+      "Pays €50k a year — 50% below your minimum of EUR 100,000 a year"
+    ],
+    "requirementsText": "",
+    "score": 22,
+    "scoredOf": 2,
+    "scoredOn": 2,
+    "text": "Fit 22 /100",
+    "tiles": [
+      {
+        "line": "Pays €50k a year — 50% below your minimum of EUR 100,000 a year",
+        "name": "Money",
+        "value": "€50k a year",
+        "verdict": "✕"
+      },
+      {
+        "line": "Not stated",
+        "name": "Location",
+        "value": "Not stated",
+        "verdict": "?"
+      },
+      {
+        "line": "Not stated",
+        "name": "Work mode",
+        "value": "Not stated",
+        "verdict": "?"
+      },
+      {
+        "line": "Not stated",
+        "name": "Contract",
+        "value": "Not stated",
+        "verdict": "?"
+      },
+      {
+        "line": "Not stated",
+        "name": "Time zone",
+        "value": "Not stated",
+        "verdict": "?"
+      },
+      {
+        "line": "Not stated",
+        "name": "Languages",
+        "value": "Not stated",
+        "verdict": "?"
+      },
+      {
+        "line": "Not stated",
+        "name": "Hours",
+        "value": "Not stated",
+        "verdict": "?"
+      },
+      {
+        "line": "Not stated",
+        "name": "Work authorization",
+        "value": "Not stated",
+        "verdict": "?"
+      }
+    ]
+  },
+  "check": {
+    "active": false,
+    "answers": [],
+    "outdated": false,
+    "retry": false
+  },
+  "company": "Acme",
+  "fit": {
+    "brokenMust": false,
+    "bucket": "Not scored",
+    "dimmed": false,
+    "requirementsText": "Not analysed yet",
+    "score": null,
+    "text": "Not compared yet"
+  },
+  "history": [],
+  "id": 1,
+  "listing": {
+    "html": "\u003cp\u003ejob description\u003c/p\u003e",
+    "state": "Full text"
+  },
+  "location": "Location unstated",
+  "original": "https://example.com/jobs/shortlist-title-terms",
+  "published": "Publication date not reported",
+  "sources": [
+    {
+      "name": "src"
+    }
+  ],
+  "stage": "shortlist",
+  "title": "Staff Engineer",
+  "unread": true,
+  "warnings": []
+}

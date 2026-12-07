@@ -35,6 +35,7 @@ import { SearchField } from './SearchField.tsx'
 import { PhoneVacancy } from './PhoneVacancy.tsx'
 import { Sheet } from './Sheet.tsx'
 import { type SwipeSide, useSwipe } from './Swipe.tsx'
+import { decisionOf, type MarkedDecision, predicted } from './ReasonChecks.tsx'
 import { ACTIONS, VacancyPage } from './VacancyPage.tsx'
 import type { Move } from './ApplicationSteps.tsx'
 import { VacancyRow } from './VacancyRow.tsx'
@@ -128,6 +129,7 @@ export function InboxList({
   const [rowFitUpdates, setRowFitUpdates] = useState<Map<number, FitMark>>(new Map())
   const [activeDialog, setActiveDialog] = useState<ActiveDialog>({ kind: 'none' })
   const [reasonsOpen, setReasonsOpen] = useState(false)
+  const [tickState, setTickState] = useState<{ id: number; codes: string[] } | null>(null)
   const [openedIds, setOpenedIds] = useState<Set<number>>(new Set())
   const [deleteDialogSaving, setDeleteDialogSaving] = useState(false)
   const [deleteDialogNote, setDeleteDialogNote] = useState<Note | null>(null)
@@ -322,7 +324,7 @@ export function InboxList({
     [displayRows, selectRow],
   )
 
-  const handleActionRef = useRef<(key: string) => void>(() => {})
+  const handleActionRef = useRef<(key: string, how?: { marked?: MarkedDecision }) => void>(() => {})
 
   async function handleUndoDecision(undoId = pageView?.id) {
     if (undoId === undefined || profile === null) return
@@ -368,7 +370,7 @@ export function InboxList({
     }
   }
 
-  async function handleAction(key: string, reason?: string, said?: string, how: { stay?: boolean } = {}) {
+  async function handleAction(key: string, reason?: string, said?: string, how: { stay?: boolean; marked?: MarkedDecision } = {}) {
     if (!pageView || profile === null) return
     const company = pageView.company
     retract('vacancy-action')
@@ -402,7 +404,7 @@ export function InboxList({
       return
     }
 
-    if (action.reasons?.length && reason === undefined) {
+    if (action.reasons?.length && !action.marks && reason === undefined) {
       setReasonsOpen(true)
       return
     }
@@ -452,7 +454,7 @@ export function InboxList({
     }
 
     try {
-      onCounts?.((await postDecision(id, { profile, from, to, reason: reason as DismissReason | undefined, includeUnlisted: filters.includeUnlisted })).counts)
+      onCounts?.((await postDecision(id, { profile, from, to, reason: reason as DismissReason | undefined, includeUnlisted: filters.includeUnlisted, ...how.marked })).counts)
       if (said) announce({ kind: 'report', text: `${said} · ${company}` }, 'swipe', { label: 'Undo', onClick: () => void undoRef.current(id, from, to) })
       if (stays && view && more > 0 && !displayRows.slice(displayRows.findIndex((r) => r.id === id) + 1).some((r) => r.id !== id && !sessionDecisions.has(r.id))) loadOnward()
       if (!stays) {
@@ -509,7 +511,14 @@ export function InboxList({
     }
   }
 
-  handleActionRef.current = (key) => void handleAction(key)
+  handleActionRef.current = (key, how) => void handleAction(key, undefined, undefined, how)
+
+  const shownMarks = shownView?.actions?.find((a) => a.key === 'dismiss')?.marks
+  const ticked = shownView && tickState?.id === shownView.id ? tickState.codes : shownMarks ? predicted(shownMarks) : []
+  useEffect(() => { setTickState(null) }, [shownView?.id])
+  const tick = (codes: string[]) => { if (shownView) setTickState({ id: shownView.id, codes }) }
+  const toggleTick = (code: string) => tick(ticked.includes(code) ? ticked.filter((c) => c !== code) : [...ticked, code])
+  const notForMe = () => { if (shownMarks) handleActionRef.current('dismiss', { marked: decisionOf(shownMarks, ticked) }) }
 
   async function handleSkillDecision(answer: SkillAnswer): Promise<void> {
     if (!pageView) return
@@ -567,15 +576,22 @@ export function InboxList({
   }, [displayRows, selectedId, selectRow, dialogOpen, view])
 
   useEffect(() => {
-    return installActionShortcuts((code) => {
+    return installActionShortcuts((code, e) => {
       if (dialogOpen || (view && view !== 'vacancy') || !pageView) return false
       if (sessionDecisions.get(pageView.id) != null) return false
+      if (!view && shownMarks && pageView.actions?.some((a) => a.key === 'dismiss' && !a.disabled)) {
+        const digit = /^Digit([1-9])$/.exec(code)
+        const pick = digit ? shownMarks[Number(digit[1]) - 1] : undefined
+        if (pick) { toggleTick(pick.code); return true }
+        if ((code === 'KeyN' && pageView.stage === 'shortlist') || (code === 'Enter' && !(e.target as Element).closest('button:not(.job-row[aria-pressed="true"]), a'))) { notForMe(); return true }
+        if (code === 'Escape' && ticked.length > 0) { tick([]); return true }
+      }
       const key = Object.keys(ACTIONS).find((k) => ACTIONS[k].code === code)
       if (!key || !pageView.actions?.some((a) => a.key === key && !a.disabled)) return false
       handleActionRef.current(key)
       return true
     })
-  }, [pageView, sessionDecisions, dialogOpen, view])
+  }, [pageView, sessionDecisions, dialogOpen, view, shownMarks, ticked])
 
   const phoneOpen = displayRows.filter((r) => !sessionDecisions.has(r.id))
   const phoneAt = phoneOpen.findIndex((r) => r.id === selectedId)
@@ -747,6 +763,9 @@ export function InboxList({
               employerOpened={openedIds.has(shownView.id)}
               reasonsOpen={reasonsOpen}
               onReasonsOpen={setReasonsOpen}
+              ticked={ticked}
+              onTick={toggleTick}
+              onNotForMe={notForMe}
               onUndoDecision={() => void handleUndoDecision()}
               onSkillDecision={handleSkillDecision}
               onCheckRetry={handleCheckRetry}

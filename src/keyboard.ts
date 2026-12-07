@@ -4,6 +4,7 @@ function shouldIgnore(e: KeyboardEvent): boolean {
   const target = e.target as HTMLElement | null
   if (!target) return false
   const tag = target.tagName
+  if (tag === 'INPUT' && (target as HTMLInputElement).type === 'checkbox') return false
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' ||
     (target as HTMLElement).isContentEditable
 }
@@ -23,10 +24,10 @@ export function installNavShortcuts(onPrev: () => void, onNext: () => void): () 
   return () => document.removeEventListener('keydown', handler)
 }
 
-export function installActionShortcuts(onKey: (code: string) => boolean): () => void {
+export function installActionShortcuts(onKey: (code: string, e: KeyboardEvent) => boolean): () => void {
   function handler(e: KeyboardEvent): void {
     if (shouldIgnore(e)) return
-    if (onKey(e.code)) e.preventDefault()
+    if (onKey(e.code, e)) e.preventDefault()
   }
   document.addEventListener('keydown', handler)
   return () => document.removeEventListener('keydown', handler)
