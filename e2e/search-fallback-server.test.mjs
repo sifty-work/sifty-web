@@ -25,8 +25,8 @@ const providers = () => [
   provider('langsearch', 'LangSearch'),
 ]
 
-function vacancy(note) {
-  const apply = { key: 'apply', label: 'Open employer site', url: APPLY_URL, via: 'search for employer site', search: true, ...(note ? { note } : {}) }
+function vacancy(note, shared) {
+  const apply = { key: 'apply', label: 'Open employer site', url: APPLY_URL, via: 'search for employer site', search: true, ...(note ? { note } : {}), ...(shared ? { sharedSearch: true } : {}) }
   const skills = [{ demand: 'Any', lines: ['Strong TypeScript'], skills: [{ name: 'TypeScript', have: 'Advanced' }], verdict: '✓' }]
   return {
     actions: [apply, { key: 'dismiss', label: 'Not for me' }], also_open: [],
@@ -65,13 +65,13 @@ function answers(state, method, path, params, body) {
     const none = params.get('stage') !== 'shortlist'
     return { counts: { applied: 0, archive: 0, dismissed: 0, inbox: 0, newToday: 0, shortlist: 1 }, empty: 'No roles', matching: none ? 0 : 1, profile: 1, rows: none ? [] : rows, sourceCounts: [], total: none ? 0 : 1 }
   }
-  if (route === 'GET /api/vacancies/201') return vacancy(state.note)
+  if (route === 'GET /api/vacancies/201') return vacancy(state.note, state.shared)
   if (route === 'POST /api/vacancies/201/seen') return 204
   if (route === 'GET /api/vacancies/201/application') return PASTE
   if (route === 'POST /api/vacancies/201/locate') {
     state.located += 1
     state.note = state.after
-    return vacancy(state.note)
+    return vacancy(state.note, state.shared)
   }
   return undefined
 }
@@ -96,7 +96,7 @@ async function serve(route, state) {
 async function visit(browser, width, more, run) {
   const phone = width === 390
   const context = await browser.newContext(phone ? { viewport: { width, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width, height: 900 } })
-  const state = { admin: false, providers: providers(), patched: [], note: '', after: '', status: '', located: 0, unanswered: [], ...more }
+  const state = { admin: false, providers: providers(), patched: [], note: '', shared: false, after: '', status: '', located: 0, unanswered: [], ...more }
   try {
     await context.addInitScript(() => { window.open = () => ({}) })
     await context.route('**/*', (route) => serve(route, state))
@@ -177,7 +177,7 @@ test('TestSharedSearchKeysAreShownAndSwitched', async (t) => {
 
     await t.test('every shared provider skipped is said under Open employer site and in the status bar', async () => {
       for (const width of [1440, 390]) {
-        await visit(browser, width, { admin: true, note: QUOTA_USED, status: QUOTA_USED }, async (page) => {
+        await visit(browser, width, { admin: true, note: QUOTA_USED, shared: true, status: QUOTA_USED }, async (page) => {
           await openApplication(page, width)
           await infoLine(page).waitFor()
           assert.deepEqual(await texts(infoLine(page)), [QUOTA_USED])
@@ -201,9 +201,17 @@ test('TestSharedSearchKeysAreShownAndSwitched', async (t) => {
       }
     })
 
+    await t.test('a note without the shared search flag shows as before', () => visit(browser, 1440, { note: QUOTA_USED }, async (page) => {
+      await openApplication(page, 1440)
+      await page.getByText(QUOTA_USED).waitFor()
+      assert.equal(await infoLine(page).count(), 0)
+      assert.equal(await offer(page).count(), 0)
+      assert.equal(await page.getByRole('button', { name: 'search for employer site' }).count(), 1)
+    }))
+
     await t.test('Search again at the cap says the day is used and offers Paste', async () => {
       for (const width of [1440, 390]) {
-        await visit(browser, width, { admin: true, note: QUOTA_USED, after: CAP_REACHED }, async (page, state) => {
+        await visit(browser, width, { admin: true, note: QUOTA_USED, shared: true, after: CAP_REACHED }, async (page, state) => {
           await openApplication(page, width)
           await infoLine(page).waitFor()
           await offer(page).getByRole('button', { name: 'Search again' }).click()

@@ -37,11 +37,6 @@ type Step = 1 | 2 | 3
 
 const STATUS_POLL_MS = 2000
 
-const SHARED_SEARCH_NOTES = [
-  'Web search: the shared search quota is used up for today',
-  'Today\'s 10 shared web searches are used. Add your own search key in the Sifty extension to search more.',
-]
-
 function answersLine(counts: StepCounts | null, words: string | null): string {
   if (words) return words
   if (counts === null) return 'Loading…'
@@ -195,7 +190,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const showMove = live && applied && outcome?.pressed === true
   const showSearch = step >= 2 && live && apply?.search
   const note = step >= 2 && live && !letter ? apply?.note : undefined
-  const shared = note !== undefined && SHARED_SEARCH_NOTES.includes(note)
+  const shared = note !== undefined && apply?.sharedSearch === true
 
   return (
     <>
