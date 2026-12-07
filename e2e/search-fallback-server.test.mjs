@@ -188,6 +188,13 @@ test('TestSharedSearchKeysAreShownAndSwitched', async (t) => {
             await page.locator('.status-problem').waitFor()
             assert.deepEqual(await texts(page.locator('.status-problem')), [QUOTA_USED])
           }
+          if (width === 390) {
+            const bar = page.locator('.phone-status')
+            await bar.waitFor()
+            assert.equal(await bar.getAttribute('class'), 'phone-status info')
+            assert.equal(await bar.innerText(), QUOTA_USED)
+            assert.equal(await page.getByText('Open Settings to fix').count(), 0)
+          }
           await shot(page, 'application-shared-quota-used', width)
           assert.equal(await noSideScroll(page), true)
         })
