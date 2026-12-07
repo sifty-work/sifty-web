@@ -113,7 +113,8 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
   }
   const actions = vacancy.actions ?? []
   const ready = view?.state === 'ready' || view?.state === 'checking' || view?.state === 'unchecked'
-  const answering = view?.state === 'answering'
+  const unformed = view?.state === 'answering' && view.fields.length === 0
+  const answering = view?.state === 'answering' && !unformed
   const problem = view && action === 'Retry preparation' && !answering && (!ready || view.state === 'unchecked') ? { text: view.text, action } : null
   const [retrying, setRetrying] = useState(false)
   const hasApply = actions.some((a) => a.key === 'apply')
@@ -124,7 +125,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
     `${plural(filled.filter((f) => f.source === 'my_data').length, 'answer', 'answers')} filled from your data`,
     view?.system ? `${view.system} form` : null,
   ].filter(Boolean).join(' · ')
-  const typing = email || view?.state === 'unsupported' || view?.state === 'unreadable'
+  const typing = email || unformed || view?.state === 'unsupported' || view?.state === 'unreadable'
   const letter = email && view ? {
     address: view.email,
     subject: view.fields.find((f) => f.key === 'email_subject')?.values.join(' ') ?? '',
@@ -143,7 +144,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
         {state.status === 'loading' && <p className="muted">Loading…</p>}
         {state.status === 'error' && <Refusal note={failure(state.message)} />}
         {view && direct && <p className="check-line"><button onClick={() => onAction('apply')}>{action}</button></p>}
-        {view && action === PASTE_ACTION && <PasteForm employerUrl={actions.find((a) => a.key === 'apply')?.url} onPaste={paste} />}
+        {view && (action === PASTE_ACTION || unformed) && <PasteForm employerUrl={actions.find((a) => a.key === 'apply')?.url} onPaste={paste} />}
         {view && typing && <EmailAddress key={view.email} address={view.email} onSave={keepEmail} />}
         {open.length > 0 && (
           <ul className="app-cards">
