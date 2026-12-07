@@ -1181,6 +1181,7 @@ export interface components {
             disabled?: boolean;
             key: string;
             label: string;
+            marks?: components["schemas"]["Mark"][];
             message?: string;
             note?: string;
             reasons?: components["schemas"]["ReasonChoice"][];
@@ -1274,6 +1275,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             reason?: string;
+            status?: string;
             title: string;
         };
         CompanyRole: {
@@ -1337,10 +1339,13 @@ export interface components {
             /** @enum {string} */
             from: "inbox" | "shortlist" | "applied" | "dismissed";
             includeUnlisted?: boolean;
+            /** @enum {string} */
+            outcome?: "accepted" | "adjusted" | "own";
             /** Format: int64 */
             profile: number;
             /** @enum {string} */
             reason?: "not_interested" | "not_qualified" | "closed";
+            reasons?: ("title" | "seniority" | "requirements" | "terms" | "company" | "closed" | "not_found")[] | null;
             /** @enum {string} */
             to: "inbox" | "shortlist" | "applied" | "dismissed";
         };
@@ -1555,6 +1560,13 @@ export interface components {
         Location: {
             city?: string;
             country: string;
+        };
+        Mark: {
+            code: string;
+            label: string;
+            marked: boolean;
+            tip?: string;
+            why?: string;
         };
         MeData: {
             absentSkills?: components["schemas"]["AbsentSkill"][];
