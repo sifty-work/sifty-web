@@ -31,6 +31,8 @@
 .phone-status i{flex:none;width:8px;height:8px;border-radius:50%;background:#3db328;box-shadow:0 0 8px #3db328!important;animation:phone-pulse 1.6s ease-in-out infinite}
 .phone-status.still i{background:#86868e;box-shadow:none!important;animation:none}
 .phone-status.bad i{background:var(--danger-solid);box-shadow:none!important;animation:none}
+.phone-status.info{color:var(--rail-info-ink)}
+.phone-status.info i{width:14px;height:14px;border-radius:0;background:var(--rail-info-ink);box-shadow:none!important;animation:none;-webkit-mask:var(--icon-info) center/contain no-repeat;mask:var(--icon-info) center/contain no-repeat}
 .phone-status span{flex:1;min-width:0;font-size:14px;font-weight:600;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .phone-status small{display:block;font-size:12px;font-weight:400;color:#86868e;overflow:hidden;text-overflow:ellipsis}
 @keyframes phone-pulse{50%{opacity:.35}}

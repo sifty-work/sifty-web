@@ -16,7 +16,7 @@ interface Props {
   onOpen: (panel: string) => void
 }
 
-type Tone = 'amber'
+type Tone = 'amber' | 'info'
 
 interface Phrase {
   tone: Tone
@@ -56,7 +56,7 @@ export function problemsOf(state: StatusState, work: RemoteState<WorkResponse>, 
   if (status.lastRun?.state === 'failed') {
     out.push({ tone: 'amber', text: `Last collection failed — ${status.lastRun.message}`, panel: 'monitor' })
   }
-  if (work.status === 'ok' && work.data.webSearch) out.push({ tone: 'amber', text: work.data.webSearch, panel: 'web-search' })
+  if (work.status === 'ok' && work.data.webSearch) out.push({ tone: 'info', text: work.data.webSearch, panel: 'web-search' })
   if (work.status === 'error') out.push({ tone: 'amber', text: 'Background work could not be loaded', panel: 'monitor' })
   if (status.attention) out.push({ tone: 'amber', text: status.attention.text, panel: 'sources' })
   return out
@@ -79,7 +79,7 @@ function Ticker({ items, onOpen }: { items: Phrase[]; onOpen: (panel: string) =>
   const item = items[now]
   return (
     <button
-      className="status-problem"
+      className={`status-problem ${item.tone}`}
       onClick={() => onOpen(item.panel)}
       onMouseEnter={() => setHold(true)}
       onMouseLeave={() => setHold(false)}

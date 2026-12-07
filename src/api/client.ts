@@ -568,7 +568,7 @@ export const putSettingsFile = (text: string): Promise<SettingsFile> => request(
 
 export const getWebSearch = (): Promise<WebSearchResponse> => request('GET', '/api/web-search')
 
-export const patchWebSearch = (provider: string): Promise<WebSearchResponse> => request('PATCH', '/api/web-search', { provider })
+export const patchWebSearch = (name: string, on: boolean): Promise<WebSearchResponse> => request('PATCH', '/api/web-search', { name, on })
 
 export function checkProvider(name: string): Promise<CheckResponse> {
   return request<CheckResponse>('POST', `/api/providers/${encodeURIComponent(name)}/check`)

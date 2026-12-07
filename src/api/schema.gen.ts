@@ -1186,6 +1186,7 @@ export interface components {
             note?: string;
             reasons?: components["schemas"]["ReasonChoice"][];
             search?: boolean;
+            sharedSearch?: boolean;
             /** @enum {string} */
             to?: "inbox" | "shortlist" | "applied" | "dismissed";
             url?: string;
@@ -2123,9 +2124,15 @@ export interface components {
             max_age_months: number | null;
         };
         searchProvider: {
+            keySet: boolean;
             label: string;
             name: string;
-            quotaLeft?: number | null;
+            on: boolean;
+            refusal?: components["schemas"]["searchRefusal"] | null;
+        };
+        searchRefusal: {
+            at: string;
+            kind: string;
         };
         settingsFile: {
             backups: string;
@@ -2163,10 +2170,10 @@ export interface components {
             waitlist: components["schemas"]["WaitlistEntry"][];
         };
         webSearchPatch: {
-            provider: string;
+            name: string;
+            on: boolean;
         };
         webSearchResp: {
-            provider: string;
             providers: components["schemas"]["searchProvider"][];
         };
         workFailed: {

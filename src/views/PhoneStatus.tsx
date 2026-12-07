@@ -10,7 +10,7 @@ import { Sheet } from './Sheet.tsx'
 import { problemsOf } from './StatusBar.tsx'
 import { collectedText, runningNote } from './WorkPanel.tsx'
 
-type Tone = 'run' | 'still' | 'bad'
+type Tone = 'run' | 'still' | 'bad' | 'info'
 
 export function PhoneStatus({ status, work, brand }: { status: StatusState; work: RemoteState<WorkResponse>; brand: ReactNode }) {
   const admin = useContext(AdminContext)
@@ -22,13 +22,14 @@ export function PhoneStatus({ status, work, brand }: { status: StatusState; work
   const collecting = extra?.collecting ?? null
   const job = data?.running.slice().sort((a, b) => a.since.localeCompare(b.since))[0]
   const waiting = data?.waiting.filter((row) => row.count > 0) ?? []
-  const problem = admin ? problemsOf(status, work, paused)[0] : undefined
+  const problems = admin ? problemsOf(status, work, paused) : []
+  const problem = problems.find((p) => p.tone !== 'info') ?? problems[0]
 
   let shown: [Tone, string, string] | null = null
   if (status.status === 'offline' || work.status === 'offline') shown = ['bad', 'Offline', 'Sifty is not reachable right now']
   else if (collecting) shown = ['run', 'Collecting…', collecting.total > 0 ? `${collecting.done} of ${collecting.total} sources` : '']
   else if (paused) shown = ['still', 'Paused', 'Collection and analysis wait until you turn Sifty on']
-  else if (problem) shown = ['bad', problem.text, 'Open Settings to fix']
+  else if (problem) shown = problem.tone === 'info' ? ['info', problem.text, ''] : ['bad', problem.text, 'Open Settings to fix']
   else if (job) {
     const left = waiting.find((row) => row.kind === job.kind)?.count
     shown = ['run', job.label, job.progress ? `${job.progress.done} of ${job.progress.total}` : left ? `${number(left)} waiting` : '']

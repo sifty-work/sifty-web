@@ -190,6 +190,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const showMove = live && applied && outcome?.pressed === true
   const showSearch = step >= 2 && live && apply?.search
   const note = step >= 2 && live && !letter ? apply?.note : undefined
+  const shared = note !== undefined && apply?.sharedSearch === true
 
   return (
     <>
@@ -222,7 +223,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
       {notice && going && !extension?.elsewhere && listed && <p className="app-next-hint warn" role="status">{notice}</p>}
       {step === 1 && long && <p className="app-next-hint">Too long for a mail link.</p>}
       {step !== 2 && live && counts !== null && extension === null && apply && !letter && <p className="app-next-hint">Install the Sifty extension to fill it for you.</p>}
-      {note && <p className="app-next-hint" role="status">{note}</p>}
+      {note && !shared && <p className="app-next-hint" role="status">{note}</p>}
       {(showMove || showOpen || showFillAgain || showSearch || showMail || (shut && apply)) && (
         <div className="app-step-links">
           {showMail && !long && <button className="app-link" onClick={openMail}>Open in mail</button>}
@@ -231,9 +232,23 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
           {showFillAgain && <button className="app-link" disabled={filling} onClick={() => void fill()}>Fill the form again</button>}
           {showOpen && <button className="app-link" onClick={openSite}>{apply.label} ↗</button>}
           {shut && apply && <button className="app-link" onClick={() => onAction('apply')}>{apply.label} ↗</button>}
-          {showSearch && <button className="app-link" disabled={locating} onClick={() => void locate()}>{apply.via}</button>}
+          {showSearch && !shared && <button className="app-link" disabled={locating} onClick={() => void locate()}>{apply.via}</button>}
         </div>
       )}
+      {shared && <SharedSearch text={note} busy={locating} onSearch={() => void locate()} />}
+    </>
+  )
+}
+
+function SharedSearch({ text, busy, onSearch }: { text: string; busy: boolean; onSearch: () => void }) {
+  const dot = text.indexOf('. ')
+  return (
+    <>
+      <div className="app-msg info" role="status"><p><span className="app-msg-t">{dot < 0 ? text : text.slice(0, dot + 1)}</span>{dot < 0 ? '' : text.slice(dot + 1)}</p></div>
+      <div className="app-offer">
+        <button className="app-small" disabled={busy} onClick={onSearch}>Search again</button>
+        <button className="app-link" onClick={() => document.getElementById('app-paste')?.scrollIntoView()}>Paste the form</button>
+      </div>
     </>
   )
 }
