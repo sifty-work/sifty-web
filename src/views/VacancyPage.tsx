@@ -8,6 +8,7 @@ import { CompanyBlock } from './CompanyBlock.tsx'
 import { ShortlistActions } from './ShortlistActions.tsx'
 import { FitBand } from './FitBand.tsx'
 import { KeyFacts } from './BandTiles.tsx'
+import { ReasonChecks } from './ReasonChecks.tsx'
 import { CheckLine, OtherRequirements, Skills } from './Requirements.tsx'
 
 interface ActionStyle { lead?: string; code: string }
@@ -46,6 +47,9 @@ interface Props {
   employerOpened: boolean
   reasonsOpen: boolean
   onReasonsOpen: (open: boolean) => void
+  ticked: readonly string[]
+  onTick: (code: string) => void
+  onNotForMe: () => void
   onUndoDecision: () => void
   onSkillDecision: (answer: SkillAnswer) => Promise<void>
   onCheckRetry: () => Promise<void>
@@ -53,7 +57,7 @@ interface Props {
   onOpenRole: (id: number, stage: CompanyRole['stage']) => void
 }
 
-export function VacancyPage({ view, sessionDecision, onAction, onMove, employerOpened, reasonsOpen, onReasonsOpen, onUndoDecision, onSkillDecision, onCheckRetry, onLocate, onOpenRole }: Props) {
+export function VacancyPage({ view, sessionDecision, onAction, onMove, employerOpened, reasonsOpen, onReasonsOpen, ticked, onTick, onNotForMe, onUndoDecision, onSkillDecision, onCheckRetry, onLocate, onOpenRole }: Props) {
   const [applyingId, setApplyingId] = useState<number | null>(null)
   const canApply = view.stage === 'shortlist' || view.stage === 'applied'
 
@@ -74,6 +78,8 @@ export function VacancyPage({ view, sessionDecision, onAction, onMove, employerO
   }
 
   const actions = view.actions ?? []
+  const marks = actions.find((a) => a.key === 'dismiss')?.marks
+  const applied = actions.find((a) => a.key === 'applied')
 
   return (
     <div className={`overview-grid stage-${view.stage}${view.unlisted ? ' unlisted' : ''}`}>
@@ -107,6 +113,18 @@ export function VacancyPage({ view, sessionDecision, onAction, onMove, employerO
         <FitBand band={view.band} published={shortPublished(view.published)} publishedAt={view.publishedAt} />
         {sessionDecision ? (
           <SessionDecisionActions decision={sessionDecision} onUndo={onUndoDecision} />
+        ) : marks ? (
+          <>
+            {view.stage === 'shortlist' ? (
+              <div className="ov-btns">
+                <button className="ov-btn primary" onClick={() => setApplyingId(view.id)}>Apply →</button>
+                {applied && <button className="ov-btn rc-applied" onClick={() => onAction('applied')}>{applied.label}</button>}
+              </div>
+            ) : (
+              <StageButtons actions={actions} onAction={onAction} />
+            )}
+            <ReasonChecks marks={marks} ticked={ticked} hint={view.stage === 'shortlist' ? 'N' : 'Enter'} onTick={onTick} onSubmit={onNotForMe} />
+          </>
         ) : view.stage === 'shortlist' ? (
           <ShortlistActions
             actions={actions}

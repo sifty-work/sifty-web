@@ -1,0 +1,1 @@
+- Inbox and Shortlist list the reasons a role may not fit under the decision buttons, with the ones Sifty predicts already ticked and one "Not for me" button; the keys 1 to 7, Enter and Escape work the list.

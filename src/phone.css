@@ -186,3 +186,4 @@
 @media (max-width:767px),(pointer:coarse) and (max-height:499px){:is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),textarea,select){font-size:16px!important}}
 .phone .files-file-actions .is-soft{margin-left:0}
 .phone .pf-which{margin:0 0 16px;font-size:14px;color:var(--ink-3)}.phone .pf-which b{color:var(--ink);font-weight:600}
+.phone .rc-panel,.phone .rc-applied{display:none}
