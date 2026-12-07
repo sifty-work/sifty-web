@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { launchArgs, newContext, screenshotOptions } from './view.mjs'
+import { contextOptions, launchArgs, newContext, screenshotOptions } from './view.mjs'
 
 const env = (name) => {
   const value = process.env[name]
@@ -54,16 +54,12 @@ export async function call(method, path, body) {
 
 export async function launchExtension(width, address = base) {
   const extension = env('SIFTY_EXTENSION')
-  const phone = width < 600
   const dir = mkdtempSync(join(tmpdir(), 'sifty-ext-'))
   const context = await chromium.launchPersistentContext(dir, {
     channel: 'chromium',
     headless: true,
     args: [...launchArgs, `--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
-    viewport: { width, height: phone ? 844 : 900 },
-    deviceScaleFactor: phone ? 2 : 1,
-    isMobile: phone,
-    hasTouch: phone,
+    ...contextOptions(width),
   })
   running.push({ context, dir })
   let [sw] = context.serviceWorkers()
