@@ -209,6 +209,15 @@ test('TestSharedSearchKeysAreShownAndSwitched', async (t) => {
       assert.equal(await page.getByRole('button', { name: 'search for employer site' }).count(), 1)
     }))
 
+    await t.test('the phone has no Web search row, so Settings shows its list', () => visit(browser, 390, { admin: true }, async (page) => {
+      await page.getByRole('button', { name: 'Settings' }).click()
+      await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor()
+      assert.deepEqual((await texts(page.locator('.phone-row'))).slice(0, 4), ['Sources', 'Exclusions', 'Models', 'Vacancy page'])
+      assert.equal(await page.getByText('Web search').count(), 0)
+      await shot(page, 'settings-web-search-shared', 390)
+      assert.equal(await noSideScroll(page), true)
+    }))
+
     await t.test('Search again at the cap says the day is used and offers Paste', async () => {
       for (const width of [1440, 390]) {
         await visit(browser, width, { admin: true, note: QUOTA_USED, shared: true, after: CAP_REACHED }, async (page, state) => {
