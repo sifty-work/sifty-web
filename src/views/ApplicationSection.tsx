@@ -23,7 +23,8 @@ interface RowProps {
   field: ApplicationField
   onSave: (values: string[], revision: number) => Promise<string | null>
   drafting: boolean
-  onRemove?: () => void
+  page: boolean
+  onRemove: () => void
 }
 
 function sourceLabel(field: ApplicationField): string {
@@ -31,7 +32,7 @@ function sourceLabel(field: ApplicationField): string {
   return field.source ? SOURCES[field.source] ?? field.source : ''
 }
 
-function FilledRow({ field, onSave, drafting, onRemove }: RowProps) {
+function FilledRow({ field, onSave, drafting, page, onRemove }: RowProps) {
   const [editing, setEditing] = useEditing(field.revision)
   const text = answerText(field)
   const editable = canEdit(field)
@@ -63,11 +64,11 @@ function FilledRow({ field, onSave, drafting, onRemove }: RowProps) {
         >
           {text || (drafting && !isLeft(field) ? 'Drafting…' : '—')}
         </span>
-        {field.options.length > 0 && <small className="opts">{field.options.join(' · ')}</small>}
+        {page && field.options.length > 0 && <small className="opts">{field.options.join(' · ')}</small>}
         {field.note && <small className={isLeft(field) ? 'decide' : undefined}>{field.note}</small>}
       </td>
       <td className={field.source === 'drafted' && field.ready ? 'app-asm-s ok' : 'app-asm-s'}>{sourceLabel(field)}</td>
-      <td className="app-asm-e">{editable && <EditButton onClick={() => setEditing(true)} />}{onRemove && <RemoveButton onClick={onRemove} />}</td>
+      <td className="app-asm-e">{editable && <EditButton onClick={() => setEditing(true)} />}{page && <RemoveButton onClick={onRemove} />}</td>
     </tr>
   )
 }
@@ -174,7 +175,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
               <table className="app-asm-table">
                 <tbody>
                   {filled.map((f) => (
-                    <FilledRow key={f.key} field={f} drafting={answering} onSave={(values, revision) => save(f.key, values, revision)} onRemove={page ? () => void remove(f.key).then(setTableError) : undefined} />
+                    <FilledRow key={f.key} field={f} drafting={answering} page={page} onSave={(values, revision) => save(f.key, values, revision)} onRemove={() => void remove(f.key).then(setTableError)} />
                   ))}
                 </tbody>
               </table>

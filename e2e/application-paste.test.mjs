@@ -264,8 +264,9 @@ test('TestPastedAnswersAreVisibleWhilePrepared', async (t) => {
     await t.test('a text with no question keeps the text and stores nothing', () => visit(browser, 1440, PASTE, async (page, state) => {
       state.found = []
       await paste(page, PARAGRAPH)
-      await page.locator('.refusal').waitFor()
-      assert.equal(await page.locator('.refusal').innerText(), NO_QUESTIONS)
+      await page.locator('.msg.broken').waitFor()
+      assert.equal(await page.locator('.msg.broken').innerText(), NO_QUESTIONS)
+      assert.equal(await page.locator('.refusal').count(), 0)
       assert.equal(await field_(page).inputValue(), PARAGRAPH)
       assert.equal(await field_(page).isEditable(), true)
       assert.equal(await page.getByText('Finding questions…').count(), 0)
@@ -349,6 +350,7 @@ test('TestPastedAnswersAreVisibleWhilePrepared', async (t) => {
       await visit(browser, 1440, { ...DRAFTED, system: 'Greenhouse' }, async (page) => {
         await assertStepLine(page, '3 answers')
         assert.equal(await row(page, 'City').count(), 1)
+        assert.equal(await row(page, CHOICE).locator('small').count(), 0)
         assert.equal(await removes(page).count(), 0)
       })
       const mail = [field('email_subject', 'E-mail subject', { source: 'drafted', values: ['Platform Engineer'] }), field('email_letter', 'E-mail cover letter', { kind: 'long_text', long: true, source: 'drafted', values: [DRAFTS[0]] })]

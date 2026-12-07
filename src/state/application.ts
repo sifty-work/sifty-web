@@ -16,7 +16,7 @@ const POLL_MS = 3000
 
 export const DIRECT_ACTION = 'Apply directly'
 export const PASTE_ACTION = 'Paste the form'
-const NO_QUESTIONS = 'Sifty found no questions in this text. Paste the form\'s questions with their labels.'
+export const NO_QUESTIONS = 'Sifty found no questions in this text. Paste the form\'s questions with their labels.'
 
 export function useApplication(id: number) {
   const [state, setState] = useState<ApplicationState>({ status: 'loading' })
