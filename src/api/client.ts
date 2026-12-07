@@ -323,6 +323,10 @@ export function putApplicationEmail(id: number, address: string): Promise<Applic
 const fieldUrl = (id: number, field: string, action = '') =>
   `/api/vacancies/${id}/application/fields/${encodeURIComponent(field)}${action}`
 
+export function removeApplicationField(id: number, field: string): Promise<ApplicationView> {
+  return request<ApplicationView>('DELETE', fieldUrl(id, field))
+}
+
 export function patchApplicationField(id: number, field: string, values: string[], revision: number): Promise<ApplicationView> {
   return request<ApplicationView>('PATCH', fieldUrl(id, field), { values, revision })
 }

@@ -37,6 +37,12 @@ export function EditButton({ onClick }: { onClick: () => void }) {
   )
 }
 
+export function RemoveButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button className="app-edit-button app-remove" aria-label="Remove" title="Remove" onClick={onClick}><Icon name="trash" size={16} /></button>
+  )
+}
+
 export function useEditing(revision: number) {
   const [editing, setEditing] = useState(false)
   const [seen, setSeen] = useState(revision)

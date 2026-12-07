@@ -107,6 +107,8 @@
 .app-field-actions{display:flex;gap:8px}
 .app-checks{display:grid;gap:4px}
 .app-checks label{display:flex;align-items:center;gap:8px;font-size:14px}
+.app-page .app-edit textarea[readonly]{color:var(--ink-3)}
+.app-busy{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--ink-2)}
 
 .app-asm{margin-top:48px}
 .app-asm-head{display:flex;align-items:baseline;gap:12px}
@@ -120,10 +122,16 @@
 .app-row-value.empty{font-weight:400;color:var(--ov-mute)}
 .app-asm-a small{display:block;margin-top:2px;font-size:13px;font-weight:400;color:var(--warn-ink)}
 .app-asm-a small.decide{color:var(--decide-ink)}
+.app-asm-a small.opts{color:var(--ink-3)}
 .app-asm-table td.app-asm-s{padding-left:16px;font-size:13px;text-align:right;white-space:nowrap;color:var(--ov-mute)}
 .app-asm-table td.app-asm-s.ok{color:var(--ov-ok)}
 .app-asm-table td.app-asm-e{width:40px;padding-left:12px;text-align:right}
 .app-asm-e .app-edit-button{padding:0}
+.app-asm-table td.app-asm-e{white-space:nowrap}
+.app-page .app-remove{justify-content:center;width:28px;height:28px;padding:0}
+.app-page .app-remove:hover:not(:disabled),.app-page .app-remove:focus-visible{color:var(--danger-solid)}
+.app-q-head .app-remove{margin:-2px -6px 0 0}
+.app-asm-e .app-remove{vertical-align:middle}
 
 .app-steps{display:grid;gap:14px;margin:8px 0 0;padding:0;list-style:none}
 .app-steps li{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:start;gap:12px;color:var(--ov-mute)}

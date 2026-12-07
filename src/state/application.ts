@@ -1,8 +1,8 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import {
   deleteSaid, findPastedQuestions, getApplication, getModels, getSaid, markApplicationReady, OfflineError, patchApplicationField, patchModels, patchSaid, pickApplicationVersion,
-  putApplicationEmail, retryApplication, reviseApplicationField, ServerError, submitPastedQuestions, UNREACHABLE_TEXT,
-  type ApplicationField, type ApplicationView, type PastedQuestion, type ProviderView, type ReviseRequest, type ReviseResponse, type SaidItem, type SaidPatch,
+  putApplicationEmail, removeApplicationField, retryApplication, reviseApplicationField, ServerError, submitPastedQuestions, UNREACHABLE_TEXT,
+  type ApplicationField, type ApplicationView, type ProviderView, type ReviseRequest, type ReviseResponse, type SaidItem, type SaidPatch,
 } from '../api/client.ts'
 import { AdminContext } from './accounts.ts'
 import { announce, describe, failure, retract } from './messages.ts'
@@ -16,6 +16,7 @@ const POLL_MS = 3000
 
 export const DIRECT_ACTION = 'Apply directly'
 export const PASTE_ACTION = 'Paste the form'
+const NO_QUESTIONS = 'Sifty found no questions in this text. Paste the form\'s questions with their labels.'
 
 export function useApplication(id: number) {
   const [state, setState] = useState<ApplicationState>({ status: 'loading' })
@@ -104,18 +105,21 @@ export function useApplication(id: number) {
     }
   }, [id, reload])
 
-  const find = useCallback(async (text: string): Promise<PastedQuestion[] | string> => {
+  const paste = useCallback(async (text: string): Promise<string | null> => {
+    let found
     try {
-      return await findPastedQuestions(id, text)
+      found = await findPastedQuestions(id, text)
     } catch (err) {
       return err instanceof ServerError ? err.message : errorText(err, 'Could not read the form')
     }
-  }, [id])
+    if (found.length === 0) return NO_QUESTIONS
+    return commit(() => submitPastedQuestions(id, found), 'Could not use the questions')
+  }, [id, commit])
 
-  const accept = useCallback((questions: PastedQuestion[]) =>
-    commit(() => submitPastedQuestions(id, questions), 'Could not use the questions'), [id, commit])
+  const remove = useCallback((key: string) =>
+    commit(() => removeApplicationField(id, key), 'Could not remove the question'), [id, commit])
 
-  return { state, retry, save, pick, mark, revise, find, accept, keepEmail }
+  return { state, retry, save, pick, mark, revise, paste, remove, keepEmail }
 }
 
 const errorText = (err: unknown, fallback: string) =>
