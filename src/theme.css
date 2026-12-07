@@ -289,3 +289,8 @@ html .settings-page>.settings-main{background:var(--card)!important}
 .overview-grid.unlisted>div>:not(.ov-head),.overview-grid.unlisted :is(.ov-eyebrow,h1),.overview-grid.unlisted [aria-label=Fit]{opacity:.55}
 .filter-popover .fp-toggle{display:inline-flex;align-items:center;gap:8px;margin-left:6px;font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer}
 .filter-popover .s-switch{display:inline-flex;align-items:center;min-height:0;padding:0;background:transparent!important}
+.web-search .key-set{color:var(--ink-2)}
+.web-search .s-state{min-width:24px;font-weight:400;color:var(--ink-3)}
+.web-search .s-switch:disabled{cursor:default}
+.web-search .s-switch:disabled .s-track{opacity:.45}
+.web-search .s-switch:disabled .s-state{color:var(--ink-4)}

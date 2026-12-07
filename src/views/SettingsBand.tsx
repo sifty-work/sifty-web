@@ -24,7 +24,7 @@ export function Band({ title, note, children }: { title: string; note?: string; 
   )
 }
 
-export function Row({ label, small, note, setting, wrap, children }: { label: ReactNode; small?: string; note?: ReactNode; setting?: boolean; wrap?: boolean; children?: ReactNode }) {
+export function Row({ label, small, note, setting, wrap, children }: { label: ReactNode; small?: ReactNode; note?: ReactNode; setting?: boolean; wrap?: boolean; children?: ReactNode }) {
   return (
     <div className={['band-row', setting && 'setting', wrap && 'wrap'].filter(Boolean).join(' ')}>
       <div className="band-label">
@@ -55,7 +55,7 @@ export function Choice<T extends string>({ value, options, label, onChange }: {
   )
 }
 
-export function Switch({ on, label, disabled, onChange }: { on: boolean; label: string; disabled?: boolean; onChange: (on: boolean) => void }) {
+export function Switch({ on, label, disabled, onChange, children }: { on: boolean; label: string; disabled?: boolean; onChange: (on: boolean) => void; children?: ReactNode }) {
   return (
     <button
       type="button"
@@ -67,6 +67,7 @@ export function Switch({ on, label, disabled, onChange }: { on: boolean; label: 
       onClick={() => onChange(!on)}
     >
       <span className="s-track" aria-hidden="true"><span /></span>
+      {children}
     </button>
   )
 }
