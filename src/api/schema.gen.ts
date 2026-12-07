@@ -1186,6 +1186,7 @@ export interface components {
             note?: string;
             reasons?: components["schemas"]["ReasonChoice"][];
             search?: boolean;
+            sharedSearch?: boolean;
             /** @enum {string} */
             to?: "inbox" | "shortlist" | "applied" | "dismissed";
             url?: string;
