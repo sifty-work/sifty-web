@@ -181,7 +181,7 @@
 
 .list-toolbar:has(.filter-popover){z-index:7}
 
-:root{--decide-b:#faf3dd;--decide-ink:#6b5300;--decide-pill:#f8f0d0;--retry-a:#f4f4f5;--retry-b:#ebebee;--retry-ink:#3f3f46;--info-ink:#1d5a73;--icon-retry:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M20%2011a8%208%200%201%200-2.3%205.7%27/%3E%3Cpath%20d%3D%27M20%205v6h-6%27/%3E%3C/svg%3E")}
+:root{--decide-b:#faf3dd;--decide-ink:#6b5300;--broken-ink:#8a3b06;--decide-pill:#f8f0d0;--retry-a:#f4f4f5;--retry-b:#ebebee;--retry-ink:#3f3f46;--info-ink:#1d5a73;--icon-retry:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M20%2011a8%208%200%201%200-2.3%205.7%27/%3E%3Cpath%20d%3D%27M20%205v6h-6%27/%3E%3C/svg%3E")}
 
 
 

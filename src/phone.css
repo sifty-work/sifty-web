@@ -79,6 +79,8 @@
 .phone .app-page .app-main>*{order:3}
 .phone .app-page .app-main>:is(.ov-crumb,.ov-head){order:1}
 .phone .app-page .ov-crumb{align-self:flex-start}
+.phone .app-page .app-remove{width:40px;height:40px}
+.phone .app-paste{margin:24px -20px 0;padding:24px 20px}
 .phone .app-page .overview-side>*{order:2}
 .phone .app-page .overview-side>.app-facts{order:4}
 .phone .overview-grid:not(.app-page) .ov-head{order:1}

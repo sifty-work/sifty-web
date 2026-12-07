@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { ApplicationField, ReviseRequest, ReviseResponse, SaidItem } from '../api/client.ts'
 import type { Rewriting } from '../state/application.ts'
-import { answerText, canEdit, copy, EditButton, FieldEditor, FieldMarks, plural, useEditing } from './ApplicationEdit.tsx'
+import { answerText, canEdit, copy, EditButton, FieldEditor, FieldMarks, plural, RemoveButton, useEditing } from './ApplicationEdit.tsx'
 import { ModelPicker } from './ModelPicker.tsx'
 import { Refusal } from './Refusal.tsx'
 import { failure } from '../state/messages.ts'
@@ -60,9 +60,10 @@ interface Props {
   rewriting: Rewriting | null
   drafting: boolean
   onChoose: (name: string) => Promise<string | null>
+  onRemove?: () => Promise<string | null>
 }
 
-export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting, drafting, onChoose }: Props) {
+export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting, drafting, onChoose, onRemove }: Props) {
   const [editing, setEditing] = useEditing(field.revision)
   const [basis, setBasis] = useState(false)
   const [message, setMessage] = useState('')
@@ -139,6 +140,7 @@ export function AnswerCard({ field, onSave, onPick, onRevise, onFacts, rewriting
         {canEdit(field) && !editing && (
           <EditButton onClick={() => { setRefused(null); setEditing(true) }} />
         )}
+        {onRemove && <RemoveButton onClick={() => void act(onRemove())} />}
       </div>
       {editing ? (
         <FieldEditor field={field} onSave={onSave} onClose={() => setEditing(false)} />

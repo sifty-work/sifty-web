@@ -4,7 +4,7 @@ import { DIRECT_ACTION, PASTE_ACTION, useApplication, useFacts, useRewriting } f
 import { failure } from '../state/messages.ts'
 import { ApplicationSteps, type Move } from './ApplicationSteps.tsx'
 import { AnswerCard } from './AnswerCard.tsx'
-import { answerText, canEdit, EditButton, FieldEditor, FieldMarks, plural, useEditing } from './ApplicationEdit.tsx'
+import { answerText, canEdit, EditButton, FieldEditor, FieldMarks, plural, RemoveButton, useEditing } from './ApplicationEdit.tsx'
 import { EmailAddress } from './EmailAddress.tsx'
 import { FactsPanel } from './FactsPanel.tsx'
 import { PasteForm } from './PasteForm.tsx'
@@ -22,6 +22,9 @@ const isCard = (f: ApplicationField) => f.long && canEdit(f) && !isLeft(f)
 interface RowProps {
   field: ApplicationField
   onSave: (values: string[], revision: number) => Promise<string | null>
+  drafting: boolean
+  page: boolean
+  onRemove: () => void
 }
 
 function sourceLabel(field: ApplicationField): string {
@@ -29,7 +32,7 @@ function sourceLabel(field: ApplicationField): string {
   return field.source ? SOURCES[field.source] ?? field.source : ''
 }
 
-function FilledRow({ field, onSave }: RowProps) {
+function FilledRow({ field, onSave, drafting, page, onRemove }: RowProps) {
   const [editing, setEditing] = useEditing(field.revision)
   const text = answerText(field)
   const editable = canEdit(field)
@@ -59,12 +62,13 @@ function FilledRow({ field, onSave }: RowProps) {
           onClick={() => { if (editable) setEditing(true) }}
           onKeyDown={(e) => { if (e.key === 'Enter' && editable) setEditing(true) }}
         >
-          {text || '—'}
+          {text || (drafting && !isLeft(field) ? 'Drafting…' : '—')}
         </span>
+        {page && field.options.length > 0 && <small className="opts">{field.options.join(' · ')}</small>}
         {field.note && <small className={isLeft(field) ? 'decide' : undefined}>{field.note}</small>}
       </td>
       <td className={field.source === 'drafted' && field.ready ? 'app-asm-s ok' : 'app-asm-s'}>{sourceLabel(field)}</td>
-      <td className="app-asm-e">{editable && <EditButton onClick={() => setEditing(true)} />}</td>
+      <td className="app-asm-e">{editable && <EditButton onClick={() => setEditing(true)} />}{page && <RemoveButton onClick={onRemove} />}</td>
     </tr>
   )
 }
@@ -80,27 +84,28 @@ interface Props {
 
 export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, onLocate, onBack }: Props) {
   const id = vacancy.id
-  const { state, retry, save, pick, mark, revise, find, accept, keepEmail } = useApplication(id)
+  const { state, retry, save, pick, mark, revise, paste, remove, keepEmail } = useApplication(id)
   const facts = useFacts(id)
   const { rewriting, choose } = useRewriting()
   const view = state.status === 'ok' ? state.view : null
   const action = view?.action ?? ''
   const email = view?.system === 'email'
+  const page = view?.system === 'page'
   const open = (email ? view?.fields : view?.fields.filter(isCard)) ?? []
   const filled = (email ? [] : view?.fields.filter((f) => !isCard(f))) ?? []
   const shown = [...open, ...filled]
   const pending = shown.filter((f) => f.confirm)
   const answers = shown.filter((f) => answerText(f)).length
   const [confirming, setConfirming] = useState(false)
-  const [confirmError, setConfirmError] = useState<string | null>(null)
+  const [tableError, setTableError] = useState<string | null>(null)
 
   async function confirmAll() {
     setConfirming(true)
-    setConfirmError(null)
+    setTableError(null)
     for (const f of pending) {
       const message = await mark(f.key, true, f.revision)
       if (message) {
-        setConfirmError(message)
+        setTableError(message)
         break
       }
     }
@@ -138,7 +143,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
         {state.status === 'loading' && <p className="muted">Loading…</p>}
         {state.status === 'error' && <Refusal note={failure(state.message)} />}
         {view && direct && <p className="check-line"><button onClick={() => onAction('apply')}>{action}</button></p>}
-        {view && action === PASTE_ACTION && <PasteForm employerUrl={actions.find((a) => a.key === 'apply')?.url} onFind={find} onUse={accept} />}
+        {view && action === PASTE_ACTION && <PasteForm employerUrl={actions.find((a) => a.key === 'apply')?.url} onPaste={paste} />}
         {view && typing && <EmailAddress key={view.email} address={view.email} onSave={keepEmail} />}
         {open.length > 0 && (
           <ul className="app-cards">
@@ -153,6 +158,7 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
                 rewriting={rewriting}
                 drafting={answering}
                 onChoose={choose}
+                onRemove={page ? () => remove(f.key) : undefined}
               />
             ))}
           </ul>
@@ -164,12 +170,12 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
               <span>Answered from your data · {pending.length} to confirm</span>
               <button className="app-small" disabled={confirming || pending.length === 0} onClick={() => void confirmAll()}>Confirm all</button>
             </div>
-            {confirmError && <Refusal note={failure(confirmError)} />}
+            {tableError && <Refusal note={failure(tableError)} />}
             {filled.length > 0 && (
               <table className="app-asm-table">
                 <tbody>
                   {filled.map((f) => (
-                    <FilledRow key={f.key} field={f} onSave={(values, revision) => save(f.key, values, revision)} />
+                    <FilledRow key={f.key} field={f} drafting={answering} page={page} onSave={(values, revision) => save(f.key, values, revision)} onRemove={() => void remove(f.key).then(setTableError)} />
                   ))}
                 </tbody>
               </table>
