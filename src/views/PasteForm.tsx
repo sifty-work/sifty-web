@@ -27,7 +27,7 @@ export function PasteForm({ employerUrl, onPaste }: Props) {
   }
 
   return (
-    <section className="app-paste">
+    <section className="app-paste" id="app-paste">
       <h2>Paste the form</h2>
       <p className="muted">
         Paste the text of the form copied from the employer’s page. Sifty reads it as soon as you paste.
