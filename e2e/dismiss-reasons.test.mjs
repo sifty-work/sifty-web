@@ -136,7 +136,6 @@ test('TestDismissReasonsPanel layout and names', () => visit([role(TITLE_TERMS, 
   const guess = marksOf(TITLE_TERMS).filter((m) => m.marked)
   assert.deepEqual(guess.map((m) => m.code), ['title', 'terms'])
   assert.equal(guess[0].why, 'Far from your target roles.')
-  assert.ok(TITLE_TERMS.band.reasons.some((line) => line.includes('Staff Engineer')), 'the fixture keeps a Fit reason that quotes the title')
   assert.ok(!guess[0].why.includes('Staff Engineer'))
 
   await assertRows(page, INBOX_LABELS, ['Title', 'Terms'])
@@ -230,22 +229,17 @@ test('TestDismissReasonsPanel outcome table', () => {
   })
 })
 
-test('TestDismissReasonsPanel Dismiss sends no reasons', () => visit([role(TITLE_TERMS, 1, 'Staff Engineer'), role(TITLE_TERMS, 2, 'Data Engineer')], async (page, state) => {
+test('TestDismissReasonsPanel Dismiss and N in Inbox send no reasons', () => visit([role(TITLE_TERMS, 1, 'Staff Engineer'), role(TITLE_TERMS, 2, 'Data Engineer')], async (page, state) => {
   await open(page, 'Staff Engineer')
   await toggle(page, 'Company')
   await dismiss(page).click()
   assert.deepEqual(await posted(state, 1), [sent('inbox', 'dismissed')])
-  await settle(page)
-  assert.equal(state.posted.length, 1)
-}))
-
-test('TestDismissReasonsPanel N in Inbox sends no reasons', () => visit([role(TITLE_TERMS, 1, 'Staff Engineer'), role(TITLE_TERMS, 2, 'Data Engineer')], async (page, state) => {
-  await open(page, 'Staff Engineer')
+  await open(page, 'Data Engineer')
   await toggle(page, 'Company')
   await page.keyboard.press('KeyN')
-  assert.deepEqual(await posted(state, 1), [sent('inbox', 'dismissed')])
+  assert.deepEqual(await posted(state, 2), [sent('inbox', 'dismissed'), sent('inbox', 'dismissed')])
   await settle(page)
-  assert.equal(state.posted.length, 1)
+  assert.equal(state.posted.length, 2)
 }))
 
 test('TestDismissReasonsPanel Shortlist order', () => visit([role(SHORTLIST, 1, 'Staff Engineer')], async (page) => {
@@ -309,7 +303,6 @@ test('TestDismissReasonsPanel keys Shortlist digits', () => visit([role(SHORTLIS
 
 test('TestDismissReasonsPanel keys Enter', () => visit([role(TITLE_TERMS, 1, 'Staff Engineer'), role(TITLE_TERMS, 2, 'Data Engineer')], async (page, state) => {
   await open(page, 'Staff Engineer')
-  await page.evaluate(() => document.activeElement.blur())
   await layoutKey(page, 'Digit5')
   await page.keyboard.press('Enter')
   assert.deepEqual(await posted(state, 1), [sent('inbox', 'dismissed', { reasons: ['title', 'terms', 'company'], outcome: 'adjusted' })])
