@@ -190,4 +190,11 @@
 .app-facts-note{margin:8px 0 0;font-size:13px;line-height:19px;color:var(--ov-mute)}
 .app-email{display:grid;gap:6px;margin:0 0 16px}
 .app-email label{font-size:13px;color:var(--ov-mute)}
-.app-page .app-email input[type=email]{flex:1;min-width:0;padding:10px 12px;border-radius:8px;background:var(--app-band);font-size:15px}
+.app-page .app-email input:is([type=email],[type=url]){flex:1;min-width:0;padding:10px 12px;border-radius:8px;background:var(--app-band);font-size:15px}
+.app-page .app-email.app-plain input{padding:10px 14px;height:44px;font:14px/22px var(--font-mono)}
+.app-page .app-email.app-plain input[readonly]{color:var(--ink-3)}
+.app-page .app-plain .app-small{flex:none;height:44px;padding:0 16px;font-size:14px}
+.app-page .app-plain .app-small:disabled{color:var(--ink-4)}
+.app-email.app-plain{margin-top:36px}
+.app-plain .app-busy,.app-plain .msg{margin-top:2px}
+.app-emp-site{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin:12px 0 0;font-size:13px;color:var(--ink-3)}

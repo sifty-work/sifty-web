@@ -73,6 +73,7 @@ interface Props {
   onArchiveTab?: (tab: string) => void
   profile?: number | null
   wantedId?: number | null
+  wantedApply?: boolean
   onOpenRole?: (id: number, stage: string) => void
   onWantedHandled?: () => void
   view?: 'list' | 'vacancy' | 'hidden'
@@ -91,6 +92,7 @@ export function InboxList({
   onArchiveTab,
   profile: profileProp,
   wantedId,
+  wantedApply,
   onOpenRole,
   onWantedHandled,
   view,
@@ -123,6 +125,7 @@ export function InboxList({
   const detailRef = useRef<HTMLElement>(null)
   useLayoutEffect(() => { if (pageView) detailRef.current?.scrollTo(0, 0) }, [pageView?.id])
   const [pageError, setPageError] = useState<Note | null>(null)
+  const [applyId, setApplyId] = useState<number | null>(null)
   const [listWidth, setListWidth] = useListWidth()
   const [sessionDecisions, setSessionDecisions] = useState<Map<number, SessionDecision>>(new Map())
   const [returnedRows, setReturnedRows] = useState<Map<number, ReturnedRow>>(new Map())
@@ -302,8 +305,9 @@ export function InboxList({
       openRow(wantedId)
       openedByIdRef.current = wantedId
     }
+    if (wantedApply) setApplyId(wantedId)
     onWantedHandled?.()
-  }, [wantedId, loading, listNote, displayRows, selectRow, openRow, onWantedHandled])
+  }, [wantedId, wantedApply, loading, listNote, displayRows, selectRow, openRow, onWantedHandled])
 
   const selectAfterRemoval = useCallback(
     (gone: (row: VacancyRowData) => boolean) => {
@@ -770,6 +774,9 @@ export function InboxList({
               onSkillDecision={handleSkillDecision}
               onCheckRetry={handleCheckRetry}
               onLocate={handleLocate}
+              onRefresh={() => reloadOpen(shownView.id)}
+              apply={applyId === shownView.id}
+              onApplied={() => setApplyId(null)}
               onOpenRole={(id, roleStage) => onOpenRole?.(id, roleStage)}
             /></div>
           ) : loading || listNote || displayRows.length > 0 ? null : (

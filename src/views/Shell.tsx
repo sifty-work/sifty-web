@@ -83,6 +83,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
   const [archiveTab, setArchiveTab] = useState<ArchiveTab>('applied')
   const [counts, setCounts] = useState<VacancyCounts | null>(null)
   const [wantedId, setWantedId] = useState<number | null>(null)
+  const [wantedApply, setWantedApply] = useState(false)
   const [settingsPanel, setSettingsPanel] = useState<{ id?: string; opened: number }>({ opened: 0 })
   const [section, setSection] = useState<string | null>(null)
   const [sheet, setSheet] = useState(false)
@@ -180,7 +181,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
     prevStatusRef.current = statusState.status
   }, [statusState.status])
 
-  function openRole(id: number, roleStage: string) {
+  function openRole(id: number, roleStage: string, apply = false) {
     if (roleStage === 'applied' || roleStage === 'dismissed') {
       setMainTab('archive')
       setArchiveTab(roleStage)
@@ -188,6 +189,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
       setMainTab(roleStage as MainTab)
     }
     setWantedId(id)
+    setWantedApply(apply)
     if (phone) openVacancy()
   }
 
@@ -290,6 +292,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
             onArchiveTab={(t) => setArchiveTab(t as ArchiveTab)}
             profile={activeProfileId}
             wantedId={wantedId}
+            wantedApply={wantedApply}
             onOpenRole={openRole}
             onWantedHandled={() => setWantedId(null)}
             view={phone ? (page !== 'inbox' ? 'hidden' : vacancyOpen ? 'vacancy' : 'list') : undefined}

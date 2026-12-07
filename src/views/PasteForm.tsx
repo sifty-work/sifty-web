@@ -2,7 +2,7 @@ import { useState, type ClipboardEvent } from 'react'
 import { NO_QUESTIONS } from '../state/application.ts'
 import { useExtension } from '../state/extension.ts'
 import { failure } from '../state/messages.ts'
-import { Refusal } from './Refusal.tsx'
+import { Broken, Refusal } from './Refusal.tsx'
 
 interface Props {
   employerUrl?: string
@@ -39,10 +39,7 @@ export function PasteForm({ employerUrl, onPaste }: Props) {
       <textarea rows={5} value={text} readOnly={busy} aria-busy={busy} aria-label="Paste the form" placeholder="Paste the form’s questions here" onChange={(e) => setText(e.target.value)} onPaste={(e) => void paste(e)} />
       {busy && <p className="app-busy" role="status"><span className="app-dot" aria-hidden="true" />Finding questions…</p>}
       {error === NO_QUESTIONS && (
-        <div className="msg broken" role="alert">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.75 17.75 16.5H2.25z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /><path d="M10 8v4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /><circle cx="10" cy="14.2" r="1" fill="currentColor" /></svg>
-          <p><span className="t">{NO_QUESTIONS.slice(0, NO_QUESTIONS.indexOf('.') + 1)}</span>{NO_QUESTIONS.slice(NO_QUESTIONS.indexOf('.') + 1)}</p>
-        </div>
+        <Broken><span className="t">{NO_QUESTIONS.slice(0, NO_QUESTIONS.indexOf('.') + 1)}</span>{NO_QUESTIONS.slice(NO_QUESTIONS.indexOf('.') + 1)}</Broken>
       )}
       {error && error !== NO_QUESTIONS && <Refusal note={failure(error)} />}
     </section>
