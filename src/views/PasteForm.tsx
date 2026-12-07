@@ -27,16 +27,16 @@ export function PasteForm({ employerUrl, onPaste }: Props) {
   }
 
   return (
-    <section className="app-edit">
+    <section className="app-paste">
       <h2>Paste the form</h2>
       <p className="muted">
         Paste the text of the form copied from the employer’s page. Sifty reads it as soon as you paste.
         {extension && ' With the extension, Fill with Sifty reads such a form directly on the open page.'}
         {employerUrl && (
-          <a className="app-small" href={employerUrl} target="_blank" rel="noopener noreferrer">Open the employer’s page ↗</a>
+          <> <a className="app-link" href={employerUrl} target="_blank" rel="noopener noreferrer">Open the employer’s page ↗</a></>
         )}
       </p>
-      <textarea rows={5} value={text} readOnly={busy} aria-busy={busy} aria-label="Paste the form" placeholder="Why do you want to join? *" onChange={(e) => setText(e.target.value)} onPaste={(e) => void paste(e)} />
+      <textarea rows={5} value={text} readOnly={busy} aria-busy={busy} aria-label="Paste the form" placeholder="Paste the form’s questions here" onChange={(e) => setText(e.target.value)} onPaste={(e) => void paste(e)} />
       {busy && <p className="app-busy" role="status"><span className="app-dot" aria-hidden="true" />Finding questions…</p>}
       {error === NO_QUESTIONS && (
         <div className="msg broken" role="alert">
