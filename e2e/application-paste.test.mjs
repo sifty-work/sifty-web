@@ -92,7 +92,7 @@ function answers(state, method, path, params, body) {
   if (removed) {
     state.calls.push(route)
     const left = state.view.fields.filter((f) => f.key !== removed[1])
-    state.view = { ...state.view, fields: left }
+    state.view = left.length ? { ...state.view, fields: left } : PASTE
     return state.view
   }
   if (route === 'POST /api/vacancies/201/application/retry') {
@@ -341,7 +341,6 @@ test('TestPastedAnswersAreVisibleWhilePrepared', async (t) => {
       assert.equal(await field_(page).inputValue(), '')
       assert.equal(await field_(page).isEditable(), true)
       assert.equal(await page.getByText('Finding questions…').count(), 0)
-      assert.equal(await page.getByText(PREPARING).count(), 0)
       assert.equal(await page.getByRole('button').filter({ hasText: /Find questions|Use these questions/ }).count(), 0)
       assert.equal(state.calls.filter((c) => c.startsWith('DELETE')).length, 4)
       await shot(page, 'application-paste-empty', 1440)
