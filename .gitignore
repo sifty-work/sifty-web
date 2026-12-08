@@ -3,3 +3,4 @@ dist/
 release/
 .worktrees/
 .DS_Store
+.claude/settings.local.json
