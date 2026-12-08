@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getApiAccountModels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["patchApiAccountModels"];
+        trace?: never;
+    };
     "/api/active-profile": {
         parameters: {
             query?: never;
@@ -1172,8 +1188,11 @@ export interface components {
             id: number;
             lastSignIn: string;
             login: string;
-            models: boolean;
             you: boolean;
+        };
+        AccountProvider: {
+            models: string[];
+            name: string;
         };
         Action: {
             /** @enum {string} */
@@ -1239,7 +1258,6 @@ export interface components {
         };
         Change: {
             disabled: boolean | null;
-            models: boolean | null;
         };
         CheckAnswer: {
             excerpt: string;
@@ -1262,6 +1280,24 @@ export interface components {
             outdated: boolean;
             retry: boolean;
             state?: string;
+        };
+        Choice: {
+            allowPaidBulk: boolean;
+            /** Format: int64 */
+            dailyLimit: number;
+            modelAnswers: string;
+            modelCheck: string;
+            provider: string;
+            providers: components["schemas"]["AccountProvider"][];
+            /** Format: int64 */
+            todayCalls: number;
+        };
+        ChoicePatch: {
+            allowPaidBulk?: boolean | null;
+            dailyLimit?: number | null;
+            modelAnswers?: string | null;
+            modelCheck?: string | null;
+            provider?: string | null;
         };
         CollectProgress: {
             /** Format: int64 */
@@ -2317,6 +2353,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["challengeResp"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    getApiAccountModels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Choice"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    patchApiAccountModels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChoicePatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Choice"];
                 };
             };
             "4XX": components["responses"]["Error"];
