@@ -388,6 +388,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extension/model-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getApiExtensionModel-key"];
+        put?: never;
+        post: operations["postApiExtensionModel-key"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extension/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getApiExtensionTasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extension/tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["postApiExtensionTasksId"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/facts/classify": {
         parameters: {
             query?: never;
@@ -1285,6 +1333,7 @@ export interface components {
             allowPaidBulk: boolean;
             /** Format: int64 */
             dailyLimit: number;
+            keyState: string;
             modelAnswers: string;
             modelCheck: string;
             provider: string;
@@ -1641,6 +1690,13 @@ export interface components {
             workAuthorizations?: components["schemas"]["WorkAuthorization"][] | null;
             x?: string | null;
         };
+        ModelKeyPost: {
+            state: string;
+        };
+        ModelKeyView: {
+            keyState: string;
+            provider: string;
+        };
         ModelsStatus: {
             paused: boolean;
             providers?: {
@@ -1825,6 +1881,19 @@ export interface components {
         ReferenceTimeZoneBand: {
             code: string;
             label: string;
+        };
+        RelayTask: {
+            id: string;
+            kind: string;
+            model: string;
+            prompt: string;
+            provider: string;
+            schema?: {
+                [key: string]: string;
+            };
+            temperature?: number | null;
+            think?: string;
+            type: string;
         };
         RequirementGroup: {
             items: components["schemas"]["RequirementLine"][];
@@ -2136,6 +2205,14 @@ export interface components {
             ready: boolean;
             /** Format: int64 */
             revision: number;
+        };
+        relayAnswerPost: {
+            failure?: string;
+            /** Format: int64 */
+            inTokens?: number;
+            /** Format: int64 */
+            outTokens?: number;
+            text?: string;
         };
         removeSourceReq: {
             key: string;
@@ -2954,6 +3031,94 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FillResponse"];
                 };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    "getApiExtensionModel-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelKeyView"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    "postApiExtensionModel-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelKeyPost"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    getApiExtensionTasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayTask"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    postApiExtensionTasksId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["relayAnswerPost"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             "4XX": components["responses"]["Error"];
         };
