@@ -602,7 +602,7 @@ export function deleteWaitlistEntry(id: number): Promise<void> {
   return request<void>('DELETE', `/api/admin/waitlist/${id}`)
 }
 export function patchAccount(id: number, change: Partial<AccountChange>): Promise<void> {
-  return request<void>('PATCH', `/api/admin/accounts/${id}`, { disabled: null, models: null, ...change })
+  return request<void>('PATCH', `/api/admin/accounts/${id}`, { disabled: null, ...change })
 }
 export function resetAccountPassword(id: number): Promise<string> {
   return request<Record<string, string>>('POST', `/api/admin/accounts/${id}/reset-password`).then((r) => r.password)

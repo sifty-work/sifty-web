@@ -4,7 +4,7 @@ import { useAccountList } from '../state/accounts.ts'
 import { Modal } from './Dialogs.tsx'
 import { Icon } from './Icon.tsx'
 import { Refusal } from './Refusal.tsx'
-import { Band, Row, SettingsHead, Switch } from './SettingsBand.tsx'
+import { Band, Row, SettingsHead } from './SettingsBand.tsx'
 import { shortDate } from './format.ts'
 
 export function WaitlistPanel() {
@@ -48,7 +48,7 @@ export function AccountsPanel() {
   return (
     <div className="accounts">
       <SettingsHead title="Accounts" lead="Everyone who can sign in to this Sifty. Vacancies are shared; everything else is per account." />
-      <Band title="People" note="Mac Mini model: the account may use Sifty's models on the owner's Mac Mini.">
+      <Band title="People">
         <Refusal note={loadNote} />
         {rows?.map((a) => (
           <Fragment key={a.id}>
@@ -57,8 +57,6 @@ export function AccountsPanel() {
               small={[a.email, a.admin ? 'Administrator' : 'Member'].filter(Boolean).join(' · ')}
               note={a.disabled ? 'Disabled' : a.lastSignIn ? `Last sign-in ${shortDate(a.lastSignIn)}` : 'Never signed in'}
             >
-              <span className="band-note">Mac Mini model</span>
-              <Switch on={a.models} label={`Mac Mini model for ${a.login}`} onChange={(on) => void act(a.id, () => patchAccount(a.id, { models: on }))} />
               {!a.you && <button onClick={() => void act(a.id, async () => setReset({ login: a.login, password: await resetAccountPassword(a.id) }))}>Reset password</button>}
               {!a.you && <button onClick={() => void act(a.id, () => patchAccount(a.id, { disabled: !a.disabled }))}>{a.disabled ? 'Enable' : 'Disable'}</button>}
               {!a.you && (
