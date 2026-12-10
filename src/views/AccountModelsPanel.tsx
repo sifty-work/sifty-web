@@ -59,7 +59,7 @@ const SENTENCES = {
 type Part = 'provider' | 'models' | 'limits'
 
 function KeySentence({ line }: { line: KeyLine }) {
-  if (line.tone === 'plain' || line.tone === 'ok') {
+  if (!('lead' in line)) {
     return (
       <p className={`key-line ${line.tone}`}>
         {line.tone === 'ok' && <span className="key-yes" aria-hidden="true">✓</span>}
