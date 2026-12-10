@@ -75,8 +75,8 @@ function answers(state, method, path, body) {
 async function serve(route, state) {
   const request = route.request()
   const url = new URL(request.url())
+  state.seen.push(JSON.stringify({ url: request.url(), headers: request.headers(), body: request.postData() }))
   if (url.pathname.startsWith('/api/')) {
-    state.seen.push(JSON.stringify({ url: request.url(), headers: request.headers(), body: request.postData() }))
     const reply = answers(state, request.method(), url.pathname, request.postData() ? request.postDataJSON() : undefined)
     if (reply === undefined) {
       state.unanswered.push(`${request.method()} ${url.pathname}`)
