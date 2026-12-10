@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 
-export function SettingsHead({ title, lead, action }: { title: string; lead: string; action?: ReactNode }) {
+export function SettingsHead({ title, lead, action, below }: { title: string; lead: string; action?: ReactNode; below?: boolean }) {
+  const Title = below ? 'h2' : 'h1'
   return (
-    <header className="settings-head">
+    <header className={below ? 'settings-head below' : 'settings-head'}>
       <div>
-        <h1>{title}</h1>
+        <Title>{title}</Title>
         <p className="lead">{lead}</p>
       </div>
       {action}
