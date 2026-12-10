@@ -13,9 +13,10 @@ interface Props {
   placeholder: string
   onChange: (value: string) => void
   disabled?: boolean
+  mono?: boolean
 }
 
-export function MenuButton({ label, value, options, placeholder, onChange, disabled }: Props) {
+export function MenuButton({ label, value, options, placeholder, onChange, disabled, mono }: Props) {
   const [open, setOpen] = useState(false)
   const [cursor, setCursor] = useState(0)
   const box = useRef<HTMLSpanElement>(null)
@@ -77,7 +78,7 @@ export function MenuButton({ label, value, options, placeholder, onChange, disab
       <button
         type="button"
         ref={button}
-        className={`menu-button-trigger${current < 0 ? ' placeholder' : ''}`}
+        className={`menu-button-trigger${current < 0 ? ' placeholder' : ''}${mono ? ' mono' : ''}`}
         aria-label={`${label}: ${shown}`}
         aria-haspopup="listbox"
         aria-expanded={open}
