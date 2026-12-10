@@ -165,7 +165,7 @@ function Loaded({ choice, below, load, save, saveLimit }: LoadedProps) {
               {field && (
                 <form className="key-form" autoComplete="off" onSubmit={(e) => void submitKey(e)}>
                   <input
-                    type="password"
+                    type="text"
                     autoComplete="off"
                     spellCheck={false}
                     placeholder={SENTENCES.paste(label)}
