@@ -7,13 +7,9 @@ import { MenuButton } from './MenuButton.tsx'
 import { Broken } from './Broken.tsx'
 import { Band, Row, SettingsHead, Switch } from './SettingsBand.tsx'
 
-type Tone = 'plain' | 'ok' | 'broken' | 'info'
-
-interface KeyLine {
-  tone: Tone
-  lead?: string
-  text: string
-}
+type KeyLine =
+  | { tone: 'plain' | 'ok'; text: string }
+  | { tone: 'broken' | 'info'; lead: string; text: string }
 
 const SENTENCES = {
   title: 'Your models',
@@ -62,22 +58,6 @@ const SENTENCES = {
 
 type Part = 'provider' | 'models' | 'limits'
 
-function Glyph({ tone }: { tone: Tone }) {
-  return tone === 'broken' ? (
-    <svg viewBox="0 0 20 20" aria-hidden="true">
-      <path d="M10 3 2.5 16.5h15z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-      <path d="M10 8.5v3.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-      <circle cx="10" cy="14.3" r=".95" fill="currentColor" />
-    </svg>
-  ) : (
-    <svg viewBox="0 0 20 20" aria-hidden="true">
-      <circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M10 9v5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="10" cy="6.4" r="1" fill="currentColor" />
-    </svg>
-  )
-}
-
 function KeySentence({ line }: { line: KeyLine }) {
   if (line.tone === 'plain' || line.tone === 'ok') {
     return (
@@ -87,12 +67,7 @@ function KeySentence({ line }: { line: KeyLine }) {
       </p>
     )
   }
-  return (
-    <div className={`key-msg ${line.tone}`} role="status">
-      <Glyph tone={line.tone} />
-      <p><span className="key-msg-title">{line.lead}</span> {line.text}</p>
-    </div>
-  )
+  return <Broken tone={line.tone} title={line.lead} rest={' ' + line.text} />
 }
 
 export function AccountModelsPanel({ below = false }: { below?: boolean }) {
