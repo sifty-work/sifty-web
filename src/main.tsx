@@ -9,6 +9,8 @@ import './polish.css'
 import './profile.css'
 import './signin.css'
 import './phone.css'
+import './menu.css'
+import './models.css'
 import { FlagsProvider } from './state/flags.ts'
 import { Shell } from './views/Shell.tsx'
 
