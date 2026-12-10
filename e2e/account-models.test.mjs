@@ -176,8 +176,8 @@ test('TestYourModelsLimitsShowTheSavedValue', async () => {
   await visit(async (page, state) => {
     const paid = page.getByRole('switch', { name: 'Allow paid bulk work' })
     const limit = page.getByLabel('Daily background call limit')
-    const refusal = page.locator('.refusal')
-    const aboveLimits = page.locator('.refusal + section.band').filter({ hasText: 'Limits' })
+    const refusal = page.locator('.msg.broken')
+    const aboveLimits = page.locator('.msg.broken + section.band').filter({ hasText: 'Limits' })
     await paid.waitFor()
 
     await paid.click()

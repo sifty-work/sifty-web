@@ -119,6 +119,7 @@
 .msg p{margin:0;font-size:14px;line-height:20px;color:var(--ink-2)}
 .msg .t{font-weight:600}
 .msg.broken svg,.msg.broken .t{color:var(--broken-ink)}
+.msg.above{margin:0 0 var(--space-4)}
 .app-busy{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:14px;color:var(--ink-2)}
 
 .app-asm{margin-top:48px}

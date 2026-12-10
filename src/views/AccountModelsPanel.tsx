@@ -4,7 +4,7 @@ import { useAccountModels } from '../state/accountModels.ts'
 import { saveKey, useExtension } from '../state/extension.ts'
 import { OfflineNotice } from './OfflineNotice.tsx'
 import { MenuButton } from './MenuButton.tsx'
-import { Refusal } from './Refusal.tsx'
+import { Broken } from './Broken.tsx'
 import { Band, Row, SettingsHead, Switch } from './SettingsBand.tsx'
 
 type Tone = 'plain' | 'ok' | 'broken' | 'info'
@@ -124,7 +124,7 @@ function Loaded({ choice, below, load, save, saveLimit }: LoadedProps) {
   const provider = choice.providers.find((p) => p.name === choice.provider)
   const label = provider?.label ?? ''
   const models = provider?.models ?? []
-  const refusalFor = (part: Part) => (refusal?.part === part ? { kind: 'failure' as const, text: refusal.text } : null)
+  const refused = (part: Part) => refusal?.part === part && <Broken above title={refusal.text} />
 
   async function change(part: Part, patch: AccountChoicePatch) {
     const text = await save(patch)
@@ -163,7 +163,7 @@ function Loaded({ choice, below, load, save, saveLimit }: LoadedProps) {
     <div className="account-models">
       <SettingsHead title={SENTENCES.title} lead={SENTENCES.lead} below={below} />
 
-      <Refusal note={refusalFor('provider')} />
+      {refused('provider')}
       <Band title="Provider">
         <div className="band-row">
           <MenuButton
@@ -207,7 +207,7 @@ function Loaded({ choice, below, load, save, saveLimit }: LoadedProps) {
         </div>
       </Band>
 
-      <Refusal note={refusalFor('models')} />
+      {refused('models')}
       <Band title="Models">
         <Row label={SENTENCES.checkingVacancies.name} small={SENTENCES.checkingVacancies.about} setting note={cost(choice.modelCheck, 'checkCost')}>
           <MenuButton
@@ -233,7 +233,7 @@ function Loaded({ choice, below, load, save, saveLimit }: LoadedProps) {
         </Row>
       </Band>
 
-      <Refusal note={refusalFor('limits')} />
+      {refused('limits')}
       <Band title="Limits">
         <Row label={SENTENCES.paidBulk.name} setting note={SENTENCES.paidBulk.note}>
           <Switch on={choice.allowPaidBulk} label={SENTENCES.paidBulk.name} onChange={(on) => void change('limits', { allowPaidBulk: on })}>
