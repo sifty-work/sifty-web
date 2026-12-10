@@ -78,7 +78,7 @@ export function MenuButton({ label, value, options, placeholder, onChange, disab
       <button
         type="button"
         ref={button}
-        className={`menu-button-trigger${current < 0 ? ' placeholder' : ''}${mono ? ' mono' : ''}`}
+        className={`menu-button-trigger${current < 0 ? ' placeholder' : ''}${mono && current >= 0 ? ' mono' : ''}`}
         aria-label={`${label}: ${shown}`}
         aria-haspopup="listbox"
         aria-expanded={open}
