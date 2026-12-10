@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { AccountChoice, AccountChoicePatch } from '../api/client.ts'
 import { useAccountModels } from '../state/accountModels.ts'
-import { saveKey, useExtension } from '../state/extension.ts'
+import { saveKey, useExtension, wakeExtension } from '../state/extension.ts'
 import { OfflineNotice } from './OfflineNotice.tsx'
 import { MenuButton } from './MenuButton.tsx'
 import { Broken } from './Broken.tsx'
@@ -118,6 +118,7 @@ function Loaded({ choice, below, load, save, saveLimit }: LoadedProps) {
     if (key === '' || !extension || extension.elsewhere || checking) return
     setTyped('')
     setChecking(true)
+    wakeExtension(extension.id)
     const reply = await saveKey(extension, choice.provider, key)
     if (reply === null) await load()
     setAnswer(reply)
