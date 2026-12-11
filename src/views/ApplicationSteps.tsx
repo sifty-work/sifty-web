@@ -24,11 +24,12 @@ interface Props {
   retrying: boolean
   onRetry: () => void
   held: boolean
-  undo: boolean
+  dismissed: boolean
   employerOpened: boolean
   closed: boolean
   dismiss: boolean
   onAction: (key: string, reason?: string) => void
+  onDismiss: (reason?: string, ticks?: readonly string[]) => void
   onMove: (key: Move) => void
   onLocate: () => Promise<void>
 }
@@ -56,11 +57,11 @@ function Problem({ problem, onRetry }: { problem: { text: string; action: string
   )
 }
 
-export function ApplicationSteps({ counts, words, system, letter, apply, applied, sent, problem, preparing, retrying, onRetry, held, undo, employerOpened, closed, dismiss, onAction, onMove, onLocate }: Props) {
+export function ApplicationSteps({ counts, words, system, letter, apply, applied, sent, problem, preparing, retrying, onRetry, held, dismissed, employerOpened, closed, dismiss, onAction, onDismiss, onMove, onLocate }: Props) {
   const extension = useExtension()
   const url = apply?.url ?? ''
   const shut = closed && !sent
-  const listed = !letter && !shut && extension && hostMatches(extension.hosts, url) ? extension : null
+  const listed = !letter && !shut && !dismissed && extension && hostMatches(extension.hosts, url) ? extension : null
   const auto = listed?.broken ? null : listed
   const notice = useExtensionNotice(extension)
   const filled = filledUrls.has(url)
@@ -84,11 +85,6 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
     setChosen(3)
     setFillError(await fillForm(auto, url))
     setFilling(false)
-  }
-
-  function unmark() {
-    setChosen(fillError ? 2 : filled ? 3 : 1)
-    onMove('undo')
   }
 
   useEffect(() => {
@@ -166,7 +162,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   }
 
   const fillLine = letter ? letter.address : filled ? `Filled on ${name}. Check it there and submit.` : [system, auto ? 'auto-fill' : null].filter(Boolean).join(', ')
-  const live = !sent && !shut
+  const live = !sent && !shut && !dismissed
   const going = live || held
   const outcomeLine = outcome === null ? null : outcome.pressed ? `Submit pressed on ${name}${outcome.at ? ` at ${new Date(outcome.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}. Check the employer's page for the confirmation.` : `Not submitted: ${outcome.reason}`
   const lines = [answersLine(counts, words), fillLine, sent ? (outcome?.pressed ? (system ? `Submitted on ${system}` : 'Submitted') : 'Applied') : outcomeLine]
@@ -174,7 +170,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const titles = ['Answers', letter ? 'E-mail' : 'Form', 'Submission']
 
   let next: { label: string; run: () => void; busy?: boolean; off?: boolean } | null = null
-  if (shut) next = null
+  if (shut || dismissed) next = null
   else if (step === 1) {
     const off = extension === undefined && !letter
     if (auto) next = { label: 'Continue & fill form', run: () => void fill(), busy: filling }
@@ -187,7 +183,6 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const showMail = step === 3 && letter !== null && live
   const showOpen = apply && going && (step === 3 || (step === 2 && auto))
   const showFillAgain = step === 3 && auto && going
-  const showMove = live && applied && outcome?.pressed === true
   const showSearch = step >= 2 && live && apply?.search
   const note = step >= 2 && live && !letter ? apply?.note : undefined
   const shared = note !== undefined && apply?.sharedSearch === true
@@ -199,8 +194,8 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
           <li key={title} className={done(i) ? 'done' : !sent && step === i + 1 ? 'now' : 'wait'} aria-current={!sent && step === i + 1 ? 'step' : undefined}>
             <span className="app-step-n" aria-hidden="true">{done(i) ? '✓' : i + 1}</span>
             <div>
-              <b>{title}</b>
-              {lines[i] && <small role={i === 2 && going && outcome?.pressed === false ? 'alert' : undefined}>{lines[i]}{i === 2 && sent && undo && <> · <button className="app-link app-undo" onClick={unmark}>Not yet?</button></>}</small>}
+              <b>{!sent && step !== i + 1 ? <button type="button" className="app-step-title" onClick={() => setChosen((i + 1) as Step)}>{title}</button> : title}</b>
+              {lines[i] && <small role={i === 2 && going && outcome?.pressed === false ? 'alert' : undefined}>{lines[i]}</small>}
               {i === 0 && retrying && <small role="status">Preparing…</small>}
               {i === 0 && !retrying && preparing && <small className="app-prep" role="status"><span className="app-dot" aria-hidden="true" />{preparing}</small>}
               {i === 0 && !retrying && problem && <Problem problem={problem} onRetry={onRetry} />}
@@ -217,21 +212,20 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
         </p>
       )}
       {shut && <p className="app-next-hint" role="status">The employer closed this posting, so it can't be applied to.</p>}
-      {shut && dismiss && <button className="app-next" onClick={() => onAction('dismiss', 'closed')}>Remove from Shortlist</button>}
+      {shut && dismiss && !dismissed && <button className="app-next" onClick={() => onDismiss('closed')}>Remove from Shortlist</button>}
       {step === 3 && auto && going && counts !== null && counts.assumptions > 0 && <p className="app-next-hint">Confirm the {plural(counts.assumptions, 'assumption', 'assumptions')} first.</p>}
       {step === 3 && auto && going && again && !running && <p className="app-next-hint">Press again to send a second application</p>}
       {notice && going && !extension?.elsewhere && listed && <p className="app-next-hint warn" role="status">{notice}</p>}
       {step === 1 && long && <p className="app-next-hint">Too long for a mail link.</p>}
       {step !== 2 && live && counts !== null && extension === null && apply && !letter && <p className="app-next-hint">Install the Sifty extension to fill it for you.</p>}
       {note && !shared && <p className="app-next-hint" role="status">{note}</p>}
-      {(showMove || showOpen || showFillAgain || showSearch || showMail || (shut && apply)) && (
+      {(showOpen || showFillAgain || showSearch || showMail || (shut && !dismissed && apply)) && (
         <div className="app-step-links">
           {showMail && !long && <button className="app-link" onClick={openMail}>Open in mail</button>}
           {showMail && <button className="app-link" onClick={() => void copyMail()}>Copy</button>}
-          {showMove && <button className="app-link" onClick={() => onMove('applied')}>Move to Applied</button>}
           {showFillAgain && <button className="app-link" disabled={filling} onClick={() => void fill()}>Fill the form again</button>}
           {showOpen && <button className="app-link" onClick={openSite}>{apply.label} ↗</button>}
-          {shut && apply && <button className="app-link" onClick={() => onAction('apply')}>{apply.label} ↗</button>}
+          {shut && !dismissed && apply && <button className="app-link" onClick={() => onAction('apply')}>{apply.label} ↗</button>}
           {showSearch && !shared && <button className="app-link" disabled={locating} onClick={() => void locate()}>{apply.via}</button>}
         </div>
       )}

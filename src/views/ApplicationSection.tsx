@@ -9,6 +9,7 @@ import { AddressField } from './AddressField.tsx'
 import { FactsPanel } from './FactsPanel.tsx'
 import { PasteForm } from './PasteForm.tsx'
 import { Refusal } from './Refusal.tsx'
+import { StageActions } from './ShortlistActions.tsx'
 
 const SOURCES: Record<string, string> = { my_data: 'Your data', qa: 'Q&A', drafted: 'Drafted', user: 'Yours' }
 
@@ -81,9 +82,16 @@ interface Props {
   onLocate: () => Promise<void>
   onRefresh: () => Promise<void>
   onBack: () => void
+  undoable: boolean
+  ticked: readonly string[]
+  onTick: (code: string) => void
+  reasonsOpen: boolean
+  onReasonsOpen: (open: boolean) => void
+  onDismiss: (reason?: string, ticks?: readonly string[]) => void
+  onUndoDismiss: () => void
 }
 
-export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, onLocate, onRefresh, onBack }: Props) {
+export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, onLocate, onRefresh, onBack, undoable, ticked, onTick, reasonsOpen, onReasonsOpen, onDismiss, onUndoDismiss }: Props) {
   const id = vacancy.id
   const { state, retry, save, pick, mark, revise, paste, remove, keepEmail, linkPage } = useApplication(id)
   const facts = useFacts(id)
@@ -207,14 +215,29 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
           applied={actions.find((a) => a.key === 'applied')}
           sent={vacancy.stage === 'applied'}
           held={vacancy.stage === 'applied' && actions.some((a) => a.key === 'apply')}
-          undo={actions.some((a) => a.key === 'undo')}
+          dismissed={vacancy.stage === 'dismissed'}
           employerOpened={employerOpened}
           closed={closed}
           dismiss={actions.some((a) => a.key === 'dismiss')}
           onAction={onAction}
+          onDismiss={onDismiss}
           onMove={onMove}
           onLocate={onLocate}
         />
+        {!(closed && vacancy.stage !== 'applied') && (
+          <StageActions
+            view={vacancy}
+            undoable={undoable}
+            ticked={ticked}
+            onTick={onTick}
+            reasonsOpen={reasonsOpen}
+            onReasonsOpen={onReasonsOpen}
+            onDismiss={onDismiss}
+            onUndoDismiss={onUndoDismiss}
+            onAction={onAction}
+            onMove={onMove}
+          />
+        )}
         <FactsPanel items={facts.items} refusal={facts.refusal} onDelete={(said) => void facts.remove(said)} onChange={facts.change} />
       </aside>
     </div>

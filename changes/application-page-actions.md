@@ -1,0 +1,1 @@
+- The Application page has the vacancy's stage actions — I've applied, Not for me with its reasons, Not applied yet — and any step opens by pressing its title; a vacancy moves to Applied only after the form is sent or by I've applied.

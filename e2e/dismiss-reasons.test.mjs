@@ -31,6 +31,7 @@ const withoutMarks = (view) => {
   for (const action of copy.actions) delete action.marks
   return copy
 }
+const APPLICATION = { action: '', email: '', fields: [], state: 'ready', system: 'page', text: '' }
 const sent = (from, to, extra = {}) => ({ profile: 1, from, to, includeUnlisted: false, ...extra })
 
 function answers(state, method, path, params, body) {
@@ -55,6 +56,8 @@ function answers(state, method, path, params, body) {
     return { counts: COUNTS, empty: 'No roles', matching: rows.length, profile: 1, rows, sourceCounts: [], total: rows.length }
   }
   if (route === `GET /api/vacancies/${number}`) return state.views.get(number)
+  if (route === `GET /api/vacancies/${number}/application`) return state.views.has(number) ? APPLICATION : 404
+  if (route === 'GET /api/said') return { items: [] }
   if (route === `POST /api/vacancies/${number}/decision`) {
     state.posted.push(body)
     if (state.refuse) return [422, { error: 'The server refused this decision.' }]
@@ -402,4 +405,46 @@ test('TestDismissReasonsPanel history status', () => {
       'Analyst 9 applied in November',
     ])
   })
+})
+
+const applicationPage = (page) => page.getByRole('heading', { name: 'Application', level: 1, exact: true })
+const applicationReasons = (page) => page.locator('.app-page .overview-side .rc-panel')
+
+test('TestDismissReasonsPanel Application page sends one decision', async () => {
+  await visit([role(SHORTLIST, 1, 'Staff Engineer')], async (page, state) => {
+    await open(page, 'Staff Engineer', 'Shortlist')
+    await page.getByRole('button', { name: 'Apply →' }).click()
+    await applicationPage(page).waitFor()
+    await applicationReasons(page).waitFor()
+    assert.equal(await page.locator('.rc-panel').count(), 1)
+    assert.equal(await applicationReasons(page).locator('kbd').count(), 0)
+    assert.deepEqual(await ticked(page), ['Title', 'Terms'])
+    assert.equal(state.posted.length, 0)
+
+    await toggle(page, 'Terms')
+    await toggle(page, 'Closed or outdated')
+    assert.deepEqual(await ticked(page), ['Title', 'Closed or outdated'])
+    await settle(page)
+    assert.equal(state.posted.length, 0)
+
+    await notForMe(page).click()
+    assert.deepEqual(await posted(state, 1), [sent('shortlist', 'dismissed', { reasons: ['title', codeOf(SHORTLIST, 'Closed or outdated')], outcome: 'adjusted' })])
+    await settle(page)
+    assert.equal(state.posted.length, 1)
+    await applicationPage(page).waitFor()
+  })
+
+  await visit([role(SHORTLIST, 1, 'Staff Engineer')], async (page, state) => {
+    await open(page, 'Staff Engineer', 'Shortlist', true)
+    await page.getByRole('button', { name: 'Apply →' }).click()
+    await applicationPage(page).waitFor()
+    await notForMe(page).waitFor()
+    assert.equal(await page.getByRole('checkbox').count(), 0)
+    assert.equal(state.posted.length, 0)
+
+    await notForMe(page).click()
+    assert.deepEqual(await posted(state, 1), [sent('shortlist', 'dismissed')])
+    await settle(page)
+    assert.equal(state.posted.length, 1)
+  }, { width: 390 })
 })

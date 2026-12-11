@@ -34,6 +34,18 @@ function clear(names = ['vacancy', 'profile', 'search', 'apply']) {
   history.replaceState(history.state, '', location.pathname + (rest ? `?${rest}` : '') + location.hash)
 }
 
+export function showApplying(id: number | null) {
+  if (id === null) {
+    if (new URLSearchParams(location.search).has('apply')) clear(['vacancy', 'profile', 'apply'])
+    return
+  }
+  const query = new URLSearchParams(location.search)
+  query.delete('profile')
+  query.set('vacancy', String(id))
+  query.set('apply', '1')
+  history.replaceState(history.state, '', `${location.pathname}?${query.toString()}${location.hash}`)
+}
+
 export function takeSettings(open: (panel: string) => void) {
   const panel = new URLSearchParams(location.search).get('settings')
   if (panel) { clear(['settings']); open(panel) }

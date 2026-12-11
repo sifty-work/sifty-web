@@ -23,6 +23,7 @@ import {
 } from '../api/client.ts'
 import { installActionShortcuts, installNavShortcuts } from '../keyboard.ts'
 import { AdminContext } from '../state/accounts.ts'
+import { showApplying } from '../state/arrival.ts'
 import { ExtensionIdContext, wakeExtension } from '../state/extension.ts'
 import { ReturnedRow, SessionDecision } from '../state/decisions.ts'
 import { announce, failure, retract, type Note, silent } from '../state/messages.ts'
@@ -37,7 +38,8 @@ import { PhoneVacancy } from './PhoneVacancy.tsx'
 import { Sheet } from './Sheet.tsx'
 import { type SwipeSide, useSwipe } from './Swipe.tsx'
 import { decisionOf, type MarkedDecision, predicted } from './ReasonChecks.tsx'
-import { ACTIONS, VacancyPage } from './VacancyPage.tsx'
+import { ACTIONS } from './ActionButton.tsx'
+import { VacancyPage } from './VacancyPage.tsx'
 import type { Move } from './ApplicationSteps.tsx'
 import { VacancyRow } from './VacancyRow.tsx'
 
@@ -137,6 +139,8 @@ export function InboxList({
   const [reasonsOpen, setReasonsOpen] = useState(false)
   const [tickState, setTickState] = useState<{ id: number; codes: string[] } | null>(null)
   const [openedIds, setOpenedIds] = useState<Set<number>>(new Set())
+  const [applyingId, setApplyingId] = useState<number | null>(null)
+  const [pageDismiss, setPageDismiss] = useState<{ id: number; from: DecisionRequest['from']; to: DecisionRequest['to'] } | null>(null)
   const [deleteDialogSaving, setDeleteDialogSaving] = useState(false)
   const [deleteDialogNote, setDeleteDialogNote] = useState<Note | null>(null)
   const [profileDetail, setProfileDetail] = useState<ProfileDetailResp | null>(null)
@@ -223,6 +227,7 @@ export function InboxList({
 
   const openRow = useCallback(
     (id: number) => {
+      if (selectedIdRef.current !== id) setApplyingId(null)
       selectedIdRef.current = id
       setSelectedId(id)
       setPageView(null)
@@ -311,6 +316,10 @@ export function InboxList({
     onWantedHandled?.()
   }, [wantedId, loading, listNote, displayRows, selectRow, openRow, onWantedHandled])
 
+  useEffect(() => {
+    showApplying(applyingId)
+  }, [applyingId])
+
   const selectAfterRemoval = useCallback(
     (gone: (row: VacancyRowData) => boolean) => {
       const idx = displayRows.findIndex(gone)
@@ -361,16 +370,47 @@ export function InboxList({
     }
   }
 
-  async function move(key: Move) {
+  async function move(key: Move | 'dismiss', reason?: string, ticks?: readonly string[]) {
     if (movingRef.current || !pageView || profile === null) return
     movingRef.current = true
-    const id = pageView.id
+    const { id, stage: from } = pageView
+    const action = pageView.actions?.find((a) => a.key === key)
+    const marked = ticks && action?.marks ? decisionOf(action.marks, ticks) : undefined
     try {
       if (key === 'confirm') await postDecision(id, { profile, from: 'applied', to: 'applied', includeUnlisted: filters.includeUnlisted })
-      else await handleAction(key, undefined, undefined, { stay: true })
-      keepIfOpen(await getVacancy(id, profile))
+      else await handleAction(key, reason, undefined, { stay: true, marked })
+      const fresh = await getVacancy(id, profile)
+      keepIfOpen(fresh)
+      if (key === 'dismiss' && action?.to && fresh.stage === action.to) setPageDismiss({ id, from, to: action.to })
     } catch (err) {
       announce(failure(err instanceof ServerError ? err : null, 'Could not update the vacancy'), 'vacancy-action')
+    } finally {
+      movingRef.current = false
+    }
+  }
+
+  async function reverse(id: number, from: DecisionRequest['from'], to: DecisionRequest['to'], then: () => void | Promise<void>) {
+    if (profile === null) return
+    try {
+      onCounts?.((await postDecision(id, { profile, from: to, to: from, includeUnlisted: filters.includeUnlisted })).counts)
+      setBlockCount((n) => n + 1)
+      openedByIdRef.current = id
+      await then()
+    } catch (err) {
+      announce(failure(err instanceof ServerError ? err : null, 'Could not undo decision'), 'vacancy-action')
+    }
+  }
+
+  async function undoPageDismiss() {
+    if (movingRef.current || !pageView || profile === null || pageDismiss?.id !== pageView.id) return
+    movingRef.current = true
+    const { id, from, to } = pageDismiss
+    retract('vacancy-action')
+    try {
+      await reverse(id, from, to, async () => {
+        setPageDismiss(null)
+        keepIfOpen(await getVacancy(id, profile))
+      })
     } finally {
       movingRef.current = false
     }
@@ -491,15 +531,7 @@ export function InboxList({
       selectRow(id)
       return
     }
-    if (profile === null) return
-    try {
-      onCounts?.((await postDecision(id, { profile, from: to, to: from, includeUnlisted: filters.includeUnlisted })).counts)
-      setBlockCount((n) => n + 1)
-      openedByIdRef.current = id
-      openRow(id)
-    } catch (err) {
-      announce(failure(err instanceof ServerError ? err : null, 'Could not undo decision'), 'vacancy-action')
-    }
+    await reverse(id, from, to, () => openRow(id))
   }
   undoRef.current = undoSwipe
 
@@ -585,6 +617,7 @@ export function InboxList({
   useEffect(() => {
     return installActionShortcuts((code, e) => {
       if (dialogOpen || (view && view !== 'vacancy') || !pageView) return false
+      if (applyingId === pageView.id) return false
       if (sessionDecisions.get(pageView.id) != null) return false
       if (!view && shownMarks && pageView.actions?.some((a) => a.key === 'dismiss' && !a.disabled)) {
         const digit = /^Digit([1-9])$/.exec(code)
@@ -598,7 +631,13 @@ export function InboxList({
       handleActionRef.current(key)
       return true
     })
-  }, [pageView, sessionDecisions, dialogOpen, view, shownMarks, ticked])
+  }, [pageView, sessionDecisions, dialogOpen, view, shownMarks, ticked, applyingId])
+
+  useEffect(() => {
+    if (applyId == null || pageView?.id !== applyId) return
+    setApplyingId(applyId)
+    onApplyHandled?.()
+  }, [applyId, pageView?.id, onApplyHandled])
 
   const phoneOpen = displayRows.filter((r) => !sessionDecisions.has(r.id))
   const phoneAt = phoneOpen.findIndex((r) => r.id === selectedId)
@@ -624,7 +663,7 @@ export function InboxList({
     if (next) selectRow(next.id)
   }, [loadingMore, rows, sessionDecisions, selectRow])
 
-  const swipeOn = view === 'vacancy' && pageView !== null && !sessionDecisions.has(pageView.id)
+  const swipeOn = view === 'vacancy' && pageView !== null && !sessionDecisions.has(pageView.id) && applyingId !== pageView.id
   const side = (key: string, label: string, said: string, tone: 'no' | 'yes', hand?: 'left' | 'right'): SwipeSide | undefined =>
     swipeOn && pageView?.actions?.some((a) => a.key === key && !a.disabled)
       ? { label, tone, go: () => { if (hand) { rememberSwipe(hand); setHint((h) => ({ ...h, [hand]: false })) } void handleAction(key, '', said) } }
@@ -778,9 +817,13 @@ export function InboxList({
               onCheckRetry={handleCheckRetry}
               onLocate={handleLocate}
               onRefresh={() => reloadOpen(shownView.id)}
-              apply={applyId === shownView.id}
-              onApplied={() => onApplyHandled?.()}
               onOpenRole={(id, roleStage) => onOpenRole?.(id, roleStage)}
+              applying={applyingId === shownView.id}
+              onApply={() => setApplyingId(shownView.id)}
+              onBack={() => setApplyingId(null)}
+              onDismiss={(reason, ticks) => void move('dismiss', reason, ticks)}
+              onUndoDismiss={() => void undoPageDismiss()}
+              undoable={pageDismiss?.id === shownView.id && shownView.stage === 'dismissed'}
             /></div>
           ) : loading || listNote || displayRows.length > 0 ? null : (
             <div className="empty">

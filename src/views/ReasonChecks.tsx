@@ -22,7 +22,7 @@ export function decisionOf(marks: readonly VacancyMark[], ticked: readonly strin
 interface Props {
   marks: VacancyMark[]
   ticked: readonly string[]
-  hint: string
+  hint?: string
   onTick: (code: string) => void
   onSubmit: () => void
 }
@@ -52,14 +52,14 @@ export function ReasonChecks({ marks, ticked, hint, onTick, onSubmit }: Props) {
                     <span className="rc-label" title={mark.tip}>{mark.label}</span>
                     {mark.why && <> <span className="rc-why">{mark.why}</span></>}
                   </span>
-                  <kbd aria-hidden="true">{i + 1}</kbd>
+                  {hint !== undefined && <kbd aria-hidden="true">{i + 1}</kbd>}
                 </label>
               </li>
             )
           })}
         </ul>
       </fieldset>
-      <button type="button" className="ov-btn rc-submit" onClick={onSubmit}>Not for me<kbd className="light">{hint}</kbd></button>
+      <button type="button" className="ov-btn rc-submit" onClick={onSubmit}>Not for me{hint !== undefined && <kbd className="light">{hint}</kbd>}</button>
     </div>
   )
 }
