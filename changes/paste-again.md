@@ -1,0 +1,1 @@
+- Fixed: the Paste field is empty again after a paste, ready for the next one, while the stored questions stay shown.

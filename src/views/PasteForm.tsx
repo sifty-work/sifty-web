@@ -22,7 +22,9 @@ export function PasteForm({ employerUrl, onPaste }: Props) {
     setText(pasted)
     setBusy(true)
     setError(null)
-    setError(await onPaste(pasted))
+    const result = await onPaste(pasted)
+    setError(result)
+    if (result === null) setText('')
     setBusy(false)
   }
 
