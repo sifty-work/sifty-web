@@ -54,5 +54,5 @@ export function useAccountModels() {
     return save({ dailyLimit: value })
   }, [save])
 
-  return { state, load, save, saveLimit }
+  return { state, save, saveLimit }
 }

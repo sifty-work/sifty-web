@@ -172,14 +172,18 @@ export async function submitStatus(extension: Extension, url: string): Promise<S
 }
 
 export type KeyState = 'working' | 'refused' | 'waiting'
+export type KeySave = KeyState | 'not-kept' | 'older'
 
-export async function saveKey(extension: Extension, provider: string, key: string): Promise<KeyState | null> {
+export const keptKey = (outcome: KeySave): outcome is KeyState => outcome !== 'not-kept' && outcome !== 'older'
+
+export async function saveKey(extension: Extension, provider: string, key: string): Promise<KeySave> {
   try {
-    const reply = (await send(extension.id, { kind: 'save-key', provider, key }, SAVE_KEY_TIMEOUT_MS)) as { state?: unknown } | undefined
+    const reply = (await send(extension.id, { kind: 'save-key', provider, key }, SAVE_KEY_TIMEOUT_MS)) as { state?: unknown; error?: unknown } | undefined
     const state = reply?.state
-    return state === 'working' || state === 'refused' || state === 'waiting' ? state : null
+    if (state === 'working' || state === 'refused' || state === 'waiting') return state
+    return reply?.error === 'refused' ? 'older' : 'not-kept'
   } catch {
-    return null
+    return 'not-kept'
   }
 }
 

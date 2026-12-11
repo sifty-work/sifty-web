@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { AccountChoice, AccountChoicePatch } from '../api/client.ts'
 import { useAccountModels } from '../state/accountModels.ts'
-import { adoptThisSifty, saveKey, useExtension, wakeExtension } from '../state/extension.ts'
+import { adoptThisSifty, keptKey, saveKey, useExtension, wakeExtension } from '../state/extension.ts'
 import { OfflineNotice } from './OfflineNotice.tsx'
 import { MenuButton } from './MenuButton.tsx'
 import { Broken } from './Broken.tsx'
@@ -53,6 +53,16 @@ const SENTENCES = {
       lead: `${provider} asked Sifty to slow down.`,
       text: 'Background work starts again within ten minutes; what you start yourself still runs.',
     }),
+    'not-kept': (): KeyLine => ({
+      tone: 'broken',
+      lead: 'The Sifty extension did not keep the key.',
+      text: 'Save the key again.',
+    }),
+    older: (): KeyLine => ({
+      tone: 'broken',
+      lead: 'The Sifty extension did not keep the key.',
+      text: 'It is older than this Sifty: update it, then save the key again.',
+    }),
   } as Record<string, (provider: string) => KeyLine>,
 }
 
@@ -71,21 +81,20 @@ function KeySentence({ line }: { line: KeyLine }) {
 }
 
 export function AccountModelsPanel({ below = false }: { below?: boolean }) {
-  const { state, load, save, saveLimit } = useAccountModels()
+  const { state, save, saveLimit } = useAccountModels()
   if (state.status === 'loading') return <p className="muted">Loading…</p>
   if (state.status === 'offline') return <OfflineNotice />
-  return <Loaded choice={state.choice} below={below} load={load} save={save} saveLimit={saveLimit} />
+  return <Loaded choice={state.choice} below={below} save={save} saveLimit={saveLimit} />
 }
 
 interface LoadedProps {
   choice: AccountChoice
   below: boolean
-  load: () => Promise<void>
   save: (patch: AccountChoicePatch) => Promise<string | null>
   saveLimit: (text: string) => Promise<string | null>
 }
 
-function Loaded({ choice, below, load, save, saveLimit }: LoadedProps) {
+function Loaded({ choice, below, save, saveLimit }: LoadedProps) {
   const extension = useExtension()
   const [refusal, setRefusal] = useState<{ part: Part; text: string } | null>(null)
   const [limit, setLimit] = useState(String(choice.dailyLimit))
@@ -117,11 +126,10 @@ function Loaded({ choice, below, load, save, saveLimit }: LoadedProps) {
     e.preventDefault()
     const key = typed.trim()
     if (key === '' || !extension || extension.elsewhere || checking) return
-    setTyped('')
     setChecking(true)
     wakeExtension(extension.id)
     const reply = await saveKey(extension, choice.provider, key)
-    if (reply === null) await load()
+    if (keptKey(reply)) setTyped('')
     setAnswer(reply)
     setChecking(false)
   }

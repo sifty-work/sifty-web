@@ -157,8 +157,8 @@ test('TestSaveKeyReachesOnlyTheExtension', async () => {
     await field.fill(KEY)
     await page.getByRole('button', { name: 'Save key' }).click()
 
-    assert.equal(await field.inputValue(), '')
     await page.getByText('Checking your key…').waitFor()
+    assert.equal(await field.inputValue(), KEY)
     assert.equal(await field.isDisabled(), true)
     assert.equal(await page.getByRole('button', { name: 'Save key' }).isDisabled(), true)
     assert.deepEqual(await page.evaluate(() => window.__sent), [{ kind: 'save-key', provider: 'anthropic', key: KEY }])
@@ -177,6 +177,46 @@ test('TestSaveKeyReachesOnlyTheExtension', async () => {
     await page.getByLabel('Your Anthropic key').waitFor()
     assert.equal(await page.getByLabel('Your Anthropic key').inputValue(), '')
     assert.ok(!state.seen.some((request) => request.includes(KEY)), 'the key reached a request to Sifty after the reload')
+  })
+})
+
+test('TestSaveKeyTheExtensionDidNotKeep', async () => {
+  await visit(async (page, state) => {
+    const field = page.getByLabel('Your Anthropic key')
+    const save = page.getByRole('button', { name: 'Save key' })
+    const lead = page.getByText('The Sifty extension did not keep the key.', { exact: true })
+    const again = page.getByText(/Save the key again\./)
+    const older = page.getByText(/It is older than this Sifty: update it, then save the key again\./)
+    await field.waitFor()
+    await field.fill(KEY)
+
+    await save.click()
+    await page.getByText('Checking your key…').waitFor()
+    await page.evaluate(() => window.__answer({ error: 'failed' }))
+    await lead.waitFor()
+    await again.waitFor()
+    assert.equal(await field.inputValue(), KEY)
+    assert.equal(await field.isEnabled(), true)
+    assert.equal(await page.getByText(/No key yet/).count(), 0)
+
+    await save.click()
+    await page.getByText('Checking your key…').waitFor()
+    await page.evaluate(() => window.__answer({ error: 'refused' }))
+    await older.waitFor()
+    await lead.waitFor()
+    assert.equal(await again.count(), 0)
+    assert.equal(await field.inputValue(), KEY)
+
+    await save.click()
+    await page.getByText('Checking your key…').waitFor()
+    await page.evaluate(() => window.__answer({ state: 'working' }))
+    await page.getByText('Your Anthropic key works.').waitFor()
+    assert.equal(await field.inputValue(), '')
+    assert.equal(await lead.count(), 0)
+
+    const message = { kind: 'save-key', provider: 'anthropic', key: KEY }
+    assert.deepEqual(await page.evaluate(() => window.__sent), [message, message, message])
+    assert.ok(!state.seen.some((request) => request.includes(KEY)), 'the key reached a request to Sifty')
   })
 })
 
