@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { getSession, SIGN_IN_TEXT, type Session, OfflineError, setUnauthorizedHandler, signOut, triggerCollect, VacancyCounts } from '../api/client.ts'
 import { AdminContext } from '../state/accounts.ts'
-import { addressed, arrive, readArrival } from '../state/arrival.ts'
+import { addressed, arrive, readArrival, takeSettings } from '../state/arrival.ts'
 import { ExtensionIdContext } from '../state/extension.ts'
 import { announce, describe, failure, silent } from '../state/messages.ts'
 import { FlagsContext } from '../state/flags.ts'
@@ -193,6 +193,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
 
   useEffect(() => {
     if (arrival) void arrive(arrival, (id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }, openRole)
+    takeSettings(openSettings)
   }, [])
 
   function switchMainTab(tab: MainTab) {

@@ -1,0 +1,24 @@
+.settings-head.below{margin-top:calc(var(--space-12) * 2)}
+.settings-head.below h2{margin:0;font:var(--text-title);letter-spacing:-.01em;color:var(--ink)}
+.account-models .band-rows{display:grid;gap:var(--space-3)}
+.account-models .band-row{align-items:flex-start;min-height:var(--space-10)}
+.account-models :is(.band-about h2,.band-label strong,.band-note,.key-body){padding-top:calc((var(--space-10) - 1lh) / 2)}
+.account-models .band-note{font:var(--text-ui);font-weight:400;color:var(--ink-3)}
+.account-models .band-label small{margin-top:calc(var(--space-1) / 2);font:var(--text-small)}
+.account-models .s-switch{min-height:var(--space-10)}
+.account-models .key-body{display:grid;gap:var(--space-3);justify-items:start;min-width:0;font:var(--text-body)}
+.account-models .key-line{display:flex;gap:var(--space-2);margin:0;max-width:620px;color:var(--ink-2)}
+.account-models .key-line.ok{color:var(--ink)}
+.account-models .key-yes{color:var(--accent-strong);font-weight:600}
+.account-models .key-body .msg{grid-template-columns:20px minmax(0,1fr);margin:0;max-width:620px}
+.account-models .key-body .msg svg{width:18px;height:18px;margin-top:var(--space-1)}
+.account-models .key-body .msg p{font:inherit}
+.account-models .key-install{margin:0;max-width:620px;font-weight:500;color:var(--ink)}
+.account-models .key-form{display:flex;align-items:center;gap:var(--space-2);max-width:100%}
+.account-models .key-form input{width:360px;max-width:100%;min-height:var(--space-10);padding:0 var(--space-3);border-radius:var(--radius-md);background:var(--band);font:var(--text-count);color:var(--ink);-webkit-text-security:disc}
+.account-models .key-form input::placeholder{font:var(--text-ui);font-weight:400;color:var(--ink-4)}
+.account-models .key-form button{min-height:var(--space-10);padding:0 var(--space-4);border-radius:var(--radius-md);font:var(--text-ui)}
+.account-models .key-form button:not(.primary){background:var(--tag)}
+.account-models .key-form button:disabled{color:var(--ink-4)}
+.account-models .limit-input{width:88px;min-height:var(--space-10);padding:0 var(--space-3);border-radius:var(--radius-md);background:var(--band);font:var(--text-count);color:var(--ink)}
+.account-models .s-state{min-width:var(--space-6);font-weight:400;color:var(--ink-3)}

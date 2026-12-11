@@ -1238,8 +1238,15 @@ export interface components {
             login: string;
             you: boolean;
         };
+        AccountModel: {
+            answersCost: string;
+            checkCost: string;
+            name: string;
+            recommended: boolean;
+        };
         AccountProvider: {
-            models: string[];
+            label: string;
+            models: components["schemas"]["AccountModel"][];
             name: string;
         };
         Action: {

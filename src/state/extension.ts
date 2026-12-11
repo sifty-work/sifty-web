@@ -15,6 +15,7 @@ interface Runtime {
 }
 
 const PING_TIMEOUT_MS = 1000
+const SAVE_KEY_TIMEOUT_MS = 30000
 
 const FILL_ERRORS: Record<string, string> = {
   inject: "Sifty could not fill this page. Open it and use the extension's button.",
@@ -162,6 +163,23 @@ export async function submitStatus(extension: Extension, url: string): Promise<S
   } catch {
     return null
   }
+}
+
+export type KeyState = 'working' | 'refused' | 'waiting'
+
+export async function saveKey(extension: Extension, provider: string, key: string): Promise<KeyState | null> {
+  try {
+    const reply = (await send(extension.id, { kind: 'save-key', provider, key }, SAVE_KEY_TIMEOUT_MS)) as { state?: unknown } | undefined
+    const state = reply?.state
+    return state === 'working' || state === 'refused' || state === 'waiting' ? state : null
+  } catch {
+    return null
+  }
+}
+
+export function wakeExtension(id: string | undefined): void {
+  if (!id) return
+  void send(id, { kind: 'wake' }).catch(() => undefined)
 }
 
 export type FormAnswers = {
