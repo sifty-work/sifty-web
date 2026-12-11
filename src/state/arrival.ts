@@ -26,16 +26,11 @@ function whole(text: string | null): number | null {
   return text !== null && /^[1-9]\d*$/.test(text) ? Number(text) : null
 }
 
-function clear(names = ['vacancy', 'profile', 'search']) {
+function clear() {
   const query = new URLSearchParams(location.search)
-  for (const name of names) query.delete(name)
+  for (const name of ['vacancy', 'profile', 'search']) query.delete(name)
   const rest = query.toString()
   history.replaceState(history.state, '', location.pathname + (rest ? `?${rest}` : '') + location.hash)
-}
-
-export function takeSettings(open: (panel: string) => void) {
-  const panel = new URLSearchParams(location.search).get('settings')
-  if (panel) { clear(['settings']); open(panel) }
 }
 
 export async function arrive(arrival: Arrival, onSwitch: (id: number) => void, open: (id: number, stage: string) => void) {

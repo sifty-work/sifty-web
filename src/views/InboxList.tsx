@@ -23,7 +23,6 @@ import {
 } from '../api/client.ts'
 import { installActionShortcuts, installNavShortcuts } from '../keyboard.ts'
 import { AdminContext } from '../state/accounts.ts'
-import { ExtensionIdContext, wakeExtension } from '../state/extension.ts'
 import { ReturnedRow, SessionDecision } from '../state/decisions.ts'
 import { announce, failure, retract, type Note, silent } from '../state/messages.ts'
 import { rememberSwipe, swipedBefore, useViewRefresh, useVacancies } from '../state/vacancies.ts'
@@ -101,7 +100,6 @@ export function InboxList({
   onEditProfile,
 }: Props) {
   const admin = useContext(AdminContext)
-  const extensionId = useContext(ExtensionIdContext)
   const [blockCount, setBlockCount] = useState(0)
   const {
     state, query, setQuery, filters, setFilters, unread, setUnread, sort, setSort, resetAll, loadMore, loadingMore,
@@ -455,7 +453,6 @@ export function InboxList({
       selectAfterRemoval((r) => r.id === id)
     }
 
-    if (to === 'shortlist') wakeExtension(extensionId)
     try {
       onCounts?.((await postDecision(id, { profile, from, to, reason: reason as DismissReason | undefined, includeUnlisted: filters.includeUnlisted, ...how.marked })).counts)
       if (said) announce({ kind: 'report', text: `${said} · ${company}` }, 'swipe', { label: 'Undo', onClick: () => void undoRef.current(id, from, to) })

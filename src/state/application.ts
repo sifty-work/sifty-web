@@ -5,7 +5,6 @@ import {
   type ApplicationField, type ApplicationView, type ProviderView, type ReviseRequest, type ReviseResponse, type SaidItem, type SaidPatch,
 } from '../api/client.ts'
 import { AdminContext } from './accounts.ts'
-import { ExtensionIdContext, wakeExtension } from './extension.ts'
 import { announce, describe, failure, retract } from './messages.ts'
 
 export type ApplicationState =
@@ -23,7 +22,6 @@ export function useApplication(id: number) {
   const [state, setState] = useState<ApplicationState>({ status: 'loading' })
   const latest = useRef(0)
   const loaded = useRef(false)
-  const extensionId = useContext(ExtensionIdContext)
 
   const reload = useCallback(async () => {
     const mine = ++latest.current
@@ -56,7 +54,6 @@ export function useApplication(id: number) {
   }, [busy, state, reload])
 
   const retry = useCallback(async () => {
-    wakeExtension(extensionId)
     try {
       const view = await retryApplication(id)
       latest.current++
@@ -64,7 +61,7 @@ export function useApplication(id: number) {
     } catch (err) {
       announce(failure(err instanceof ServerError ? err : null, 'Could not retry the preparation'), 'application')
     }
-  }, [id, extensionId])
+  }, [id])
 
   const commit = useCallback(async (call: () => Promise<ApplicationView>, fallback: string): Promise<string | null> => {
     try {
@@ -94,7 +91,6 @@ export function useApplication(id: number) {
     commit(() => markApplicationReady(id, field, ready, revision), 'Could not mark the answer'), [id, commit])
 
   const revise = useCallback(async (field: string, req: ReviseRequest): Promise<ReviseResponse | string> => {
-    wakeExtension(extensionId)
     try {
       const reply = await reviseApplicationField(id, field, req)
       latest.current++
@@ -107,11 +103,10 @@ export function useApplication(id: number) {
       }
       return errorText(err, 'The model could not answer')
     }
-  }, [id, reload, extensionId])
+  }, [id, reload])
 
   const paste = useCallback(async (text: string): Promise<string | null> => {
     let found
-    wakeExtension(extensionId)
     try {
       found = await findPastedQuestions(id, text)
     } catch (err) {
@@ -119,7 +114,7 @@ export function useApplication(id: number) {
     }
     if (found.length === 0) return NO_QUESTIONS
     return commit(() => submitPastedQuestions(id, found), 'Could not use the questions')
-  }, [id, commit, extensionId])
+  }, [id, commit])
 
   const remove = useCallback((key: string) =>
     commit(() => removeApplicationField(id, key), 'Could not remove the question'), [id, commit])

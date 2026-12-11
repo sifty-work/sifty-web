@@ -7,7 +7,6 @@ import { type UseRemoteResult } from '../state/work.ts'
 import { announce, failure, retract, type Note } from '../state/messages.ts'
 import { Icon } from './Icon.tsx'
 import { Refusal } from './Refusal.tsx'
-import { AccountModelsPanel } from './AccountModelsPanel.tsx'
 import { AccountsPanel, WaitlistPanel } from './AccountsPanel.tsx'
 import { FeaturesPanel } from './FeaturesPanel.tsx'
 import { AdvancedPanel } from './AdvancedPanel.tsx'
@@ -138,7 +137,7 @@ export function SourcesPage({ startPanel, opened, section, status, applyStatus, 
     {
       title: 'Sifty',
       panels: [
-        { id: 'models', label: 'Models', body: <><ModelsPanel /><AccountModelsPanel below /></> },
+        { id: 'models', label: 'Models', body: <ModelsPanel /> },
         { id: 'vacancy-page', label: 'Vacancy page', body: <VacancyPagePanel /> },
         browser,
       ],
@@ -165,8 +164,7 @@ export function SourcesPage({ startPanel, opened, section, status, applyStatus, 
       ],
     },
   ]
-  const mine = { id: 'models', label: 'Models', body: <AccountModelsPanel /> }
-  const groups = admin ? everything : [{ title: 'Collection', panels: [exclusions] }, { title: 'Sifty', panels: [mine, browser] }]
+  const groups = admin ? everything : [{ title: 'Collection', panels: [exclusions] }, { title: 'Sifty', panels: [browser] }]
   const panels = groups.flatMap((g) => g.panels)
   const active = panels.find((p) => p.id === nav) ?? panels[0]
 
