@@ -1,0 +1,1 @@
+- On a vacancy's Application page with no employer page, "Add the employer's page" takes the page's address, reads it with "Checking the page…" and shows the server's refusal under the field; opening Sifty from the extension's "Continue in Sifty ↗" now opens that vacancy's Application page.

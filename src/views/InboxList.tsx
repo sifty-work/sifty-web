@@ -74,6 +74,8 @@ interface Props {
   onArchiveTab?: (tab: string) => void
   profile?: number | null
   wantedId?: number | null
+  applyId?: number | null
+  onApplyHandled?: () => void
   onOpenRole?: (id: number, stage: string) => void
   onWantedHandled?: () => void
   view?: 'list' | 'vacancy' | 'hidden'
@@ -92,6 +94,8 @@ export function InboxList({
   onArchiveTab,
   profile: profileProp,
   wantedId,
+  applyId,
+  onApplyHandled,
   onOpenRole,
   onWantedHandled,
   view,
@@ -773,6 +777,9 @@ export function InboxList({
               onSkillDecision={handleSkillDecision}
               onCheckRetry={handleCheckRetry}
               onLocate={handleLocate}
+              onRefresh={() => reloadOpen(shownView.id)}
+              apply={applyId === shownView.id}
+              onApplied={() => onApplyHandled?.()}
               onOpenRole={(id, roleStage) => onOpenRole?.(id, roleStage)}
             /></div>
           ) : loading || listNote || displayRows.length > 0 ? null : (

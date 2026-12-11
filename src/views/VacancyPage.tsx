@@ -54,14 +54,22 @@ interface Props {
   onSkillDecision: (answer: SkillAnswer) => Promise<void>
   onCheckRetry: () => Promise<void>
   onLocate: () => Promise<void>
+  onRefresh: () => Promise<void>
+  apply: boolean
+  onApplied: () => void
   onOpenRole: (id: number, stage: CompanyRole['stage']) => void
 }
 
-export function VacancyPage({ view, sessionDecision, onAction, onMove, employerOpened, reasonsOpen, onReasonsOpen, ticked, onTick, onNotForMe, onUndoDecision, onSkillDecision, onCheckRetry, onLocate, onOpenRole }: Props) {
+export function VacancyPage({ view, sessionDecision, onAction, onMove, employerOpened, reasonsOpen, onReasonsOpen, ticked, onTick, onNotForMe, onUndoDecision, onSkillDecision, onCheckRetry, onLocate, onRefresh, apply, onApplied, onOpenRole }: Props) {
   const [applyingId, setApplyingId] = useState<number | null>(null)
   const canApply = view.stage === 'shortlist' || view.stage === 'applied'
 
   useEffect(() => { onReasonsOpen(false) }, [view.id, onReasonsOpen])
+  useEffect(() => {
+    if (!apply) return
+    if (canApply) setApplyingId(view.id)
+    onApplied()
+  }, [apply, canApply, view.id, onApplied])
 
   if (canApply && applyingId === view.id) {
     return (
@@ -72,6 +80,7 @@ export function VacancyPage({ view, sessionDecision, onAction, onMove, employerO
         onAction={onAction}
         onMove={onMove}
         onLocate={onLocate}
+        onRefresh={onRefresh}
         onBack={() => setApplyingId(null)}
       />
     )

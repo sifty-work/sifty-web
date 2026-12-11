@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import {
-  deleteSaid, findPastedQuestions, getApplication, getModels, getSaid, markApplicationReady, OfflineError, patchApplicationField, patchModels, patchSaid, pickApplicationVersion,
+  addEmployerPage, deleteSaid, findPastedQuestions, getApplication, getModels, getSaid, markApplicationReady, OfflineError, patchApplicationField, patchModels, patchSaid, pickApplicationVersion,
   putApplicationEmail, removeApplicationField, retryApplication, reviseApplicationField, ServerError, submitPastedQuestions, UNREACHABLE_TEXT,
   type ApplicationField, type ApplicationView, type ProviderView, type ReviseRequest, type ReviseResponse, type SaidItem, type SaidPatch,
 } from '../api/client.ts'
@@ -90,6 +90,9 @@ export function useApplication(id: number) {
   const keepEmail = useCallback((address: string) =>
     commit(() => putApplicationEmail(id, address), 'Could not save the address'), [id, commit])
 
+  const linkPage = useCallback((address: string) =>
+    commit(() => addEmployerPage(id, address), 'Could not add the page'), [id, commit])
+
   const mark = useCallback((field: string, ready: boolean, revision: number) =>
     commit(() => markApplicationReady(id, field, ready, revision), 'Could not mark the answer'), [id, commit])
 
@@ -124,7 +127,7 @@ export function useApplication(id: number) {
   const remove = useCallback((key: string) =>
     commit(() => removeApplicationField(id, key), 'Could not remove the question'), [id, commit])
 
-  return { state, retry, save, pick, mark, revise, paste, remove, keepEmail }
+  return { state, retry, save, pick, mark, revise, paste, remove, keepEmail, linkPage }
 }
 
 const errorText = (err: unknown, fallback: string) =>

@@ -5,7 +5,7 @@ import { failure } from '../state/messages.ts'
 import { ApplicationSteps, type Move } from './ApplicationSteps.tsx'
 import { AnswerCard } from './AnswerCard.tsx'
 import { answerText, canEdit, EditButton, FieldEditor, FieldMarks, plural, RemoveButton, useEditing } from './ApplicationEdit.tsx'
-import { EmailAddress } from './EmailAddress.tsx'
+import { AddressField } from './AddressField.tsx'
 import { FactsPanel } from './FactsPanel.tsx'
 import { PasteForm } from './PasteForm.tsx'
 import { Refusal } from './Refusal.tsx'
@@ -79,12 +79,13 @@ interface Props {
   onAction: (key: string, reason?: string) => void
   onMove: (key: Move) => void
   onLocate: () => Promise<void>
+  onRefresh: () => Promise<void>
   onBack: () => void
 }
 
-export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, onLocate, onBack }: Props) {
+export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, onLocate, onRefresh, onBack }: Props) {
   const id = vacancy.id
-  const { state, retry, save, pick, mark, revise, paste, remove, keepEmail } = useApplication(id)
+  const { state, retry, save, pick, mark, revise, paste, remove, keepEmail, linkPage } = useApplication(id)
   const facts = useFacts(id)
   const { rewriting, choose } = useRewriting()
   const view = state.status === 'ok' ? state.view : null
@@ -112,6 +113,12 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
     setConfirming(false)
   }
   const actions = vacancy.actions ?? []
+
+  async function addPage(address: string) {
+    const refusal = await linkPage(address)
+    if (refusal === null) await onRefresh()
+    return refusal
+  }
   const ready = view?.state === 'ready' || view?.state === 'checking' || view?.state === 'unchecked'
   const answering = view?.state === 'answering'
   const problem = view && action === 'Retry preparation' && !answering && (!ready || view.state === 'unchecked') ? { text: view.text, action } : null
@@ -143,8 +150,11 @@ export function ApplicationSection({ vacancy, employerOpened, onAction, onMove, 
         {state.status === 'loading' && <p className="muted">Loading…</p>}
         {state.status === 'error' && <Refusal note={failure(state.message)} />}
         {view && direct && <p className="check-line"><button onClick={() => onAction('apply')}>{action}</button></p>}
+        {view?.addPage && (
+          <AddressField id="app-employer-page" type="url" placeholder="https://" button="Add the employer's page" label="Address of the employer's page for this job" hideLabel busyText="Checking the page…" address="" onSave={addPage} />
+        )}
         {view && action === PASTE_ACTION && <PasteForm employerUrl={actions.find((a) => a.key === 'apply')?.url} onPaste={paste} />}
-        {view && typing && <EmailAddress key={view.email} address={view.email} onSave={keepEmail} />}
+        {view && typing && <AddressField key={view.email} id="app-email-address" type="email" placeholder="careers@example.com" button="Save" label="Apply by e-mail" address={view.email} onSave={keepEmail} />}
         {open.length > 0 && (
           <ul className="app-cards">
             {open.map((f) => (

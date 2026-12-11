@@ -320,6 +320,10 @@ export function submitPastedQuestions(id: number, questions: PastedQuestion[]): 
   return request<ApplicationView>('POST', `/api/vacancies/${id}/application/questions`, questions)
 }
 
+export function addEmployerPage(id: number, address: string): Promise<ApplicationView> {
+  return request<ApplicationView>('POST', `/api/vacancies/${id}/application/employer-page`, { address })
+}
+
 export function putApplicationEmail(id: number, address: string): Promise<ApplicationView> {
   return request<ApplicationView>('PUT', `/api/vacancies/${id}/application/email`, { address })
 }
