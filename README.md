@@ -69,6 +69,5 @@ pins the web client by version and checksum using those two files.
 ```
 npm run check   # TypeScript type check and schema freshness check
 npm run build   # production build
-bash scripts/budget.sh  # line count against the budget in scripts/budget.sh
 npm run e2e    # browser tests of the built client against invented API answers; run after npm run build before a pull request that changes the client
 ```
