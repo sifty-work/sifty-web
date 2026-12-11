@@ -1385,6 +1385,11 @@ export interface components {
             retry: boolean;
             state?: string;
         };
+        Chip: {
+            covered?: string;
+            name: string;
+            verdict: string;
+        };
         Choice: {
             allowPaidBulk: boolean;
             /** Format: int64 */
@@ -1487,7 +1492,7 @@ export interface components {
             profile: number;
             /** @enum {string} */
             reason?: "not_interested" | "not_qualified" | "closed";
-            reasons?: ("title" | "seniority" | "requirements" | "terms" | "company" | "closed" | "not_found")[] | null;
+            reasons?: ("title" | "seniority" | "skills" | "other_details" | "terms" | "company" | "closed" | "not_found")[] | null;
             /** @enum {string} */
             to: "inbox" | "shortlist" | "applied" | "dismissed";
         };
@@ -1707,6 +1712,7 @@ export interface components {
         };
         Mark: {
             code: string;
+            count?: string;
             label: string;
             marked: boolean;
             tip?: string;
@@ -2037,6 +2043,7 @@ export interface components {
             source?: string;
         };
         SkillEntry: {
+            chips: components["schemas"]["Chip"][];
             demand: string;
             lines: string[];
             niceToHave: string[];

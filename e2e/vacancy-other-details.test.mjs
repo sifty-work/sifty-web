@@ -25,7 +25,7 @@ function vacancy(id, answered) {
     verdict: answered && index === 0 ? '✓' : '?',
     ...(answered && index === 0 ? { evidence: 'Confirmed by you' } : {}),
   }))
-  const skills = [{ demand: 'Any', lines: ['Strong TypeScript'], skills: [{ name: 'TypeScript', have: 'Advanced' }], verdict: '✓' }]
+  const skills = [{ chips: [{ name: 'TypeScript', verdict: '✓' }], demand: 'Any', lines: ['Strong TypeScript'], skills: [{ name: 'TypeScript', have: 'Advanced' }], verdict: '✓' }]
   const stage = STAGES[id]
   const actions = stage === 'inbox' ? [{ key: 'dismiss', label: 'Dismiss' }, { key: 'select', label: 'Select' }]
     : stage === 'shortlist' ? [{ key: 'apply', label: 'Apply' }, { key: 'dismiss', label: 'Not for me' }] : []

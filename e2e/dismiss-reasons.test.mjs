@@ -11,9 +11,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const COUNTS = { applied: 0, archive: 0, dismissed: 0, inbox: 6, newToday: 0, shortlist: 2 }
 const PROFILE = { domain: {}, engagementType: {}, locations: {}, name: 'Main', workMode: {}, workingTime: {}, targetRoles: ['Engineer'] }
 const OPTIONS = ['currencies', 'disability', 'domains', 'engagement', 'ethnicity', 'gender', 'languageLevels', 'noticeUnits', 'paymentMethods', 'periods', 'race', 'relocation', 'skillLevels', 'veteranStatus', 'workAuthorization', 'workModes', 'workingTime']
-const LAYOUT = { Digit1: '&', Digit2: 'é', Digit3: '"', Digit4: "'", Digit5: '(', Digit6: '-', Digit7: 'è' }
-const INBOX_LABELS = ['Title', 'Seniority', 'Requirements', 'Terms', 'Company', "Can't find the listing"]
-const SHORTLIST_LABELS = ['Title', 'Seniority', 'Requirements', 'Terms', 'Company', 'Closed or outdated', "Can't find the listing"]
+const LAYOUT = { Digit1: '&', Digit2: 'é', Digit3: '"', Digit4: "'", Digit5: '(', Digit6: '-', Digit7: 'è', Digit8: '_' }
+const INBOX_LABELS = ['Title', 'Seniority', 'Skills', 'Other details', 'Terms', 'Company', "Can't find the listing"]
+const SHORTLIST_LABELS = ['Title', 'Seniority', 'Skills', 'Other details', 'Terms', 'Company', 'Closed or outdated', "Can't find the listing"]
 const INTRO = "What didn't fit? It helps Sifty tune recommendations for this profile."
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'))
@@ -147,8 +147,8 @@ test('TestDismissReasonsPanel layout and names', () => visit([role(TITLE_TERMS, 
     why: row.querySelector('.rc-why')?.textContent ?? null,
     key: row.querySelector('kbd').textContent,
   })))
-  assert.deepEqual(rows.map((r) => r.why), [guess[0].why, null, null, guess[1].why, null, null])
-  assert.deepEqual(rows.map((r) => r.key), ['1', '2', '3', '4', '5', '6'])
+  assert.deepEqual(rows.map((r) => r.why), [guess[0].why, null, null, null, guess[1].why, null, null])
+  assert.deepEqual(rows.map((r) => r.key), ['1', '2', '3', '4', '5', '6', '7'])
 
   await panel(page).getByRole('checkbox', { name: 'Title Sifty suggests: Far from your target roles.', exact: true }).waitFor()
   await panel(page).getByRole('checkbox', { name: 'Seniority', exact: true }).waitFor()
@@ -183,7 +183,7 @@ test('TestDismissReasonsPanel layout and names', () => visit([role(TITLE_TERMS, 
 
 test('TestDismissReasonsPanel outcome table', () => {
   const guessed = [1, 2, 3, 4].map((id) => role(TITLE_TERMS, id, `Analyst ${id}`))
-  const plain = [5, 6].map((id) => role(NO_PREDICTION, id, `Analyst ${id}`))
+  const plain = [role(NO_PREDICTION, 5, 'Analyst 5')]
   return visit([...guessed, ...plain], async (page, state) => {
     await open(page, 'Analyst 1')
     const dismissed = async (count, reasons, outcome) => {
@@ -220,14 +220,19 @@ test('TestDismissReasonsPanel outcome table', () => {
     assert.equal(await panel(page).locator('.rc-sr').count(), 0)
     assert.equal(await panel(page).locator('.rc-why').count(), 0)
     assert.equal(await page.locator('.rc-panel button').count(), 1)
-    await toggle(page, 'Requirements')
-    await dismissed(5, ['requirements'], 'own')
-
-    await page.getByRole('heading', { name: 'Analyst 6', level: 1 }).waitFor()
-    await assertRows(page, INBOX_LABELS, [])
-    await dismissed(6, [], 'own')
+    await dismissed(5, [], 'own')
   })
 })
+
+test('TestDismissReasonsPanel Other details alone', () => visit([role(NO_PREDICTION, 1, 'Analyst 1')], async (page, state) => {
+  await open(page, 'Analyst 1')
+  await assertRows(page, INBOX_LABELS, [])
+  await toggle(page, 'Other details')
+  await assertRows(page, INBOX_LABELS, ['Other details'])
+  await notForMe(page).click()
+  assert.deepEqual(await posted(state, 1), [sent('inbox', 'dismissed', { reasons: ['other_details'], outcome: 'own' })])
+  assert.equal(state.posted.length, 1)
+}))
 
 test('TestDismissReasonsPanel Dismiss and N in Inbox send no reasons', () => visit([role(TITLE_TERMS, 1, 'Staff Engineer'), role(TITLE_TERMS, 2, 'Data Engineer')], async (page, state) => {
   await open(page, 'Staff Engineer')
@@ -276,7 +281,7 @@ test('TestDismissReasonsPanel Shortlist applied move', () => visit([role(SHORTLI
 
 test('TestDismissReasonsPanel keys Inbox digits', () => visit([role(TITLE_TERMS, 1, 'Staff Engineer')], async (page, state) => {
   await open(page, 'Staff Engineer')
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= 7; i++) {
     const before = await ticks(page)
     await layoutKey(page, `Digit${i}`)
     const after = await ticks(page)
@@ -284,14 +289,14 @@ test('TestDismissReasonsPanel keys Inbox digits', () => visit([role(TITLE_TERMS,
     assert.deepEqual(changed, [INBOX_LABELS[i - 1]], `Digit${i}`)
   }
   const before = await ticks(page)
-  await layoutKey(page, 'Digit7')
+  await layoutKey(page, 'Digit8')
   assert.deepEqual(await ticks(page), before)
   assert.equal(state.posted.length, 0)
 }))
 
 test('TestDismissReasonsPanel keys Shortlist digits', () => visit([role(SHORTLIST, 1, 'Staff Engineer')], async (page, state) => {
   await open(page, 'Staff Engineer', 'Shortlist')
-  for (let i = 1; i <= 7; i++) {
+  for (let i = 1; i <= 8; i++) {
     const before = await ticks(page)
     await layoutKey(page, `Digit${i}`)
     const after = await ticks(page)
@@ -303,7 +308,7 @@ test('TestDismissReasonsPanel keys Shortlist digits', () => visit([role(SHORTLIS
 
 test('TestDismissReasonsPanel keys Enter', () => visit([role(TITLE_TERMS, 1, 'Staff Engineer'), role(TITLE_TERMS, 2, 'Data Engineer')], async (page, state) => {
   await open(page, 'Staff Engineer')
-  await layoutKey(page, 'Digit5')
+  await layoutKey(page, 'Digit6')
   await page.keyboard.press('Enter')
   assert.deepEqual(await posted(state, 1), [sent('inbox', 'dismissed', { reasons: ['title', 'terms', 'company'], outcome: 'adjusted' })])
 }))
@@ -320,7 +325,7 @@ test('TestDismissReasonsPanel keys Escape', () => visit([role(TITLE_TERMS, 1, 'S
   await assertRows(page, INBOX_LABELS, ['Title', 'Terms'])
 
   state.refuse = false
-  await layoutKey(page, 'Digit5')
+  await layoutKey(page, 'Digit6')
   await assertRows(page, INBOX_LABELS, ['Title', 'Terms', 'Company'])
   await page.keyboard.press('Escape')
   await assertRows(page, INBOX_LABELS, [])

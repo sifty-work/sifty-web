@@ -47,6 +47,7 @@ export function ReasonChecks({ marks, ticked, hint, onTick, onSubmit }: Props) {
                   </span>
                   <span className="rc-text">
                     <span className="rc-label" title={mark.tip}>{mark.label}</span>
+                    {mark.count && <> <span className="rc-count"><span aria-hidden="true">(</span>{mark.count}<span aria-hidden="true">)</span></span></>}
                     {mark.why && <>{' '}{mark.marked && <><span className="rc-sr">Sifty suggests:</span>{' '}</>}<span className="rc-why">{mark.why}</span></>}
                   </span>
                   {hint !== undefined && <kbd aria-hidden="true">{i + 1}</kbd>}

@@ -19,8 +19,14 @@
           "marked": false
         },
         {
-          "code": "requirements",
-          "label": "Requirements",
+          "code": "skills",
+          "label": "Skills",
+          "marked": false
+        },
+        {
+          "code": "other_details",
+          "label": "Other details",
+          "tip": "Something under Other details on the vacancy page doesn't fit you.",
           "marked": false
         },
         {

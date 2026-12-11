@@ -112,6 +112,7 @@ html .workspace>.detail:has(.overview-grid){background:#fff!important}
 .rc-row input:focus-visible+.rc-box{outline:2px solid var(--accent-strong);outline-offset:2px}
 .rc-text{font-size:14px;line-height:20px;overflow-wrap:anywhere}
 .rc-label{font-weight:500;color:var(--ink)}
+.rc-count{color:var(--ink-3)}
 .rc-why{margin-left:4px;color:var(--ink-3)}
 .detail .rc-row kbd{min-width:18px;margin-top:1px;padding:0 5px;border-radius:5px;background:var(--paper);color:var(--ink-3);font-size:11px;line-height:18px;text-align:center}
 .detail .rc-submit{margin-top:16px}

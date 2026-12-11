@@ -71,6 +71,7 @@ export type RequirementLine = components['schemas']['RequirementLine']
 export type SkillsDecisionReq = components['schemas']['SkillsDecisionReq']
 export type SkillAnswer = Omit<SkillsDecisionReq, 'vacancyId'>
 export type SkillEntry = components['schemas']['SkillEntry']
+export type Chip = components['schemas']['Chip']
 export type SkillsDecisionResp = components['schemas']['SkillsDecisionResp']
 export type ModelsResponse = components['schemas']['modelsResp']
 export type ModelsPatch = components['schemas']['modelsPatch']

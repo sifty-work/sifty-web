@@ -44,7 +44,7 @@ const drafted = () => QUESTIONS.map((_, i) => card(i, { source: 'drafted', value
 const view = (state, text, action, fields) => ({ action, email: '', fields, state, system: 'page', text })
 
 function vacancy() {
-  const skills = [{ demand: 'Any', lines: ['Strong TypeScript'], skills: [{ name: 'TypeScript', have: 'Advanced' }], verdict: '✓' }]
+  const skills = [{ chips: [{ name: 'TypeScript', verdict: '✓' }], demand: 'Any', lines: ['Strong TypeScript'], skills: [{ name: 'TypeScript', have: 'Advanced' }], verdict: '✓' }]
   return {
     actions: [{ key: 'apply', label: 'Apply', url: APPLY_URL }, { key: 'dismiss', label: 'Not for me' }], also_open: [],
     band: { brokenMust: false, bucket: 'Strong', groups: [{ label: 'Required', items: [], skills }], reasons: [], requirementsText: '', score: 80, scoredOf: 4, scoredOn: 4, text: '', tiles: [] },

@@ -4,27 +4,10 @@ import { useDismiss } from '../dismiss.ts'
 import { useReference } from '../state/profile.ts'
 import { Mark, MarkKind } from './BandTiles.tsx'
 
-const VERDICT_RANK: Record<string, number> = { '✕': 0, '?': 1, '≈': 2, '✓': 3 }
-const VERDICT_CLASS: Record<string, string> = { '✕': 'no', '≈': 'near', '?': 'unknown', '✓': 'ok' }
-const CHIP_MARKS: Record<string, MarkKind> = { ok: 'ok', near: 'low', no: 'no' }
+const CHIP_MARKS: Record<string, MarkKind> = { '✓': 'ok', '≈': 'low', '✕': 'no' }
 
 function demanded(entry: SkillEntry): string {
   return entry.demand === 'Any' ? '' : entry.demand
-}
-
-function coveredBy(entry: SkillEntry, name: string): string {
-  const other = entry.skills.find((s) => s.name !== name && s.have && s.have !== 'No')
-  return entry.skills.find((s) => s.name === name)?.have || !other ? '' : `Covered by ${other.name} in your profile`
-}
-
-function skillClass(entry: SkillEntry, have?: string): string {
-  if (have === 'No') return 'no'
-  if (!have) return entry.verdict === '?' ? 'unknown' : 'covered'
-  return VERDICT_CLASS[entry.verdict] ?? 'unknown'
-}
-
-function sortedByVerdict(skills: SkillEntry[]): SkillEntry[] {
-  return [...skills].sort((a, b) => (VERDICT_RANK[a.verdict] ?? 1) - (VERDICT_RANK[b.verdict] ?? 1))
 }
 
 function joinNames(names: string[]): string {
@@ -46,15 +29,8 @@ function capitalised(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-function shownOnce(entries: SkillEntry[], seen: Set<string>): { entry: SkillEntry; skills: SkillEntry['skills'] }[] {
-  return sortedByVerdict(entries)
-    .map((entry) => ({ entry, skills: entry.skills.filter((s) => !seen.has(s.name) && !!seen.add(s.name)) }))
-    .filter((row) => row.skills.length > 0)
-}
-
 export function Skills({ band, check, onDecision }: SkillsProps) {
-  const seen = new Set<string>()
-  const columns = band.groups.map((g) => ({ label: g.label, skills: g.skills, rows: shownOnce(g.skills, seen) })).filter((g) => g.rows.length > 0)
+  const columns = band.groups.map((g) => ({ label: g.label, skills: g.skills, rows: g.skills.filter((e) => e.chips.length > 0) })).filter((g) => g.rows.length > 0)
   const [open, setOpen] = useState<{ label: string; key: string } | null>(null)
   const close = () => setOpen(null)
   useDismiss(open !== null, close, '.skill-picker, .skill-chip')
@@ -85,7 +61,7 @@ export function Skills({ band, check, onDecision }: SkillsProps) {
 interface SkillColumnProps {
   label: string
   skills: SkillEntry[]
-  rows: { entry: SkillEntry; skills: SkillEntry['skills'] }[]
+  rows: SkillEntry[]
   check?: CheckView | null
   open: string | null
   onOpen: (key: string | null) => void
@@ -99,16 +75,17 @@ function SkillColumn({ label, skills, rows, check, open, onOpen, onPick }: Skill
     <div className="ov-srow">
       <span className="ov-slab">{capitalised(label)}</span>
       <ul className="skill-list">
-        {rows.map(({ entry, skills: shown }) => (
+        {rows.map((entry) => (
           <li key={entryKey(entry)} className="skill-group">
-            {shown.map((skill) => {
-              const key = entryKey(entry) + '#' + skill.name
-              const kind = CHIP_MARKS[skillClass(entry, skill.have)]
+            {entry.chips.map((chip) => {
+              const key = entryKey(entry) + '#' + chip.name
+              const kind = CHIP_MARKS[chip.verdict]
+              const skill = entry.skills.find((s) => s.name === chip.name)
               return (
-                <span key={skill.name} className={`skill${open === key ? ' open' : ''}`}>
-                  <button type="button" className="skill-chip" aria-expanded={open === key} title={skill.assumed ? `Assumed from ${skill.from}` : coveredBy(entry, skill.name) || entry.lines[0]} onClick={() => onOpen(open === key ? null : key)}>
+                <span key={chip.name} className={`skill${open === key ? ' open' : ''}`}>
+                  <button type="button" className="skill-chip" aria-expanded={open === key} title={skill?.assumed ? `Assumed from ${skill.from}` : chip.covered || entry.lines[0]} onClick={() => onOpen(open === key ? null : key)}>
                     {kind && <Mark kind={kind} />}
-                    {skill.name}
+                    {chip.name}
                   </button>
                 </span>
               )
@@ -139,6 +116,7 @@ interface LevelPickerProps {
 function LevelPicker({ entry, name, checked, onPick }: LevelPickerProps) {
   const skill = entry.skills.find((s) => s.name === name)
   const have = skill?.have ?? ''
+  const covered = entry.chips.find((c) => c.name === name)?.covered
   const levels = [...(useReference()?.options.skillLevels ?? []), { value: 'No', label: 'No' }]
 
   return (
@@ -149,7 +127,7 @@ function LevelPicker({ entry, name, checked, onPick }: LevelPickerProps) {
         {demanded(entry) && <span>They ask: {demanded(entry)}</span>}
         <span>You: {skill?.assumed ? `${have}, assumed from ${skill.from}` : have || 'not set'}</span>
         {entry.skills.length > 1 && <span>Any one of {joinNames(entry.skills.map((s) => s.name))} is enough</span>}
-        {coveredBy(entry, name) && <span>{coveredBy(entry, name)}</span>}
+        {covered && <span>{covered}</span>}
       </span>
       {entry.niceToHave.length > 0 && <span className="skill-picker-facts">Nice to have</span>}
       {entry.niceToHave.map((line) => <q key={line}>{line}</q>)}

@@ -27,7 +27,7 @@ const providers = () => [
 
 function vacancy(note, shared) {
   const apply = { key: 'apply', label: 'Open employer site', url: APPLY_URL, via: 'search for employer site', search: true, ...(note ? { note } : {}), ...(shared ? { sharedSearch: true } : {}) }
-  const skills = [{ demand: 'Any', lines: ['Strong TypeScript'], skills: [{ name: 'TypeScript', have: 'Advanced' }], verdict: '✓' }]
+  const skills = [{ chips: [{ name: 'TypeScript', verdict: '✓' }], demand: 'Any', lines: ['Strong TypeScript'], skills: [{ name: 'TypeScript', have: 'Advanced' }], verdict: '✓' }]
   return {
     actions: [apply, { key: 'dismiss', label: 'Not for me' }], also_open: [],
     band: { brokenMust: false, bucket: 'Strong', groups: [{ label: 'Required', items: [], skills }], reasons: [], requirementsText: '', score: 80, scoredOf: 4, scoredOn: 4, text: '', tiles: [] },

@@ -16,8 +16,8 @@ const PROFILE = { domain: {}, engagementType: {}, locations: {}, name: 'Main', w
 const OPTIONS = ['currencies', 'disability', 'domains', 'engagement', 'ethnicity', 'gender', 'languageLevels', 'noticeUnits', 'paymentMethods', 'periods', 'race', 'relocation', 'skillLevels', 'veteranStatus', 'workAuthorization', 'workModes', 'workingTime']
 
 function vacancy() {
-  const required = { demand: 'Expert', lines: [REQUIRED_LINE], niceToHave: [NICE_LINE], skills: [{ name: 'Android', have: 'Advanced' }], verdict: '?' }
-  const nice = { demand: 'Any', lines: ['Kotlin is a plus'], niceToHave: [], skills: [{ name: 'Kotlin', have: 'Advanced' }], verdict: '✓' }
+  const required = { chips: [{ name: 'Android', verdict: '?' }], demand: 'Expert', lines: [REQUIRED_LINE], niceToHave: [NICE_LINE], skills: [{ name: 'Android', have: 'Advanced' }], verdict: '?' }
+  const nice = { chips: [{ name: 'Kotlin', verdict: '✓' }], demand: 'Any', lines: ['Kotlin is a plus'], niceToHave: [], skills: [{ name: 'Kotlin', have: 'Advanced' }], verdict: '✓' }
   return {
     actions: [{ key: 'dismiss', label: 'Dismiss' }, { key: 'select', label: 'Select' }], also_open: [],
     band: { brokenMust: false, bucket: 'Strong', groups: [{ label: 'Required', items: [], skills: [required] }, { label: 'Nice to have', items: [], skills: [nice] }], reasons: [], requirementsText: '', score: 80, scoredOf: 4, scoredOn: 4, text: '', tiles: [] },
