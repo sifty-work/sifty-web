@@ -151,6 +151,8 @@ function LevelPicker({ entry, name, checked, onPick }: LevelPickerProps) {
         {entry.skills.length > 1 && <span>Any one of {joinNames(entry.skills.map((s) => s.name))} is enough</span>}
         {coveredBy(entry, name) && <span>{coveredBy(entry, name)}</span>}
       </span>
+      {entry.niceToHave.length > 0 && <span className="skill-picker-facts">Nice to have</span>}
+      {entry.niceToHave.map((line) => <q key={line}>{line}</q>)}
       {checked?.excerpt && <q className="skill-picker-check">{checked.excerpt}</q>}
       <span className="skill-picker-levels" role="radiogroup" aria-label={`Your level in ${name}`}>
         {levels.map(({ value, label }) => (

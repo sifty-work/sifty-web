@@ -1972,6 +1972,7 @@ export interface components {
         SkillEntry: {
             demand: string;
             lines: string[];
+            niceToHave: string[];
             skills: components["schemas"]["SkillHave"][];
             verdict: string;
         };
