@@ -1,0 +1,5 @@
+@media(max-width:767px){
+  .title{display:none}
+  .sub{display:none}
+  .note{display:none}
+}

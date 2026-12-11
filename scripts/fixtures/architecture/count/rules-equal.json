@@ -1,0 +1,21 @@
+{
+  "clientFile": "src/api/client.ts",
+  "viewsDir": "src/views",
+  "optionList": "src/views/OptionList.tsx",
+  "phoneQuery": "max-width:767px",
+  "ignoreFiles": [],
+  "deadPrefixes": [],
+  "exceptions": [],
+  "counts": {
+    "A-VIEWS.files": 0,
+    "A-VIEWS.imports": 0,
+    "A-TOKENS.colour": 0,
+    "A-TOKENS.pixel": 0,
+    "A-TOKENS.weight": 0,
+    "A-TOKENS.inline": 0,
+    "A-TOKENS.definition": 0,
+    "A-PHONE": 3,
+    "A-ONE": 0,
+    "A-DEAD": 0
+  }
+}

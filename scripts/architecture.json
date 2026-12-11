@@ -1,0 +1,36 @@
+{
+  "clientFile": "src/api/client.ts",
+  "viewsDir": "src/views",
+  "optionList": "src/views/OptionList.tsx",
+  "phoneQuery": "max-width:767px",
+  "ignoreFiles": ["src/api/schema.gen.ts"],
+  "deadPrefixes": ["tier", "stage-", "sb-tier"],
+  "exceptions": [
+    {
+      "readme": "Reason checkboxes on the vacancy page: the drawn box has 5px corners",
+      "file": "src/role.css",
+      "selector": ".rc-box",
+      "property": "border-radius",
+      "check": "pixel"
+    },
+    {
+      "readme": "Plans on the sign-in page: the divider fades from rail-raised to transparent",
+      "file": "src/signin.css",
+      "selector": ".signin-rule",
+      "property": "background",
+      "check": "colour"
+    }
+  ],
+  "counts": {
+    "A-VIEWS.files": 16,
+    "A-VIEWS.imports": 83,
+    "A-TOKENS.colour": 594,
+    "A-TOKENS.pixel": 1458,
+    "A-TOKENS.weight": 186,
+    "A-TOKENS.inline": 17,
+    "A-TOKENS.definition": 115,
+    "A-PHONE": 9,
+    "A-ONE": 2,
+    "A-DEAD": 1
+  }
+}
