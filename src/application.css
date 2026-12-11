@@ -105,12 +105,14 @@
 .app-field-actions{display:flex;gap:8px}
 .app-checks{display:grid;gap:4px}
 .app-checks label{display:flex;align-items:center;gap:8px;font-size:14px}
-.app-paste{margin:36px -32px 0 -64px;padding:36px 32px 36px 64px;background:var(--app-band)}
+.app-paste{margin-top:var(--space-12);padding:0;background:none}
 .app-paste h2{font-size:20px}
 .app-page .app-paste .muted{margin:4px 0 0;font-size:14px;line-height:20px;color:var(--ink-3)}
 .app-page .app-paste .app-link{font-size:14px;line-height:20px;color:var(--ink-2)}
-.app-page .app-paste textarea{display:block;width:100%;min-height:112px;margin-top:16px;padding:10px 14px;border-radius:8px;background:var(--card);font-size:15px;line-height:22px;resize:none}
+.app-page .app-paste textarea{display:block;width:100%;min-height:112px;margin-top:16px;padding:10px 14px;border:0;border-radius:var(--radius-md);background:var(--band);font-size:15px;line-height:22px;resize:none}
 .app-page .app-paste textarea[readonly]{color:var(--ink-3)}
+.app-page .app-paste textarea:focus{outline:2px solid var(--accent-strong);outline-offset:0}
+.app-page .app-paste textarea::placeholder{color:var(--ink-4)}
 .app-paste .msg{margin-top:12px}
 .msg{display:grid;grid-template-columns:18px minmax(0,1fr);column-gap:8px;margin-top:4px}
 .msg svg{width:16px;height:16px;margin-top:2px}
