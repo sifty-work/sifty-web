@@ -19,7 +19,7 @@ Each is the owner's own decision and the only place its rule bends. Nothing else
 - **Company block on the vacancy page** is a band (`band` fill) at the bottom of the right column; on the phone it runs edge to edge. It is the rare standing use of the band and does not count toward "one band in view". Inside it the usual rules apply.
 - **Plans on the sign-in page** are two columns parted by a thin line: 1px of `rail-raised`, fading to transparent at both ends; horizontal when the plans stack on the phone. It is a divider, not a border: it never encloses anything.
 - **"‹ Profile"** top left on the phone, on a page opened from the Profile sheet (a search profile, Files, Facts and answers), in place of the wordmark, like "‹ Settings".
-- **Reason checkboxes on the vacancy page** ("What didn't fit?" under the decision buttons, Inbox and Shortlist). Each reason is a line: the arrow column (→ in `ai-ink` where Sifty suggests the reason, else empty at the same width), the box, the label, the why in `ink-3`, the key at the end. The box is drawn, 18px with 5px corners: unticked a 1.5px inset outline of `ink-4`, the only outline on the sheet; ticked the ON look of a Toggle (`selected-bg`, ✓ and outline in `selected-ink`). Nowhere else.
+- **Reason checkboxes on the vacancy page** ("What didn't fit?" under the decision buttons, Inbox and Shortlist). Each reason is a line: the box, the label, the why in `ink-3`, the key at the end. The box is drawn, 18px with 5px corners: unticked a 1.5px inset outline of `ink-4`, ticked the same outline in `ink` with a ✕ in `ink` and no fill; it is the only outline on the sheet. A reason Sifty suggests carries no mark of its own: its why tells it apart. Nowhere else.
 
 ### No cards
 

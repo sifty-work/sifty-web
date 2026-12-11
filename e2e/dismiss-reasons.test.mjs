@@ -144,15 +144,13 @@ test('TestDismissReasonsPanel layout and names', () => visit([role(TITLE_TERMS, 
   await assertRows(page, INBOX_LABELS, ['Title', 'Terms'])
   assert.equal(await page.locator('.rc-ask').innerText(), INTRO)
   const rows = await panel(page).locator('.rc-row').evaluateAll((all) => all.map((row) => ({
-    arrow: [...row.querySelectorAll('.rc-arrow [aria-hidden]')].map((e) => e.textContent).join(''),
     why: row.querySelector('.rc-why')?.textContent ?? null,
     key: row.querySelector('kbd').textContent,
   })))
-  assert.deepEqual(rows.map((r) => r.arrow), ['→', '', '', '→', '', ''])
   assert.deepEqual(rows.map((r) => r.why), [guess[0].why, null, null, guess[1].why, null, null])
   assert.deepEqual(rows.map((r) => r.key), ['1', '2', '3', '4', '5', '6'])
 
-  await panel(page).getByRole('checkbox', { name: 'Sifty suggests: Title Far from your target roles.', exact: true }).waitFor()
+  await panel(page).getByRole('checkbox', { name: 'Title Sifty suggests: Far from your target roles.', exact: true }).waitFor()
   await panel(page).getByRole('checkbox', { name: 'Seniority', exact: true }).waitFor()
   assert.equal(await page.getByRole('button', { name: /Adjust|Sifty's view/ }).count(), 0)
   assert.equal(await page.locator('.rc-panel button').count(), 1)
@@ -163,7 +161,7 @@ test('TestDismissReasonsPanel layout and names', () => visit([role(TITLE_TERMS, 
     return {
       rows: [...document.querySelectorAll('.rc-row')].map((row) => ({
         row: at(row),
-        parts: ['.rc-arrow', '.rc-box', '.rc-label', '.rc-why', 'kbd'].map((s) => row.querySelector(s)).map((e) => (e ? at(e) : null)),
+        parts: ['.rc-box', '.rc-label', '.rc-why', 'kbd'].map((s) => row.querySelector(s)).map((e) => (e ? at(e) : null)),
       })),
       order: [button('✓ Select'), button('Dismiss'), document.querySelector('.rc-ask'), document.querySelector('.rc-list'), button('Not for me')].map((e) => at(e).top),
       select: at(button('✓ Select')),
@@ -172,9 +170,8 @@ test('TestDismissReasonsPanel layout and names', () => visit([role(TITLE_TERMS, 
     }
   })
   for (const { parts } of geometry.rows) {
-    const [arrow, box, label, why, key] = parts
-    assert.equal(arrow.width, 18)
-    assert.ok(arrow.right <= box.left && box.right <= label.left && key.left >= label.right, 'arrow, box, label, key run left to right')
+    const [box, label, why, key] = parts
+    assert.ok(box.right <= label.left && key.left >= label.right, 'box, label, key run left to right')
     if (why) assert.ok(why.left >= label.right, 'the why follows the label')
     assert.ok(key.left >= (why ?? label).right, 'the key ends the line')
   }
@@ -220,7 +217,7 @@ test('TestDismissReasonsPanel outcome table', () => {
 
     await page.getByRole('heading', { name: 'Analyst 5', level: 1 }).waitFor()
     await assertRows(page, INBOX_LABELS, [])
-    assert.equal(await panel(page).locator('.rc-arrow [aria-hidden]').count(), 0)
+    assert.equal(await panel(page).locator('.rc-sr').count(), 0)
     assert.equal(await panel(page).locator('.rc-why').count(), 0)
     assert.equal(await page.locator('.rc-panel button').count(), 1)
     await toggle(page, 'Requirements')
@@ -362,7 +359,7 @@ test('TestDismissReasonsPanel keys on a button', () => visit([role(TITLE_TERMS, 
 test('TestDismissReasonsPanel phone', () => visit([role(TITLE_TERMS, 1, 'Staff Engineer')], async (page, state) => {
   await open(page, 'Staff Engineer', 'Inbox', true)
   await page.waitForTimeout(300)
-  assert.equal(await page.locator('.rc-row:visible, .rc-box:visible, .rc-arrow:visible, .rc-why:visible, .rc-submit:visible').count(), 0)
+  assert.equal(await page.locator('.rc-row:visible, .rc-box:visible, .rc-why:visible, .rc-submit:visible').count(), 0)
   assert.equal(await page.getByText('Far from your target roles.').isVisible(), false)
   assert.equal(await page.getByRole('checkbox').count(), 0)
   assert.equal(state.posted.length, 0)

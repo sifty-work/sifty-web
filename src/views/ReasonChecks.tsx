@@ -41,16 +41,13 @@ export function ReasonChecks({ marks, ticked, hint, onTick, onSubmit }: Props) {
             return (
               <li key={mark.code}>
                 <label className={on ? 'rc-row on' : 'rc-row'}>
-                  <span className="rc-arrow">
-                    {mark.marked && <><span className="rc-sr">Sifty suggests:</span><span aria-hidden="true">→</span></>}
-                  </span>
                   <input type="checkbox" checked={on} onChange={() => onTick(mark.code)} />
                   <span className="rc-box" aria-hidden="true">
-                    <svg viewBox="0 0 12 12"><path d="M2.5 6.3 5 8.6l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                    <svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
                   </span>
                   <span className="rc-text">
                     <span className="rc-label" title={mark.tip}>{mark.label}</span>
-                    {mark.why && <> <span className="rc-why">{mark.why}</span></>}
+                    {mark.why && <>{' '}{mark.marked && <><span className="rc-sr">Sifty suggests:</span>{' '}</>}<span className="rc-why">{mark.why}</span></>}
                   </span>
                   {hint !== undefined && <kbd aria-hidden="true">{i + 1}</kbd>}
                 </label>
