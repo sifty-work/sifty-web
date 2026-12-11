@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { AccountChoice, AccountChoicePatch } from '../api/client.ts'
 import { useAccountModels } from '../state/accountModels.ts'
-import { saveKey, useExtension, wakeExtension } from '../state/extension.ts'
+import { adoptThisSifty, saveKey, useExtension, wakeExtension } from '../state/extension.ts'
 import { OfflineNotice } from './OfflineNotice.tsx'
 import { MenuButton } from './MenuButton.tsx'
 import { Broken } from './Broken.tsx'
@@ -18,7 +18,7 @@ const SENTENCES = {
   chooseFirst: 'Choose a provider first, then type its key here.',
   checking: 'Checking your key…',
   install: 'Install the Sifty extension in Chrome on this computer to type your key here.',
-  elsewhere: (address: string) => `The Sifty extension is set to another Sifty address. Add ${address} in its options.`,
+  elsewhere: 'The Sifty extension is set to another Sifty address.',
   paste: (provider: string) => `Paste your ${provider} key`,
   checkingVacancies: { name: 'Checking vacancies', about: 'Shortlist check, reading a document, topics of facts' },
   answers: { name: 'Answers', about: "Drafting, revising, finding a pasted form's questions" },
@@ -92,6 +92,7 @@ function Loaded({ choice, below, load, save, saveLimit }: LoadedProps) {
   const [typed, setTyped] = useState('')
   const [checking, setChecking] = useState(false)
   const [answer, setAnswer] = useState<string | null>(null)
+  const [adoptReply, setAdoptReply] = useState<string | null>(null)
 
   useEffect(() => { setLimit(String(choice.dailyLimit)) }, [choice.dailyLimit])
   useEffect(() => { setAnswer(null) }, [choice.provider])
@@ -162,7 +163,12 @@ function Loaded({ choice, below, load, save, saveLimit }: LoadedProps) {
                 <p className="key-line" role="status"><span className="app-dot" aria-hidden="true" />{SENTENCES.checking}</p>
               ) : line && <KeySentence line={line} />}
               {extension === null && <p className="key-install">{SENTENCES.install}</p>}
-              {extension?.elsewhere && <p className="key-install">{SENTENCES.elsewhere(window.location.origin)}</p>}
+              {extension?.elsewhere && (
+                <>
+                  <p className="key-install">{adoptReply ?? SENTENCES.elsewhere}</p>
+                  <button type="button" onClick={() => void adoptThisSifty(extension).then(setAdoptReply)}>Use this Sifty</button>
+                </>
+              )}
               {field && (
                 <form className="key-form" autoComplete="off" onSubmit={(e) => void submitKey(e)}>
                   <input

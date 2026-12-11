@@ -91,8 +91,10 @@ async function serve(route, state) {
   return route.fulfill({ body: readFileSync(known ? file : join(DIST, 'index.html')), contentType: TYPES[extname(file)] ?? 'text/html' })
 }
 
-function extension() {
+function extension({ elsewhere = false } = {}) {
   window.__sent = []
+  window.__uses = []
+  window.__taken = false
   window.chrome = {
     runtime: {
       sendMessage(_id, message, done) {
@@ -101,19 +103,25 @@ function extension() {
           window.__answer = (reply) => done(reply)
           return
         }
-        const replies = { ping: { hosts: ['sifty.test'], version: '0.2.0' } }
+        if (elsewhere && message.kind === 'use-address') {
+          window.__uses.push(message)
+          setTimeout(() => done({ error: 'confirm' }), 0)
+          return
+        }
+        const ping = elsewhere && !window.__taken ? { error: 'address' } : { hosts: ['sifty.test'], version: '0.2.0' }
+        const replies = { ping }
         setTimeout(() => done(replies[message.kind] ?? {}), 0)
       },
     },
   }
 }
 
-async function visit(run) {
+async function visit(run, options) {
   const browser = await chromium.launch({ args: ['--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=127.0.0.1;localhost'] })
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
     const state = { choice: freshChoice(), patches: [], refuse: false, seen: [], unanswered: [] }
-    await context.addInitScript(extension)
+    await context.addInitScript(extension, options)
     await context.route('**/*', (route) => serve(route, state))
     const page = await context.newPage()
     page.setDefaultTimeout(10000)
@@ -213,4 +221,27 @@ test('TestYourModelsLimitsShowTheSavedValue', async () => {
     assert.equal(state.patches.length, 4, 'a limit that is not a whole number reached Sifty')
     assert.equal(await page.locator('[data-sonner-toast]').count(), 0)
   })
+})
+
+test('TestUseThisSiftyFromYourKey', async () => {
+  await visit(async (page) => {
+    const key = page.locator('section.band').filter({ hasText: 'Your key' })
+    const field = page.getByLabel('Your Anthropic key')
+    const button = page.getByRole('button', { name: 'Use this Sifty' })
+    await key.getByText('The Sifty extension is set to another Sifty address.').waitFor()
+    assert.equal(await key.getByText('in its options').count(), 0)
+    assert.equal(await field.count(), 0)
+
+    await button.click()
+    await page.getByText("Click Save in the extension's settings that just opened.").waitFor()
+    assert.deepEqual(await page.evaluate(() => window.__uses), [{ kind: 'use-address' }])
+
+    await page.evaluate(() => {
+      window.__taken = true
+      window.dispatchEvent(new Event('focus'))
+    })
+    await field.waitFor()
+    assert.equal(await button.count(), 0)
+    assert.equal(await page.evaluate(() => window.__uses.length), 1)
+  }, { elsewhere: true })
 })
