@@ -92,7 +92,7 @@ export function SourcesPage({ startPanel, opened, section, status, applyStatus, 
     ? INTERVAL_OPTIONS
     : [...INTERVAL_OPTIONS, { label: interval, value: interval }]
 
-  const exclusions = { id: 'exclusions', label: 'Exclusions', body: <ExclusionsPanel /> }
+  const exclusions = { id: 'exclusions', label: 'Blacklist', body: <ExclusionsPanel /> }
   const browser = { id: 'extension', label: 'Browser extension', body: <ExtensionPanel /> }
   const everything = [
     {
@@ -370,9 +370,9 @@ function ExclusionsPanel() {
 
   return (
     <>
-      <SettingsHead title="Exclusions" lead="Companies and words that hide a vacancy." />
-      <Band title="Exclusions" note="Hidden in every list; for all profiles or for one.">
-        {exclusions.length === 0 && <p className="muted">No exclusions yet.</p>}
+      <SettingsHead title="Blacklist" lead="Companies and words that hide a vacancy." />
+      <Band title="Blacklist" note="Hidden in every list; for all profiles or for one.">
+        {exclusions.length === 0 && <p className="muted">The blacklist is empty.</p>}
         {exclusions.map((ex) => (
           <Row key={ex.id} label={ex.value} small={`${ex.kind} · ${ex.scope}`}>
             <button type="button" className="row-remove" title="Remove" aria-label={`Remove ${ex.value}`} onClick={() => void remove(ex.id)}>
@@ -390,7 +390,7 @@ function ExclusionsPanel() {
           <input
             type="text"
             placeholder={kind === 'word' ? 'Word or phrase in title or company' : 'Company name'}
-            aria-label="Exclusion value"
+            aria-label="Value to blacklist"
             value={value}
             onChange={(e) => setValue(e.target.value)}
             required
