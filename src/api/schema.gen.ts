@@ -68,6 +68,22 @@ export interface paths {
         patch: operations["patchApiAccountModels"];
         trace?: never;
     };
+    "/api/account/search-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getApiAccountSearch-key"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/active-profile": {
         parameters: {
             query?: never;
@@ -398,6 +414,22 @@ export interface paths {
         get: operations["getApiExtensionModel-key"];
         put?: never;
         post: operations["postApiExtensionModel-key"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extension/search-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["postApiExtensionSearch-key"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1910,10 +1942,11 @@ export interface components {
         };
         RelayTask: {
             id: string;
-            kind: string;
-            model: string;
-            prompt: string;
+            kind?: string;
+            model?: string;
+            prompt?: string;
             provider: string;
+            query?: string;
             schema?: {
                 [key: string]: string;
             };
@@ -1979,6 +2012,14 @@ export interface components {
         SaidPatchReq: {
             state?: string | null;
             text?: string | null;
+        };
+        SearchHit: {
+            title: string;
+            url: string;
+        };
+        SearchKey: {
+            provider: string;
+            state: string;
         };
         SetActiveReq: {
             /** Format: int64 */
@@ -2242,6 +2283,7 @@ export interface components {
             inTokens?: number;
             /** Format: int64 */
             outTokens?: number;
+            results?: components["schemas"]["SearchHit"][];
             text?: string;
         };
         removeSourceReq: {
@@ -2506,6 +2548,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Choice"];
+                };
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    "getApiAccountSearch-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchKey"];
                 };
             };
             "4XX": components["responses"]["Error"];
@@ -3096,6 +3159,29 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ModelKeyPost"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["Error"];
+        };
+    };
+    "postApiExtensionSearch-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchKey"];
             };
         };
         responses: {

@@ -85,6 +85,7 @@ export type WorkView = components['schemas']['workView']
 export type SettingsFile = components['schemas']['settingsFile']
 export type WebSearchResponse = components['schemas']['webSearchResp']
 export type SearchProvider = components['schemas']['searchProvider']
+export type SearchKey = components['schemas']['SearchKey']
 export type CheckResponse = components['schemas']['checkResp']
 export type WorkResponse = components['schemas']['workResp']
 export type WorkRunning = components['schemas']['workRunning']
@@ -585,6 +586,8 @@ export const putSettingsFile = (text: string): Promise<SettingsFile> => request(
 export const getWebSearch = (): Promise<WebSearchResponse> => request('GET', '/api/web-search')
 
 export const patchWebSearch = (name: string, on: boolean): Promise<WebSearchResponse> => request('PATCH', '/api/web-search', { name, on })
+
+export const getSearchKey = (): Promise<SearchKey> => request('GET', '/api/account/search-key')
 
 export function checkProvider(name: string): Promise<CheckResponse> {
   return request<CheckResponse>('POST', `/api/providers/${encodeURIComponent(name)}/check`)

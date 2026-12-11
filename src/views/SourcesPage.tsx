@@ -93,6 +93,7 @@ export function SourcesPage({ startPanel, opened, section, status, applyStatus, 
     : [...INTERVAL_OPTIONS, { label: interval, value: interval }]
 
   const exclusions = { id: 'exclusions', label: 'Blacklist', body: <ExclusionsPanel /> }
+  const webSearch = { id: 'web-search', label: 'Web search', body: <WebSearchPanel /> }
   const browser = { id: 'extension', label: 'Browser extension', body: <ExtensionPanel /> }
   const everything = [
     {
@@ -132,7 +133,7 @@ export function SourcesPage({ startPanel, opened, section, status, applyStatus, 
             ),
         },
         exclusions,
-        { id: 'web-search', label: 'Web search', body: <WebSearchPanel /> },
+        webSearch,
       ],
     },
     {
@@ -166,7 +167,7 @@ export function SourcesPage({ startPanel, opened, section, status, applyStatus, 
     },
   ]
   const mine = { id: 'models', label: 'Models', body: <AccountModelsPanel /> }
-  const groups = admin ? everything : [{ title: 'Collection', panels: [exclusions] }, { title: 'Sifty', panels: [mine, browser] }]
+  const groups = admin ? everything : [{ title: 'Collection', panels: [exclusions, webSearch] }, { title: 'Sifty', panels: [mine, browser] }]
   const panels = groups.flatMap((g) => g.panels)
   const active = panels.find((p) => p.id === nav) ?? panels[0]
 

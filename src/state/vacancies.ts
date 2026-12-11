@@ -133,8 +133,10 @@ const CHECK_POLL_MS = 2000
 
 export const SEARCHING = 'searching…'
 
+export const SEARCH_WAITING = 'Waiting for your browser to search the web'
+
 export function useViewRefresh(view: VacancyView | null, reload: (id: number) => Promise<void>): void {
-  const searching = view?.actions?.some((a) => a.key === 'apply' && a.via === SEARCHING) === true
+  const searching = view?.actions?.some((a) => a.key === 'apply' && (a.via === SEARCHING || a.via === SEARCH_WAITING)) === true
   const active = view?.check?.active === true || searching
   const id = view?.id
   const [tick, setTick] = useState(0)

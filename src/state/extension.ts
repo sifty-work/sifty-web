@@ -112,6 +112,12 @@ export async function adoptThisSifty(extension: Extension): Promise<string | nul
   return null
 }
 
+export async function openExtensionOptions(extension: Extension): Promise<string | null> {
+  const reply = (await send(extension.id, { kind: 'open-options' }).catch(() => null)) as { error?: string } | null
+  if (reply === null || typeof reply !== 'object' || reply.error) return `Update the extension, or add ${window.location.origin} in its options.`
+  return null
+}
+
 export function useExtension(): Extension | null | undefined {
   const id = useContext(ExtensionIdContext)
   const [extension, setExtension] = useState<Extension | null | undefined>(undefined)

@@ -43,6 +43,10 @@ export function nextText(status: StatusExtra): string | null {
   return `Next ${next.getTime() <= Date.now() ? 'soon' : clock(next)}`
 }
 
+function searchNoticeOf(work: RemoteState<WorkResponse>): Phrase[] {
+  return work.status === 'ok' && work.data.webSearch ? [{ tone: 'info', text: work.data.webSearch, panel: 'web-search' }] : []
+}
+
 export function problemsOf(state: StatusState, work: RemoteState<WorkResponse>, paused: boolean): Phrase[] {
   if (state.status !== 'ok') return []
   const status = state.data
@@ -56,7 +60,7 @@ export function problemsOf(state: StatusState, work: RemoteState<WorkResponse>, 
   if (status.lastRun?.state === 'failed') {
     out.push({ tone: 'amber', text: `Last collection failed — ${status.lastRun.message}`, panel: 'monitor' })
   }
-  if (work.status === 'ok' && work.data.webSearch) out.push({ tone: 'info', text: work.data.webSearch, panel: 'web-search' })
+  out.push(...searchNoticeOf(work))
   if (work.status === 'error') out.push({ tone: 'amber', text: 'Background work could not be loaded', panel: 'monitor' })
   if (status.attention) out.push({ tone: 'amber', text: status.attention.text, panel: 'sources' })
   return out
@@ -167,7 +171,7 @@ export function StatusBar({ status, work, newToday, onOpen }: Props) {
   const data = work.status === 'ok' ? work.data : null
   const extra = status.status === 'ok' ? status.data : null
   const load = data?.load ?? null
-  const problems = offline || !admin ? [] : problemsOf(status, work, paused)
+  const problems = offline ? [] : admin ? problemsOf(status, work, paused) : searchNoticeOf(work)
   const waiting = data ? data.waiting.filter((row) => row.count > 0) : []
   const analysing = waiting.filter((row) => ANALYSIS.has(row.kind))
   const other = waiting.filter((row) => !ANALYSIS.has(row.kind))

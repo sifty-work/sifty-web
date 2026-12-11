@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { VacancyAction } from '../api/client.ts'
 import { plural } from './ApplicationEdit.tsx'
 import { copyLetter, mailtoUrl, tooLongForMail, type Letter } from '../state/mail.ts'
+import { SEARCH_WAITING } from '../state/vacancies.ts'
 import { adoptThisSifty, fillForm, hostMatches, submitForm, submitStatus, useExtension, useExtensionNotice, filledUrls, type SubmitStatus } from '../state/extension.ts'
 
 export interface StepCounts {
@@ -185,6 +186,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
   const showFillAgain = step === 3 && auto && going
   const showSearch = step >= 2 && live && apply?.search
   const note = step >= 2 && live && !letter ? apply?.note : undefined
+  const waiting = step >= 2 && live && !letter && apply?.via === SEARCH_WAITING
   const shared = note !== undefined && apply?.sharedSearch === true
 
   return (
@@ -219,6 +221,7 @@ export function ApplicationSteps({ counts, words, system, letter, apply, applied
       {step === 1 && long && <p className="app-next-hint">Too long for a mail link.</p>}
       {step !== 2 && live && counts !== null && extension === null && apply && !letter && <p className="app-next-hint">Install the Sifty extension to fill it for you.</p>}
       {note && !shared && <p className="app-next-hint" role="status">{note}</p>}
+      {waiting && <p className="app-next-hint" role="status">{SEARCH_WAITING}</p>}
       {(showOpen || showFillAgain || showSearch || showMail || (shut && !dismissed && apply)) && (
         <div className="app-step-links">
           {showMail && !long && <button className="app-link" onClick={openMail}>Open in mail</button>}
