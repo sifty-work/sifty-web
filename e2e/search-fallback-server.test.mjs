@@ -54,6 +54,7 @@ function answers(state, method, path, params, body) {
   if (route === 'GET /api/me') return {}
   if (route === 'HEAD /api/me/photo') return 404
   if (route === 'GET /api/said') return { items: [] }
+  if (route === 'GET /api/account/search-key') return { provider: '', state: 'none' }
   if (route === 'GET /api/web-search') return { providers: state.providers }
   if (route === 'PATCH /api/web-search') {
     state.patched.push(body)
@@ -119,11 +120,13 @@ async function shot(page, name, width) {
 const texts = (locator) => locator.evaluateAll((els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim()))
 const noSideScroll = (page) => page.evaluate(() => [document.documentElement, document.body, ...document.querySelectorAll('.detail')].every((e) => e.scrollWidth <= e.clientWidth))
 
+const sharedBand = (page) => page.locator('.web-search .band').filter({ has: page.getByRole('heading', { name: 'Use for shared search', level: 2 }) })
+
 async function openSettings(page) {
   await page.locator('.settings-button:not(.profile-button)').click()
   await page.locator('.settings-nav').getByRole('button', { name: 'Web search' }).click()
   await page.getByRole('heading', { name: 'Web search', level: 1 }).waitFor()
-  await page.locator('.band-row').first().waitFor()
+  await sharedBand(page).locator('.band-row').first().waitFor()
 }
 
 async function openApplication(page, width) {
@@ -143,7 +146,7 @@ test('TestSharedSearchKeysAreShownAndSwitched', async (t) => {
   try {
     await t.test('Settings shows the three providers in order with their key state and no Brave', () => visit(browser, 1440, { admin: true }, async (page, state) => {
       await openSettings(page)
-      const rows = page.locator('.web-search .band-row')
+      const rows = sharedBand(page).locator('.band-row')
       assert.deepEqual(await texts(rows.locator('.band-label strong')), ['Tavily', 'Firecrawl', 'LangSearch'])
       assert.deepEqual(await texts(rows.locator('.band-label small')), ['No key', 'Key set', 'No key'])
       assert.deepEqual(await texts(rows.locator('.band-note')), [
@@ -172,7 +175,7 @@ test('TestSharedSearchKeysAreShownAndSwitched', async (t) => {
       ],
     }, async (page) => {
       await openSettings(page)
-      assert.deepEqual(await texts(page.locator('.web-search .band-note')), ['Last refusal 4 Dec 2026: quota used up', 'Last refusal 5 Dec 2026: key refused', 'No refusals'])
+      assert.deepEqual(await texts(sharedBand(page).locator('.band-note')), ['Last refusal 4 Dec 2026: quota used up', 'Last refusal 5 Dec 2026: key refused', 'No refusals'])
     }))
 
     await t.test('every shared provider skipped is said under Open employer site and in the status bar', async () => {
