@@ -20,9 +20,9 @@ How the frontend looks is set by the design system in `design/`: its `README.md`
 
 ## Changes and releases
 
-- `main` is always releasable. Nobody pushes commits to it directly; the releaser pushes only the release tag.
-- One feature, one branch, one pull request. Fixes and chores also go through a pull request. Name a branch descriptively, without a prefix or a number (for example `place-typeahead`); the commit title says whether it is a feature or a fix.
-- Open a pull request only when the card can be merged as it stands: the cards it depends on are in main, its API types are generated from main, and its preview, if any, is done.
-- A pull request merges only after CI is green (until CI exists: after `npm run check` and `npm run build` pass), an independent reviewer has approved it, and `bot:Speccer` gives "ready"; its verdict stays in the chat, never in GitHub. Merge by squash.
+- Changes are made by the development process the server repository's `docs/PROCESS.md` describes.
+- `main` is always releasable. It is protected on GitHub for everyone, administrators included: a change reaches it only through a pull request whose required check passes. The release pushes only its tag.
+- One change, one branch, one pull request. Name a branch descriptively, without a prefix or a number (for example `place-typeahead`); the commit title says whether it is a feature or a fix.
+- Open a pull request only when the change can be merged as it stands: the changes it depends on are in main, and its API types are generated from the server's main branch, or, for a change of the interface, from the server branch that will pin this client. The session that runs the process merges it by squash, only at the head commit the process verified.
 - A new feature that users can see ships behind a feature flag that is off by default. The server reports the flags; the client hides whatever is off.
 - Releases are cut from `main` (see README). Old release branches are not continued.
