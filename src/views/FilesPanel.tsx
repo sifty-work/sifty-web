@@ -225,7 +225,7 @@ function FilesSection({ documents, items, onOpenSettings }: {
         onChange={(e) => { const chosen = Array.from(e.target.files ?? []); e.target.value = ''; void upload(chosen) }}/>
       <div className={`files-drop${editor.editing ? '' : ' pickable'}`} onClick={(e) => { if (!editor.editing && !uploading && !(e.target as HTMLElement).closest('button,input,textarea')) chooser.current?.click() }}>
         <b>{uploading ? 'Uploading…' : 'Drop files here'}</b>
-        <span>PDF, Markdown or text, up to 2 MB</span>
+        <span>PDF, Markdown or plain text, up to 10 MiB per file</span>
         {editor.editing ? <div className="profile-fields">
           <Field label="Name"><input value={name} onChange={(e) => setName(e.target.value)}/></Field>
           <Field label="Text"><textarea rows={8} value={body} onChange={(e) => setBody(e.target.value)}/></Field>
