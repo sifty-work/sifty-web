@@ -1,0 +1,2 @@
+- New: every account sees Settings › Sources, on the computer and on the phone, with its own sources and "Collect jobs"; automatic collection, the interval and the age limit are shown only to an administrator.
+- New: the status bar of a member also says when its own sources need attention, and the empty Inbox points every account to Sources.
