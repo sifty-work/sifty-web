@@ -95,43 +95,45 @@ export function SourcesPage({ startPanel, opened, section, status, applyStatus, 
   const exclusions = { id: 'exclusions', label: 'Blacklist', body: <ExclusionsPanel /> }
   const webSearch = { id: 'web-search', label: 'Web search', body: <WebSearchPanel /> }
   const browser = { id: 'extension', label: 'Browser extension', body: <ExtensionPanel /> }
+  const sourcesPanel = {
+    id: 'sources',
+    label: 'Sources',
+    body:
+      state.status === 'error' ? (
+        <p className="muted">{state.message}</p>
+      ) : (
+        <SourcesPanel
+          admin={admin}
+          sources={sources}
+          auto={auto}
+          interval={interval}
+          intervalOpts={intervalOpts}
+          busy={busy}
+          isCollecting={isCollecting}
+          statusText={statusText}
+          nameVal={nameVal}
+          urlVal={urlVal}
+          addNote={addNote}
+          ageVal={ageDraft ?? storedAge}
+          ageSaved={ageDraft === null || ageDraft.trim() === storedAge}
+          ageNote={ageNote}
+          onAgeChange={setAgeDraft}
+          onAgeSave={(e) => void saveAge(e)}
+          onToggle={(key, enabled) => void toggle(key, enabled)}
+          onRemove={(key) => void remove(key)}
+          onAdd={(e) => void handleAdd(e)}
+          onNameChange={setNameVal}
+          onUrlChange={setUrlVal}
+          onUpdateSchedule={(a, i) => void updateSchedule(a, i)}
+          onCollect={collect}
+        />
+      ),
+  }
   const everything = [
     {
       title: 'Collection',
       panels: [
-        {
-          id: 'sources',
-          label: 'Sources',
-          body:
-            state.status === 'error' ? (
-              <p className="muted">{state.message}</p>
-            ) : (
-              <SourcesPanel
-                sources={sources}
-                auto={auto}
-                interval={interval}
-                intervalOpts={intervalOpts}
-                busy={busy}
-                isCollecting={isCollecting}
-                statusText={statusText}
-                nameVal={nameVal}
-                urlVal={urlVal}
-                addNote={addNote}
-                ageVal={ageDraft ?? storedAge}
-                ageSaved={ageDraft === null || ageDraft.trim() === storedAge}
-                ageNote={ageNote}
-                onAgeChange={setAgeDraft}
-                onAgeSave={(e) => void saveAge(e)}
-                onToggle={(key, enabled) => void toggle(key, enabled)}
-                onRemove={(key) => void remove(key)}
-                onAdd={(e) => void handleAdd(e)}
-                onNameChange={setNameVal}
-                onUrlChange={setUrlVal}
-                onUpdateSchedule={(a, i) => void updateSchedule(a, i)}
-                onCollect={collect}
-              />
-            ),
-        },
+        sourcesPanel,
         exclusions,
         webSearch,
       ],
@@ -167,7 +169,7 @@ export function SourcesPage({ startPanel, opened, section, status, applyStatus, 
     },
   ]
   const mine = { id: 'models', label: 'Models', body: <AccountModelsPanel /> }
-  const groups = admin ? everything : [{ title: 'Collection', panels: [exclusions, webSearch] }, { title: 'Sifty', panels: [mine, browser] }]
+  const groups = admin ? everything : [{ title: 'Collection', panels: [sourcesPanel, exclusions, webSearch] }, { title: 'Sifty', panels: [mine, browser] }]
   const panels = groups.flatMap((g) => g.panels)
   const active = panels.find((p) => p.id === nav) ?? panels[0]
 
@@ -208,6 +210,7 @@ export function SourcesPage({ startPanel, opened, section, status, applyStatus, 
 }
 
 interface SourcesPanelProps {
+  admin: boolean
   sources: Source[]
   auto: boolean
   interval: string
@@ -233,7 +236,7 @@ interface SourcesPanelProps {
 }
 
 function SourcesPanel({
-  sources, auto, interval, intervalOpts, busy, isCollecting, statusText,
+  admin, sources, auto, interval, intervalOpts, busy, isCollecting, statusText,
   nameVal, urlVal, addNote, ageVal, ageSaved, ageNote, onAgeChange, onAgeSave,
   onToggle, onRemove, onAdd, onNameChange, onUrlChange, onUpdateSchedule, onCollect,
 }: SourcesPanelProps) {
@@ -301,7 +304,7 @@ function SourcesPanel({
         </form>
       </Band>
 
-      <Band title="Collection" note="When Sifty collects and what it skips.">
+      {admin && <Band title="Collection" note="When Sifty collects and what it skips.">
         <Row
           label="Collect automatically"
           setting
@@ -340,7 +343,7 @@ function SourcesPanel({
           </form>
         </Row>
         <Refusal note={ageNote} />
-      </Band>
+      </Band>}
     </>
   )
 }

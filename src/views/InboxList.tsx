@@ -22,7 +22,6 @@ import {
   VacancyView,
 } from '../api/client.ts'
 import { installActionShortcuts, installNavShortcuts } from '../keyboard.ts'
-import { AdminContext } from '../state/accounts.ts'
 import { showApplying } from '../state/arrival.ts'
 import { ExtensionIdContext, wakeExtension } from '../state/extension.ts'
 import { ReturnedRow, SessionDecision } from '../state/decisions.ts'
@@ -106,7 +105,6 @@ export function InboxList({
   onPosition,
   onEditProfile,
 }: Props) {
-  const admin = useContext(AdminContext)
   const extensionId = useContext(ExtensionIdContext)
   const [blockCount, setBlockCount] = useState(0)
   const {
@@ -828,7 +826,7 @@ export function InboxList({
           ) : loading || listNote || displayRows.length > 0 ? null : (
             <div className="empty">
               <h1>No roles</h1>
-              <p>This stage has no visible roles. Change stage or filters{admin ? ', or collect jobs in Sources' : ''}.</p>
+              <p>This stage has no visible roles. Change stage or filters, or collect jobs in Sources.</p>
             </div>
           )}
         </div>

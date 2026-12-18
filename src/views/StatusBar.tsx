@@ -62,8 +62,13 @@ export function problemsOf(state: StatusState, work: RemoteState<WorkResponse>, 
   }
   out.push(...searchNoticeOf(work))
   if (work.status === 'error') out.push({ tone: 'amber', text: 'Background work could not be loaded', panel: 'monitor' })
-  if (status.attention) out.push({ tone: 'amber', text: status.attention.text, panel: 'sources' })
+  out.push(...attentionOf(state))
   return out
+}
+
+function attentionOf(state: StatusState): Phrase[] {
+  const attention = state.status === 'ok' ? state.data.attention : null
+  return attention ? [{ tone: 'amber', text: attention.text, panel: 'sources' }] : []
 }
 
 const TICK_MS = 4000
@@ -171,7 +176,7 @@ export function StatusBar({ status, work, newToday, onOpen }: Props) {
   const data = work.status === 'ok' ? work.data : null
   const extra = status.status === 'ok' ? status.data : null
   const load = data?.load ?? null
-  const problems = offline ? [] : admin ? problemsOf(status, work, paused) : searchNoticeOf(work)
+  const problems = offline ? [] : admin ? problemsOf(status, work, paused) : [...searchNoticeOf(work), ...attentionOf(status)]
   const waiting = data ? data.waiting.filter((row) => row.count > 0) : []
   const analysing = waiting.filter((row) => ANALYSIS.has(row.kind))
   const other = waiting.filter((row) => !ANALYSIS.has(row.kind))
