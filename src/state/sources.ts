@@ -12,6 +12,18 @@ import {
 } from '../api/client.ts'
 import { announce, failure, retract, type Note } from './messages.ts'
 
+const READ_IN_BROWSER = 'Read in your browser'
+
+export function siteToAllow(source: Source, allowed: string[] | undefined): string | null {
+  if (!source.enabled || allowed === undefined || !source.status?.text.startsWith(READ_IN_BROWSER)) return null
+  try {
+    const { protocol, origin } = new URL(source.url)
+    return protocol === 'https:' && !allowed.includes(origin) ? origin : null
+  } catch {
+    return null
+  }
+}
+
 export type SourcesState =
   | { status: 'loading' }
   | { status: 'offline' }

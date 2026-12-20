@@ -1,0 +1,1 @@
+- New: a source that Sifty's server cannot read shows "Read in your browser" in Sources, with an "Allow in Chrome" button until the extension may read that site; the privacy page says what the extension reads.

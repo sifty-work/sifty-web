@@ -4,6 +4,7 @@ import { serverVersion } from './signin.ts'
 export interface Extension {
   id: string
   hosts: string[]
+  sites?: string[]
   version?: string
   broken?: boolean
   elsewhere?: boolean
@@ -63,9 +64,9 @@ function send(id: string, message: unknown, timeoutMs?: number): Promise<unknown
 async function ping(id: string): Promise<Extension | null> {
   if (!id) return null
   try {
-    const reply = (await send(id, { kind: 'ping' }, PING_TIMEOUT_MS)) as { hosts?: string[]; version?: string; broken?: boolean; error?: string } | undefined
+    const reply = (await send(id, { kind: 'ping' }, PING_TIMEOUT_MS)) as { hosts?: string[]; sites?: string[]; version?: string; broken?: boolean; error?: string } | undefined
     if (reply?.error === 'address') return { id, hosts: [], elsewhere: true }
-    return reply?.hosts ? { id, hosts: reply.hosts, version: reply.version, broken: reply.broken === true } : null
+    return reply?.hosts ? { id, hosts: reply.hosts, sites: reply.sites, version: reply.version, broken: reply.broken === true } : null
   } catch {
     return null
   }
@@ -115,6 +116,12 @@ export async function adoptThisSifty(extension: Extension): Promise<string | nul
 export async function openExtensionOptions(extension: Extension): Promise<string | null> {
   const reply = (await send(extension.id, { kind: 'open-options' }).catch(() => null)) as { error?: string } | null
   if (reply === null || typeof reply !== 'object' || reply.error) return `Update the extension, or add ${window.location.origin} in its options.`
+  return null
+}
+
+export async function allowSite(extension: Extension, url: string): Promise<string | null> {
+  const reply = (await send(extension.id, { kind: 'allow-site', url }).catch(() => null)) as { error?: string } | null
+  if (reply === null || typeof reply !== 'object' || reply.error) return 'Update the Sifty extension to allow a site in Chrome.'
   return null
 }
 

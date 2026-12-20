@@ -2,7 +2,8 @@ import { useContext, useEffect, useState } from 'react'
 import { previewExclusion, Source, StatusExtra, triggerCollect, WorkResponse } from '../api/client.ts'
 import { AdminContext } from '../state/accounts.ts'
 import { useExclusions } from '../state/exclusions.ts'
-import { useSources } from '../state/sources.ts'
+import { allowSite, useExtension } from '../state/extension.ts'
+import { siteToAllow, useSources } from '../state/sources.ts'
 import { type UseRemoteResult } from '../state/work.ts'
 import { announce, failure, retract, type Note } from '../state/messages.ts'
 import { Icon } from './Icon.tsx'
@@ -240,6 +241,11 @@ function SourcesPanel({
   nameVal, urlVal, addNote, ageVal, ageSaved, ageNote, onAgeChange, onAgeSave,
   onToggle, onRemove, onAdd, onNameChange, onUrlChange, onUpdateSchedule, onCollect,
 }: SourcesPanelProps) {
+  const extension = useExtension()
+  function allow(site: string) {
+    if (!extension) return
+    void allowSite(extension, site).then((error) => { if (error) announce(failure(error), 'allow-site') })
+  }
   return (
     <>
       <SettingsHead
@@ -260,6 +266,7 @@ function SourcesPanel({
         {sources.map((s) => {
           const address = s.url ? shortAddress(s.url) : '—'
           const name = s.name || address
+          const toAllow = siteToAllow(s, extension?.sites)
           return (
             <Row
               key={s.key}
@@ -275,6 +282,7 @@ function SourcesPanel({
                     )
               }
             >
+              {toAllow && <button type="button" onClick={() => allow(toAllow)}>Allow in Chrome</button>}
               <Switch on={s.enabled} label={`${name} enabled`} disabled={busy} onChange={(on) => onToggle(s.key, on)} />
               <button type="button" className="row-remove" title="Remove" aria-label={`Remove ${name}`} disabled={busy} onClick={() => onRemove(s.key)}>
                 <Icon name="trash" size={16} />
