@@ -148,6 +148,15 @@ export function InboxList({
   const profile = state.status === 'ok' ? state.profile : null
   const profileRef = useRef(profile)
   profileRef.current = profile
+  const mountedRef = useRef(true)
+  const notForMeShownRef = useRef(false)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      if (notForMeShownRef.current) retract('swipe')
+    }
+  }, [])
   const rows = useMemo(() => (state.status === 'ok' ? state.rows : []), [state])
   const counts = state.status === 'ok' ? state.counts : null
   const empty = state.status === 'ok' ? state.empty : ''
@@ -523,7 +532,8 @@ export function InboxList({
     try {
       onCounts?.((await postDecision(id, { profile, from, to, reason: reason as DismissReason | undefined, includeUnlisted: filters.includeUnlisted, ...how.marked })).counts)
       if (notForMeMove) releaseHeld(id)
-      if (report) {
+      if (report && (mountedRef.current || !notForMeMove)) {
+        notForMeShownRef.current = notForMeMove
         const undo = { label: 'Undo', onClick: () => void undoRef.current(profile, id, from, to, notForMeMove ? originalRow : undefined) }
         announce({ kind: 'report', text: `${report} · ${company}` }, 'swipe', undo, notForMeMove && !view ? 'bottom-center' : undefined)
       }
