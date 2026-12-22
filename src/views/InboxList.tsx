@@ -75,6 +75,7 @@ interface Props {
   archiveTab?: string
   onArchiveTab?: (tab: string) => void
   profile?: number | null
+  switchedFrom?: (profile: number) => boolean
   wantedId?: number | null
   applyId?: number | null
   onApplyHandled?: () => void
@@ -95,6 +96,7 @@ export function InboxList({
   archiveTab,
   onArchiveTab,
   profile: profileProp,
+  switchedFrom,
   wantedId,
   applyId,
   onApplyHandled,
@@ -146,8 +148,6 @@ export function InboxList({
 
   const dialogOpen = activeDialog.kind !== 'none'
   const profile = state.status === 'ok' ? state.profile : null
-  const profileRef = useRef(profile)
-  profileRef.current = profile
   const mountedRef = useRef(true)
   const notForMeShownRef = useRef(false)
   useEffect(() => {
@@ -377,6 +377,7 @@ export function InboxList({
         to: back?.to ?? decision.from,
         includeUnlisted: filters.includeUnlisted,
       })
+      if (switchedFrom?.(profile)) return
       onCounts?.(newCounts)
       if (!rows.some((r) => r.id === id)) {
         setReturnedRows((prev) => new Map(prev).set(id, { row: decision.row, idx: decision.idx }))
@@ -416,7 +417,7 @@ export function InboxList({
     try {
       const { counts: newCounts } = await postDecision(id, { profile: of, from: to, to: from, includeUnlisted: filters.includeUnlisted })
       setBlockCount((n) => n + 1)
-      if (of !== profileRef.current) return
+      if (switchedFrom?.(of)) return
       onCounts?.(newCounts)
       openedByIdRef.current = id
       await then()
@@ -530,7 +531,9 @@ export function InboxList({
 
     if (to === 'shortlist') wakeExtension(extensionId)
     try {
-      onCounts?.((await postDecision(id, { profile, from, to, reason: reason as DismissReason | undefined, includeUnlisted: filters.includeUnlisted, ...how.marked })).counts)
+      const saved = await postDecision(id, { profile, from, to, reason: reason as DismissReason | undefined, includeUnlisted: filters.includeUnlisted, ...how.marked })
+      if (switchedFrom?.(profile)) return originalRow
+      onCounts?.(saved.counts)
       if (notForMeMove) releaseHeld(id)
       if (report && (mountedRef.current || !notForMeMove)) {
         notForMeShownRef.current = notForMeMove

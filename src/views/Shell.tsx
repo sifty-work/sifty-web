@@ -3,7 +3,7 @@ import { getSession, SIGN_IN_TEXT, type Session, OfflineError, setUnauthorizedHa
 import { AdminContext } from '../state/accounts.ts'
 import { addressed, arrive, readArrival, takeSettings } from '../state/arrival.ts'
 import { ExtensionIdContext } from '../state/extension.ts'
-import { announce, describe, failure, silent } from '../state/messages.ts'
+import { announce, describe, failure, retract, silent } from '../state/messages.ts'
 import { FlagsContext } from '../state/flags.ts'
 import { PhoneBack, usePhone } from '../state/phone.ts'
 import { confirmToken, useSignIn } from '../state/signin.ts'
@@ -93,9 +93,16 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
   const [position, setPosition] = useState<string | null>(null)
   const layers = useRef<(() => void)[]>([])
   const [arrival] = useState(readArrival)
+  const rewinding = useRef<(() => void)[] | null>(null)
+  const switchedTo = useRef<number | null>(null)
 
   useEffect(() => {
-    const back = () => layers.current.pop()?.()
+    const back = () => {
+      const queued = rewinding.current
+      if (!queued) return layers.current.pop()?.()
+      rewinding.current = null
+      queued.forEach((run) => run())
+    }
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
   }, [])
@@ -103,13 +110,17 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
   function enter(undo: () => void) {
     if (!phone) return
     layers.current.push(undo)
-    history.pushState(null, '')
+    const push = () => history.pushState(null, '')
+    if (rewinding.current) rewinding.current.push(push)
+    else push()
   }
 
   function leaveAll() {
     const undone = layers.current.splice(0).reverse()
     undone.forEach((undo) => undo())
-    if (undone.length > 0) history.go(-undone.length)
+    if (undone.length === 0) return
+    rewinding.current = []
+    history.go(-undone.length)
   }
 
   function back() {
@@ -131,7 +142,8 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
 
   function openFromSheet(view: ProfileView, id: number) {
     const prev = { page, profileId, profileView }
-    layers.current[layers.current.length - 1] = () => { setPage(prev.page); setProfileId(prev.profileId); setProfileView(prev.profileView) }
+    if (layers.current.length === 0) enter(() => setPage('inbox'))
+    else layers.current[layers.current.length - 1] = () => { setPage(prev.page); setProfileId(prev.profileId); setProfileView(prev.profileView) }
     setSheet(false)
     setProfileId(id)
     setProfileView(view)
@@ -160,6 +172,18 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
     setSection(null)
     openPage('settings')
     if (phone && panel && phoneRows(admin).some((r) => r.id === panel)) openSection(panel)
+  }
+
+  function switchProfile(id: number) {
+    retract('swipe')
+    retract('vacancy-action')
+    if (vacancyOpen) leaveAll()
+    switchedTo.current = id
+    setWantedId(null)
+    setApplyId(null)
+    setCounts(null)
+    setActiveProfileId(id)
+    setReloadCount((n) => n + 1)
   }
 
   const stage = mainTab === 'archive' ? archiveTab : mainTab
@@ -194,7 +218,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
   }
 
   useEffect(() => {
-    if (arrival) void arrive(arrival, (id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }, openRole)
+    if (arrival) void arrive(arrival, switchProfile, openRole)
     takeSettings(openSettings)
   }, [])
 
@@ -261,7 +285,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
                 profileOpen={page === 'profile'}
                 current={activeProfileId}
                 onOpenProfile={(id) => { setProfileId(id); openPage('profile') }}
-                onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }}
+                onSwitch={switchProfile}
               />
               <UserMenu session={session} onSession={onSession} onSignOut={() => void leave()} />
               <button
@@ -284,7 +308,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
 
         {(page === 'inbox' || phone) && (
           <InboxList
-            key={stage}
+            key={`${activeProfileId}:${stage}`}
             stage={stage}
             reloadTrigger={reloadCount}
             onCounts={setCounts}
@@ -292,6 +316,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
             archiveTab={archiveTab}
             onArchiveTab={(t) => setArchiveTab(t as ArchiveTab)}
             profile={activeProfileId}
+            switchedFrom={(of) => switchedTo.current !== null && switchedTo.current !== of}
             wantedId={wantedId}
             applyId={applyId}
             onApplyHandled={() => setApplyId(null)}
@@ -337,7 +362,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
         ) : (
           <StatusBar key={`status-${page}`} status={statusState} work={work.state} newToday={counts?.newToday ?? null} onOpen={openSettings} />
         )}
-        {phone && sheet && <PhoneProfile onClose={() => setSheet(false)} onDone={back} onOpen={openFromSheet} onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }} />}
+        {phone && sheet && <PhoneProfile onClose={() => setSheet(false)} onDone={back} onOpen={openFromSheet} onSwitch={switchProfile} />}
         <Toasts phone={phone} />
       </div>
       </PhoneBack.Provider>
