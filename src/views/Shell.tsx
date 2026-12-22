@@ -93,9 +93,16 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
   const [position, setPosition] = useState<string | null>(null)
   const layers = useRef<(() => void)[]>([])
   const [arrival] = useState(readArrival)
+  const rewinding = useRef<(() => void)[] | null>(null)
+  const switchedTo = useRef<number | null>(null)
 
   useEffect(() => {
-    const back = () => layers.current.pop()?.()
+    const back = () => {
+      const queued = rewinding.current
+      if (!queued) return layers.current.pop()?.()
+      rewinding.current = null
+      queued.forEach((run) => run())
+    }
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
   }, [])
@@ -103,13 +110,17 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
   function enter(undo: () => void) {
     if (!phone) return
     layers.current.push(undo)
-    history.pushState(null, '')
+    const push = () => history.pushState(null, '')
+    if (rewinding.current) rewinding.current.push(push)
+    else push()
   }
 
   function leaveAll() {
     const undone = layers.current.splice(0).reverse()
     undone.forEach((undo) => undo())
-    if (undone.length > 0) history.go(-undone.length)
+    if (undone.length === 0) return
+    rewinding.current = []
+    history.go(-undone.length)
   }
 
   function back() {
@@ -131,7 +142,8 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
 
   function openFromSheet(view: ProfileView, id: number) {
     const prev = { page, profileId, profileView }
-    layers.current[layers.current.length - 1] = () => { setPage(prev.page); setProfileId(prev.profileId); setProfileView(prev.profileView) }
+    if (layers.current.length === 0) enter(() => setPage('inbox'))
+    else layers.current[layers.current.length - 1] = () => { setPage(prev.page); setProfileId(prev.profileId); setProfileView(prev.profileView) }
     setSheet(false)
     setProfileId(id)
     setProfileView(view)
@@ -166,6 +178,10 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
     retract('swipe')
     retract('vacancy-action')
     if (vacancyOpen) leaveAll()
+    switchedTo.current = id
+    setWantedId(null)
+    setApplyId(null)
+    setCounts(null)
     setActiveProfileId(id)
     setReloadCount((n) => n + 1)
   }
@@ -300,6 +316,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
             archiveTab={archiveTab}
             onArchiveTab={(t) => setArchiveTab(t as ArchiveTab)}
             profile={activeProfileId}
+            switchedFrom={(of) => switchedTo.current !== null && switchedTo.current !== of}
             wantedId={wantedId}
             applyId={applyId}
             onApplyHandled={() => setApplyId(null)}
