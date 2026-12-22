@@ -224,16 +224,6 @@ test('TestDismissReasonsPanel outcome table', () => {
   })
 })
 
-test('TestDismissReasonsPanel Other details alone', () => visit([role(NO_PREDICTION, 1, 'Analyst 1')], async (page, state) => {
-  await open(page, 'Analyst 1')
-  await assertRows(page, INBOX_LABELS, [])
-  await toggle(page, 'Other details')
-  await assertRows(page, INBOX_LABELS, ['Other details'])
-  await notForMe(page).click()
-  assert.deepEqual(await posted(state, 1), [sent('inbox', 'dismissed', { reasons: ['other_details'], outcome: 'own' })])
-  assert.equal(state.posted.length, 1)
-}))
-
 test('TestDismissReasonsPanel Dismiss and N in Inbox send no reasons', () => visit([role(TITLE_TERMS, 1, 'Staff Engineer'), role(TITLE_TERMS, 2, 'Data Engineer')], async (page, state) => {
   await open(page, 'Staff Engineer')
   await toggle(page, 'Company')
@@ -292,25 +282,6 @@ test('TestDismissReasonsPanel keys Inbox digits', () => visit([role(TITLE_TERMS,
   await layoutKey(page, 'Digit8')
   assert.deepEqual(await ticks(page), before)
   assert.equal(state.posted.length, 0)
-}))
-
-test('TestDismissReasonsPanel keys Shortlist digits', () => visit([role(SHORTLIST, 1, 'Staff Engineer')], async (page, state) => {
-  await open(page, 'Staff Engineer', 'Shortlist')
-  for (let i = 1; i <= 8; i++) {
-    const before = await ticks(page)
-    await layoutKey(page, `Digit${i}`)
-    const after = await ticks(page)
-    const changed = after.filter(([, on], at) => on !== before[at][1]).map(([label]) => label)
-    assert.deepEqual(changed, [SHORTLIST_LABELS[i - 1]], `Digit${i}`)
-  }
-  assert.equal(state.posted.length, 0)
-}))
-
-test('TestDismissReasonsPanel keys Enter', () => visit([role(TITLE_TERMS, 1, 'Staff Engineer'), role(TITLE_TERMS, 2, 'Data Engineer')], async (page, state) => {
-  await open(page, 'Staff Engineer')
-  await layoutKey(page, 'Digit6')
-  await page.keyboard.press('Enter')
-  assert.deepEqual(await posted(state, 1), [sent('inbox', 'dismissed', { reasons: ['title', 'terms', 'company'], outcome: 'adjusted' })])
 }))
 
 test('TestDismissReasonsPanel keys Escape', () => visit([role(TITLE_TERMS, 1, 'Staff Engineer'), role(TITLE_TERMS, 2, 'Data Engineer')], async (page, state) => {

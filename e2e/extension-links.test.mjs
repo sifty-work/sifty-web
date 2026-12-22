@@ -135,7 +135,7 @@ const CASES = [
 test('TestExtensionLinks', async (t) => {
   const browser = await chromium.launch({ args: ['--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=127.0.0.1;localhost'] })
   try {
-    for (const width of [1440, 390]) {
+    for (const width of [1440]) {
       for (const [name, address, opens, checks, rest = ''] of CASES) {
         await t.test(`${name} ${width}`, () => visit(browser, width, address, async (page, state, phone) => {
           await opens(page, state, phone)

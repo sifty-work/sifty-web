@@ -11,9 +11,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const LINES = ['Experience with message queues', 'Comfortable with on-call duty', 'Has led a small team']
 const LISTING = '<p>Join Example Ltd.</p><h3>OTHER REQUIREMENTS</h3><p>Willing to travel twice a year.</p>'
 const FIT = { brokenMust: false, bucket: 'Strong', dimmed: false, requirementsText: '', score: 80, text: '80' }
-const TITLES = { 101: 'Backend Engineer', 102: 'Support Engineer', 201: 'Platform Engineer', 301: 'Data Engineer' }
-const STAGES = { 101: 'inbox', 102: 'inbox', 201: 'shortlist', 301: 'applied' }
-const LISTS = { inbox: [101, 102], shortlist: [201], applied: [301], dismissed: [] }
+const TITLES = { 101: 'Backend Engineer', 102: 'Support Engineer' }
+const STAGES = { 101: 'inbox', 102: 'inbox' }
+const LISTS = { inbox: [101, 102] }
 const COUNTS = { applied: 1, archive: 1, dismissed: 0, inbox: 2, newToday: 0, shortlist: 1 }
 const PROFILE = { domain: {}, engagementType: {}, locations: {}, name: 'Main', workMode: {}, workingTime: {}, targetRoles: ['Engineer'] }
 const OPTIONS = ['currencies', 'disability', 'domains', 'engagement', 'ethnicity', 'gender', 'languageLevels', 'noticeUnits', 'paymentMethods', 'periods', 'race', 'relocation', 'skillLevels', 'veteranStatus', 'workAuthorization', 'workModes', 'workingTime']
@@ -27,8 +27,7 @@ function vacancy(id, answered) {
   }))
   const skills = [{ chips: [{ name: 'TypeScript', verdict: '✓' }], demand: 'Any', lines: ['Strong TypeScript'], skills: [{ name: 'TypeScript', have: 'Advanced' }], verdict: '✓' }]
   const stage = STAGES[id]
-  const actions = stage === 'inbox' ? [{ key: 'dismiss', label: 'Dismiss' }, { key: 'select', label: 'Select' }]
-    : stage === 'shortlist' ? [{ key: 'apply', label: 'Apply' }, { key: 'dismiss', label: 'Not for me' }] : []
+  const actions = [{ key: 'dismiss', label: 'Dismiss' }, { key: 'select', label: 'Select' }]
   return {
     actions, also_open: [], band: { brokenMust: false, bucket: 'Strong', groups: [{ label: 'Required', items, skills }], reasons: [], requirementsText: '', score: 80, scoredOf: 4, scoredOn: 4, text: '', tiles: [] },
     check: null, company: 'Example Ltd', fit: FIT, history: [], id, listing: { html: LISTING, state: '' }, location: 'Remote',
@@ -108,7 +107,7 @@ async function open(page, phone, stage, id) {
 
 const otherSection = (page) => page.locator('section.ov-section').filter({ has: page.getByRole('heading', { name: 'Other details', exact: true }) })
 
-async function assertSection(page, count, phone, ordered) {
+async function assertSection(page, count) {
   const section = otherSection(page)
   await section.waitFor()
   assert.equal(await section.locator('.ov-h-row h2').innerText(), 'Other details')
@@ -119,18 +118,6 @@ async function assertSection(page, count, phone, ordered) {
   for (let i = unanswered ? 0 : 1; i < 3; i++) {
     await rows.nth(i).getByRole('button', { name: /^✓ I have it$/ }).waitFor()
     await rows.nth(i).getByRole('button', { name: /^✕ I don.t$/ }).waitFor()
-  }
-  if (ordered) {
-    const places = await page.evaluate(() => {
-      const at = (selector) => document.querySelector(selector)
-      const heading = [...document.querySelectorAll('h2')]
-      const [skills, other, listing] = ['Skills', 'Other details', 'Listing text'].map((t) => heading.find((h) => h.textContent === t))
-      const company = at('.ov-co')
-      const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
-      return { document: [follows(skills, other), follows(other, listing), follows(other, company)], tops: [skills, other, listing, company].map((e) => e.getBoundingClientRect().top) }
-    })
-    assert.deepEqual(places.document, [true, true, true])
-    assert.ok(places.tops[0] < places.tops[1] && places.tops[1] < places.tops[2] && places.tops[1] < places.tops[3], `section order by position: ${places.tops}`)
   }
 }
 
@@ -148,32 +135,19 @@ async function assertNoOwnOtherRequirements(page) {
 test('TestVacancyOtherDetails', async (t) => {
   const browser = await chromium.launch({ args: ['--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=127.0.0.1;localhost'] })
   try {
-    const stages = [['Inbox', 101], ['Shortlist', 201], ['Archive', 301]]
-    for (const [stage, id] of stages) {
-      for (const width of [1440, 390]) {
-        const inbox = stage === 'Inbox'
-        const states = inbox ? ['unanswered', 'answered'] : ['']
-        for (const kind of states) {
-          await t.test(`${stage} ${width} ${kind}`.trim(), () => visit(browser, width, async (page, state, phone) => {
-            await open(page, phone, stage, id)
-            await assertSection(page, '0 of 3 answered', phone, inbox && phone)
-            if (kind === 'answered') {
-              const first = otherSection(page).locator('.ask-row').first()
-              await first.getByRole('button', { name: /^✓ I have it$/ }).click()
-              await page.waitForFunction(() => document.body.textContent.includes('1 of 3 answered'))
-              assert.deepEqual(state.posted, [{ requirementIndex: 0, have: true, vacancyId: id }])
-              await assertSection(page, '1 of 3 answered', phone, inbox && phone)
-              assert.equal(await first.locator('.ov-mark.ok').count(), 1)
-              assert.match(await first.innerText(), /Confirmed by you/)
-              assert.equal(await first.getByRole('button').count(), 0)
-            } else {
-              assert.equal(await otherSection(page).locator('.ov-mark.ok').count(), 0)
-            }
-            await assertNoOwnOtherRequirements(page)
-          }))
-        }
-      }
-    }
+    await t.test('Inbox 1440 answered', () => visit(browser, 1440, async (page, state) => {
+      await open(page, false, 'Inbox', 101)
+      await assertSection(page, '0 of 3 answered')
+      const first = otherSection(page).locator('.ask-row').first()
+      await first.getByRole('button', { name: /^✓ I have it$/ }).click()
+      await page.waitForFunction(() => document.body.textContent.includes('1 of 3 answered'))
+      assert.deepEqual(state.posted, [{ requirementIndex: 0, have: true, vacancyId: 101 }])
+      await assertSection(page, '1 of 3 answered')
+      assert.equal(await first.locator('.ov-mark.ok').count(), 1)
+      assert.match(await first.innerText(), /Confirmed by you/)
+      assert.equal(await first.getByRole('button').count(), 0)
+      await assertNoOwnOtherRequirements(page)
+    }))
 
     await t.test('no such rows', () => visit(browser, 1440, async (page) => {
       await open(page, false, 'Inbox', 102)

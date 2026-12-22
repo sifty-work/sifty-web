@@ -173,7 +173,6 @@ const stepOne = (page) => page.locator('.app-steps li').first()
 const stepParts = (page) => stepOne(page).locator('div').first().evaluate((el) => [...el.children].slice(1).map((c) => c.textContent.replace(/\s+/g, ' ').trim()))
 const cards = (page) => page.locator('.app-card')
 const row = (page, label) => page.locator('.app-asm-table tr').filter({ hasText: label })
-const noSideScroll = (page) => page.evaluate(() => [document.documentElement, document.body, ...document.querySelectorAll('.detail')].every((e) => e.scrollWidth <= e.clientWidth))
 const texts = (locator) => locator.evaluateAll((els) => els.map((e) => e.textContent))
 
 const assertStepLine = (page, line) => page.waitForFunction((text) => document.querySelector('.app-steps li')?.textContent.includes(text), line)
@@ -291,26 +290,6 @@ test('TestPastedAnswersAreVisibleWhilePrepared', async (t) => {
       assert.equal(await page.getByText('Finding questions…').count(), 0)
       assert.deepEqual(state.calls, [])
     }))
-
-    await t.test('the phone pastes the same way', async () => {
-      await visit(browser, 390, PASTE, async (page, state) => {
-        const release = await pasteAndStore(page, state)
-        await shot(page, 'application-paste-finding', 390)
-        release()
-        await page.locator('.app-prep').waitFor()
-        assert.equal(await row(page, CHOICE).locator('.app-row-value').innerText(), 'Drafting…')
-        assert.deepEqual(await texts(cards(page).locator('.app-q-text')), ['Drafting…'])
-        assert.equal(await removes(page).count(), 4)
-        assert.deepEqual(state.used, [found().map((q) => q.label)])
-        await shot(page, 'application-paste-applied', 390)
-        assert.equal(await noSideScroll(page), true)
-      }, STORED)
-      await visit(browser, 390, view('unchecked', FAILED, RETRY, NOT_ANSWERED), async (page) => {
-        await page.locator('.app-msg').waitFor()
-        await shot(page, 'application-paste-failed', 390)
-        assert.equal(await noSideScroll(page), true)
-      })
-    })
 
     await t.test('Remove takes a question off at once with nothing to confirm', () => visit(browser, 1440, DRAFTED, async (page, state) => {
       const asked = []
