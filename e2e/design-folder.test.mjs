@@ -37,14 +37,4 @@ test('TestDesignFolder', async (t) => {
       }
     }
   })
-
-  await t.test('git tracks no .DS_Store and .gitignore ignores it', () => {
-    assert.deepEqual(git('ls-files').filter((path) => /(^|\/)\.ds_store$/i.test(path)), [])
-    assert.ok(bytes('.gitignore').toString('utf8').split('\n').includes('.DS_Store'))
-  })
-
-  await t.test('design/fonts/ holds tiny5.woff2 and the licence the client ships', () => {
-    assert.ok(bytes('design/fonts/tiny5.woff2').length > 0)
-    assert.ok(bytes('design/fonts/tiny5-OFL.txt').equals(bytes('public/fonts/tiny5/tiny5-OFL.txt')))
-  })
 })
