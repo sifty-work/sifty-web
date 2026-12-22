@@ -3,7 +3,7 @@ import { getSession, SIGN_IN_TEXT, type Session, OfflineError, setUnauthorizedHa
 import { AdminContext } from '../state/accounts.ts'
 import { addressed, arrive, readArrival, takeSettings } from '../state/arrival.ts'
 import { ExtensionIdContext } from '../state/extension.ts'
-import { announce, describe, failure, silent } from '../state/messages.ts'
+import { announce, describe, failure, retract, silent } from '../state/messages.ts'
 import { FlagsContext } from '../state/flags.ts'
 import { PhoneBack, usePhone } from '../state/phone.ts'
 import { confirmToken, useSignIn } from '../state/signin.ts'
@@ -162,6 +162,14 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
     if (phone && panel && phoneRows(admin).some((r) => r.id === panel)) openSection(panel)
   }
 
+  function switchProfile(id: number) {
+    retract('swipe')
+    retract('vacancy-action')
+    if (vacancyOpen) leaveAll()
+    setActiveProfileId(id)
+    setReloadCount((n) => n + 1)
+  }
+
   const stage = mainTab === 'archive' ? archiveTab : mainTab
 
   const handleCatalogueChange = useCallback(() => setReloadCount((n) => n + 1), [])
@@ -194,7 +202,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
   }
 
   useEffect(() => {
-    if (arrival) void arrive(arrival, (id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }, openRole)
+    if (arrival) void arrive(arrival, switchProfile, openRole)
     takeSettings(openSettings)
   }, [])
 
@@ -261,7 +269,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
                 profileOpen={page === 'profile'}
                 current={activeProfileId}
                 onOpenProfile={(id) => { setProfileId(id); openPage('profile') }}
-                onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }}
+                onSwitch={switchProfile}
               />
               <UserMenu session={session} onSession={onSession} onSignOut={() => void leave()} />
               <button
@@ -284,7 +292,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
 
         {(page === 'inbox' || phone) && (
           <InboxList
-            key={stage}
+            key={`${activeProfileId}:${stage}`}
             stage={stage}
             reloadTrigger={reloadCount}
             onCounts={setCounts}
@@ -337,7 +345,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: () => 
         ) : (
           <StatusBar key={`status-${page}`} status={statusState} work={work.state} newToday={counts?.newToday ?? null} onOpen={openSettings} />
         )}
-        {phone && sheet && <PhoneProfile onClose={() => setSheet(false)} onDone={back} onOpen={openFromSheet} onSwitch={(id) => { setActiveProfileId(id); setReloadCount((n) => n + 1) }} />}
+        {phone && sheet && <PhoneProfile onClose={() => setSheet(false)} onDone={back} onOpen={openFromSheet} onSwitch={switchProfile} />}
         <Toasts phone={phone} />
       </div>
       </PhoneBack.Provider>

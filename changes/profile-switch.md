@@ -1,0 +1,1 @@
+- Switching the profile closes the open vacancy and Application page: the list and everything on the screen belong to the new profile only, also while Unread is on.

@@ -79,7 +79,7 @@ export function ProfileSwitcher({ profileOpen, current, onOpenProfile, onSwitch 
       const r = await deleteProfile(id)
       setProfiles(r.profiles)
       const next = r.profiles.find((p) => p.active)
-      if (next) { setFetchedId(next.id); onSwitch(next.id) }
+      if (next && next.id !== activeId) { setFetchedId(next.id); onSwitch(next.id) }
       setDeletingId(null)
     } catch (e) { announce(failure(e, 'Could not delete profile'), 'profiles') }
   }
