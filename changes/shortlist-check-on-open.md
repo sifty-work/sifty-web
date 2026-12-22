@@ -1,0 +1,1 @@
+- Fixed: a shortlisted vacancy is checked when you open it or press Retry, even with "Allow paid bulk work" off; the text under that switch says when each happens.

@@ -25,7 +25,7 @@ const SENTENCES = {
   recommended: ' (recommended)',
   paidBulk: {
     name: 'Allow paid bulk work',
-    note: 'When this is on, the model reads each vacancy you shortlist to understand its requirements and score it better. Each check is one call on your key.',
+    note: 'When this is on, the model reads each vacancy you shortlist in advance, to understand its requirements and score it better. When it is off, it reads a shortlisted vacancy only when you open it or press Retry. Each check is one call on your key.',
   },
   dailyLimit: {
     name: 'Daily background call limit',

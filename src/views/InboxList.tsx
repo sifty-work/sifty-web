@@ -269,6 +269,11 @@ export function InboxList({
   )
   useViewRefresh(pageView, reloadOpen)
 
+  const awaitedCheckId = pageView?.check?.active ? pageView.id : null
+  useEffect(() => {
+    if (awaitedCheckId !== null) wakeExtension(extensionId)
+  }, [awaitedCheckId, extensionId])
+
   const openedByIdRef = useRef<number | null>(null)
   const movingRef = useRef(false)
 
