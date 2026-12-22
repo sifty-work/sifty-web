@@ -44,6 +44,7 @@ import { VacancyRow } from './VacancyRow.tsx'
 
 const SERVER_DOWN = 'Sifty server is not responding. Retrying…'
 const SERVER_DOWN_NOTE: Note = { kind: 'failure', text: SERVER_DOWN }
+const NOT_FOR_ME = 'Not for me'
 
 type ActiveDialog =
   | { kind: 'none' }
@@ -138,13 +139,15 @@ export function InboxList({
   const [tickState, setTickState] = useState<{ id: number; codes: string[] } | null>(null)
   const [openedIds, setOpenedIds] = useState<Set<number>>(new Set())
   const [applyingId, setApplyingId] = useState<number | null>(null)
-  const [pageDismiss, setPageDismiss] = useState<{ id: number; from: DecisionRequest['from']; to: DecisionRequest['to'] } | null>(null)
+  const [pageDismiss, setPageDismiss] = useState<{ profile: number; row: VacancyRowData; from: DecisionRequest['from']; to: DecisionRequest['to'] } | null>(null)
   const [deleteDialogSaving, setDeleteDialogSaving] = useState(false)
   const [deleteDialogNote, setDeleteDialogNote] = useState<Note | null>(null)
   const [profileDetail, setProfileDetail] = useState<ProfileDetailResp | null>(null)
 
   const dialogOpen = activeDialog.kind !== 'none'
   const profile = state.status === 'ok' ? state.profile : null
+  const profileRef = useRef(profile)
+  profileRef.current = profile
   const rows = useMemo(() => (state.status === 'ok' ? state.rows : []), [state])
   const counts = state.status === 'ok' ? state.counts : null
   const empty = state.status === 'ok' ? state.empty : ''
@@ -280,10 +283,22 @@ export function InboxList({
     [rows, seenInSession, unread, openRow],
   )
 
+  function holdUnread(row: VacancyRowData) {
+    if (!unread) return
+    heldRowDataRef.current = row
+    setHeldRowId(row.id)
+  }
+
+  function releaseHeld(id: number) {
+    if (heldRowDataRef.current?.id !== id) return
+    heldRowDataRef.current = null
+    setHeldRowId(null)
+  }
+
   const goneRef = useRef<ReadonlySet<number>>(new Set())
   const onwardRef = useRef<{ before: ReadonlySet<number>; started: boolean } | null>(null)
   const goneLatest = useRef(gone)
-  const undoRef = useRef<(id: number, from: DecisionRequest['from'], to: DecisionRequest['to']) => Promise<void>>(async () => undefined)
+  const undoRef = useRef<(of: number, id: number, from: DecisionRequest['from'], to: DecisionRequest['to'], row?: VacancyRowData) => Promise<void>>(async () => undefined)
   const [hint, setHint] = useState(() => ({ left: !swipedBefore('left'), right: !swipedBefore('right') }))
   goneLatest.current = gone
 
@@ -375,11 +390,12 @@ export function InboxList({
     const action = pageView.actions?.find((a) => a.key === key)
     const marked = ticks && action?.marks ? decisionOf(action.marks, ticks) : undefined
     try {
+      let row: VacancyRowData | undefined
       if (key === 'confirm') await postDecision(id, { profile, from: 'applied', to: 'applied', includeUnlisted: filters.includeUnlisted })
-      else await handleAction(key, reason, undefined, { stay: true, marked })
+      else row = await handleAction(key, reason, undefined, { stay: true, marked })
       const fresh = await getVacancy(id, profile)
       keepIfOpen(fresh)
-      if (key === 'dismiss' && action?.to && fresh.stage === action.to) setPageDismiss({ id, from, to: action.to })
+      if (key === 'dismiss' && row && action?.to && fresh.stage === action.to) setPageDismiss({ profile, row, from, to: action.to })
     } catch (err) {
       announce(failure(err instanceof ServerError ? err : null, 'Could not update the vacancy'), 'vacancy-action')
     } finally {
@@ -387,11 +403,12 @@ export function InboxList({
     }
   }
 
-  async function reverse(id: number, from: DecisionRequest['from'], to: DecisionRequest['to'], then: () => void | Promise<void>) {
-    if (profile === null) return
+  async function reverse(of: number, id: number, from: DecisionRequest['from'], to: DecisionRequest['to'], then: () => void | Promise<void>) {
     try {
-      onCounts?.((await postDecision(id, { profile, from: to, to: from, includeUnlisted: filters.includeUnlisted })).counts)
+      const { counts: newCounts } = await postDecision(id, { profile: of, from: to, to: from, includeUnlisted: filters.includeUnlisted })
       setBlockCount((n) => n + 1)
+      if (of !== profileRef.current) return
+      onCounts?.(newCounts)
       openedByIdRef.current = id
       await then()
     } catch (err) {
@@ -400,13 +417,15 @@ export function InboxList({
   }
 
   async function undoPageDismiss() {
-    if (movingRef.current || !pageView || profile === null || pageDismiss?.id !== pageView.id) return
+    if (movingRef.current || !pageView || pageDismiss?.row.id !== pageView.id || pageDismiss.profile !== profile) return
     movingRef.current = true
-    const { id, from, to } = pageDismiss
+    const { row, from, to } = pageDismiss
+    const id = row.id
     retract('vacancy-action')
     try {
-      await reverse(id, from, to, async () => {
+      await reverse(profile, id, from, to, async () => {
         setPageDismiss(null)
+        if (selectedIdRef.current === id) holdUnread(row)
         keepIfOpen(await getVacancy(id, profile))
       })
     } finally {
@@ -414,7 +433,7 @@ export function InboxList({
     }
   }
 
-  async function handleAction(key: string, reason?: string, said?: string, how: { stay?: boolean; marked?: MarkedDecision } = {}) {
+  async function handleAction(key: string, reason?: string, said?: string, how: { stay?: boolean; marked?: MarkedDecision } = {}): Promise<VacancyRowData | undefined> {
     if (!pageView || profile === null) return
     const company = pageView.company
     retract('vacancy-action')
@@ -464,21 +483,24 @@ export function InboxList({
     if (!to) return
     const { id, stage: from } = pageView
     const stays = from === 'inbox' && (to === 'shortlist' || to === 'dismissed')
+    const notForMeMove = from === 'shortlist' && to === 'dismissed'
+    const report = said ?? (notForMeMove && !how.stay ? NOT_FOR_ME : undefined)
+    const held = heldRowDataRef.current?.id === id ? heldRowDataRef.current : null
     const listed = displayRows.some((r) => r.id === id)
     const openedBefore = openedByIdRef.current
     const forget = () => setSessionDecisions((prev) => new Map([...prev].filter(([k]) => k !== id)))
+    const originalRow = rows.find((r) => r.id === id) ?? {
+      id,
+      company: pageView.company,
+      title: pageView.title,
+      location: pageView.location,
+      locationFull: pageView.locationFull,
+      published: pageView.published,
+      unread: pageView.unread,
+      stage: from,
+      fit: pageView.fit,
+    }
     if (stays) {
-      const originalRow = rows.find((r) => r.id === id) ?? {
-        id,
-        company: pageView.company,
-        title: pageView.title,
-        location: pageView.location,
-        locationFull: pageView.locationFull,
-        published: pageView.published,
-        unread: pageView.unread,
-        stage: from,
-        fit: pageView.fit,
-      }
       const idx = displayRows.findIndex((r) => r.id === id)
       const nextDecisions = new Map(sessionDecisions)
       nextDecisions.set(id, { row: originalRow, from, to, idx: idx >= 0 ? idx : displayRows.length })
@@ -500,12 +522,17 @@ export function InboxList({
     if (to === 'shortlist') wakeExtension(extensionId)
     try {
       onCounts?.((await postDecision(id, { profile, from, to, reason: reason as DismissReason | undefined, includeUnlisted: filters.includeUnlisted, ...how.marked })).counts)
-      if (said) announce({ kind: 'report', text: `${said} · ${company}` }, 'swipe', { label: 'Undo', onClick: () => void undoRef.current(id, from, to) })
+      if (notForMeMove) releaseHeld(id)
+      if (report) {
+        const undo = { label: 'Undo', onClick: () => void undoRef.current(profile, id, from, to, notForMeMove ? originalRow : undefined) }
+        announce({ kind: 'report', text: `${report} · ${company}` }, 'swipe', undo, notForMeMove && !view ? 'bottom-center' : undefined)
+      }
       if (stays && view && more > 0 && !displayRows.slice(displayRows.findIndex((r) => r.id === id) + 1).some((r) => r.id !== id && !sessionDecisions.has(r.id))) loadOnward()
       if (!stays) {
         forget()
         setBlockCount((n) => n + 1)
       }
+      return originalRow
     } catch (err) {
       if (how.stay) {
         openedByIdRef.current = openedBefore
@@ -516,20 +543,24 @@ export function InboxList({
       else goneRef.current = new Set([...goneRef.current].filter((g) => g !== id))
       setActiveDialog({ kind: 'none' })
       setReasonsOpen(false)
+      if (notForMeMove && held) heldRowDataRef.current = held
       selectRow(id)
       if (!listed) openedByIdRef.current = id
       announce(failure(err instanceof ServerError ? err : null, 'Could not save decision'), 'vacancy-action')
     }
   }
 
-  async function undoSwipe(id: number, from: DecisionRequest['from'], to: DecisionRequest['to']) {
+  async function undoSwipe(of: number, id: number, from: DecisionRequest['from'], to: DecisionRequest['to'], row?: VacancyRowData) {
     retract('swipe')
     if (sessionDecisions.has(id)) {
       await handleUndoDecision(id)
       selectRow(id)
       return
     }
-    await reverse(id, from, to, () => openRow(id))
+    await reverse(of, id, from, to, () => {
+      if (row) holdUnread(row)
+      openRow(id)
+    })
   }
   undoRef.current = undoSwipe
 
@@ -668,7 +699,7 @@ export function InboxList({
       : undefined
   const stageNow = pageView?.stage
   const swipe = useSwipe(pageView?.id ?? null,
-    stageNow === 'inbox' ? side('dismiss', 'Dismiss', 'Dismissed', 'no', 'left') : stageNow === 'shortlist' ? side('dismiss', 'Not for me', 'Not for me', 'no') : undefined,
+    stageNow === 'inbox' ? side('dismiss', 'Dismiss', 'Dismissed', 'no', 'left') : stageNow === 'shortlist' ? side('dismiss', NOT_FOR_ME, NOT_FOR_ME, 'no') : undefined,
     stageNow === 'inbox' ? side('select', 'Select', 'Selected', 'yes', 'right') : stageNow === 'dismissed' ? side('restore', 'Restore', 'Restored', 'yes') : undefined)
   const isArchive = mainTab === 'archive'
   const archiveSwitch = (look: string) => (
@@ -821,7 +852,7 @@ export function InboxList({
               onBack={() => setApplyingId(null)}
               onDismiss={(reason, ticks) => void move('dismiss', reason, ticks)}
               onUndoDismiss={() => void undoPageDismiss()}
-              undoable={pageDismiss?.id === shownView.id && shownView.stage === 'dismissed'}
+              undoable={pageDismiss?.row.id === shownView.id && pageDismiss.profile === profile && shownView.stage === 'dismissed'}
             /></div>
           ) : loading || listNote || displayRows.length > 0 ? null : (
             <div className="empty">
