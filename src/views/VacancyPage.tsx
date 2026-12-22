@@ -117,6 +117,11 @@ export function VacancyPage({ view, sessionDecision, onAction, onMove, employerO
 
       <aside className="overview-side">
         <FitBand band={view.band} published={shortPublished(view.published)} publishedAt={view.publishedAt} />
+        {undoable && (
+          <div className="ov-btns">
+            <button className="ov-btn" onClick={onUndoDismiss}>Undo</button>
+          </div>
+        )}
         {sessionDecision ? (
           <SessionDecisionActions decision={sessionDecision} onUndo={onUndoDecision} />
         ) : marks ? (

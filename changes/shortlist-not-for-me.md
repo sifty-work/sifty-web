@@ -1,0 +1,1 @@
+- "Not for me" in Shortlist takes the vacancy out of the list also while Unread is on, and offers Undo on the vacancy page as well as on the Application page.

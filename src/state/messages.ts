@@ -1,4 +1,4 @@
-import { toast } from 'sonner'
+import { type ExternalToast, toast } from 'sonner'
 
 export interface Note {
   kind: 'report' | 'failure'
@@ -33,7 +33,7 @@ export function failure(e: unknown, fallback?: string): Note {
   return { kind: 'failure', text: describe(e, fallback) }
 }
 
-export function announce(note: Note, place: string, action?: NoteAction) {
+export function announce(note: Note, place: string, action?: NoteAction, position?: ExternalToast['position']) {
   const text = note.text.trim() || EMPTY_TEXT
   for (const [other, said] of shown) if (other !== place && said === text) retract(other)
   forget(place)
@@ -43,6 +43,7 @@ export function announce(note: Note, place: string, action?: NoteAction) {
     id: place,
     duration: note.kind === 'report' ? REPORT_MS : Infinity,
     action,
+    position,
     onDismiss: () => forget(place),
     onAutoClose: () => forget(place),
   }
