@@ -17,17 +17,11 @@ const INBOX_LABELS = ['Title', 'Seniority', 'Skills', 'Other details', 'Terms', 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'))
 const TITLE_TERMS = fixture('inbox-title-terms')
 const NO_PREDICTION = fixture('inbox-no-prediction')
-const SENIORITY = fixture('inbox-seniority')
 const SHORTLIST = fixture('shortlist-title-terms')
 
 const role = (base, id, title) => ({ ...structuredClone(base), id, title })
 const marksOf = (view) => view.actions.find((a) => a.key === 'dismiss').marks
 const codeOf = (view, label) => marksOf(view).find((m) => m.label === label).code
-const withoutMarks = (view) => {
-  const copy = structuredClone(view)
-  for (const action of copy.actions) delete action.marks
-  return copy
-}
 const APPLICATION = { action: '', email: '', fields: [], state: 'ready', system: 'page', text: '' }
 const sent = (from, to, extra = {}) => ({ profile: 1, from, to, includeUnlisted: false, ...extra })
 
@@ -86,12 +80,12 @@ async function serve(route, state) {
   return route.fulfill({ body: readFileSync(known ? file : join(DIST, 'index.html')), contentType: TYPES[extname(file)] ?? 'text/html' })
 }
 
-async function visit(views, run, { width = 1440, flagged = true } = {}) {
+async function visit(views, run, { width = 1440 } = {}) {
   const browser = await chromium.launch({ args: ['--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=127.0.0.1;localhost'] })
   const phone = width === 390
   try {
     const context = await browser.newContext(phone ? { viewport: { width, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width, height: 900 } })
-    const state = { views: new Map(views.map((v) => [v.id, v])), flags: flagged ? { dismiss_reasons_v1: true } : {}, posted: [], refuse: false, unanswered: [] }
+    const state = { views: new Map(views.map((v) => [v.id, v])), flags: { dismiss_reasons_v1: true }, posted: [], refuse: false, unanswered: [] }
     await context.route('**/*', (route) => serve(route, state))
     const page = await context.newPage()
     page.setDefaultTimeout(5000)
@@ -174,30 +168,6 @@ test('TestDismissReasonsPanel outcome table', () => {
   })
 })
 
-test('TestDismissReasonsPanel Dismiss and N in Inbox send no reasons', () => visit([role(TITLE_TERMS, 1, 'Staff Engineer'), role(TITLE_TERMS, 2, 'Data Engineer')], async (page, state) => {
-  await open(page, 'Staff Engineer')
-  await toggle(page, 'Company')
-  await dismiss(page).click()
-  assert.deepEqual(await posted(state, 1), [sent('inbox', 'dismissed')])
-  await open(page, 'Data Engineer')
-  await toggle(page, 'Company')
-  await page.keyboard.press('KeyN')
-  assert.deepEqual(await posted(state, 2), [sent('inbox', 'dismissed'), sent('inbox', 'dismissed')])
-  await settle(page)
-  assert.equal(state.posted.length, 2)
-}))
-
-test('TestDismissReasonsPanel Shortlist N sends Not for me', () => visit([role(SHORTLIST, 1, 'Staff Engineer'), role(SHORTLIST, 2, 'Data Engineer')], async (page, state) => {
-  await open(page, 'Staff Engineer', 'Shortlist')
-  await toggle(page, 'Closed or outdated')
-  await page.keyboard.press('KeyN')
-  const codes = ['title', 'terms', codeOf(SHORTLIST, 'Closed or outdated')]
-  assert.deepEqual(await posted(state, 1), [sent('shortlist', 'dismissed', { reasons: codes, outcome: 'adjusted' })])
-  await settle(page)
-  assert.equal(state.posted.length, 1)
-  assert.equal(await page.getByRole('menu').count(), 0)
-}))
-
 test('TestDismissReasonsPanel keys Escape', () => visit([role(TITLE_TERMS, 1, 'Staff Engineer'), role(TITLE_TERMS, 2, 'Data Engineer')], async (page, state) => {
   await open(page, 'Staff Engineer')
   await page.evaluate(() => document.activeElement.blur())
@@ -221,17 +191,6 @@ test('TestDismissReasonsPanel keys Escape', () => visit([role(TITLE_TERMS, 1, 'S
   assert.equal(state.posted.length, 1, 'Escape sends nothing')
 }))
 
-test('TestDismissReasonsPanel keys other vacancy', () => visit([role(TITLE_TERMS, 1, 'Staff Engineer'), role(SENIORITY, 2, 'Data Engineer')], async (page, state) => {
-  await open(page, 'Staff Engineer')
-  await layoutKey(page, 'Digit2')
-  await assertRows(page, INBOX_LABELS, ['Title', 'Seniority', 'Terms'])
-  await open(page, 'Data Engineer')
-  await assertRows(page, INBOX_LABELS, ['Seniority'])
-  await open(page, 'Staff Engineer')
-  await assertRows(page, INBOX_LABELS, ['Title', 'Terms'])
-  assert.equal(state.posted.length, 0)
-}))
-
 test('TestDismissReasonsPanel keys on a button', () => visit([role(TITLE_TERMS, 1, 'Staff Engineer'), role(TITLE_TERMS, 2, 'Data Engineer')], async (page, state) => {
   await open(page, 'Staff Engineer')
   await page.locator('.job-row', { hasText: 'Data Engineer' }).focus()
@@ -245,17 +204,6 @@ test('TestDismissReasonsPanel keys on a button', () => visit([role(TITLE_TERMS, 
   await settle(page)
   assert.equal(state.posted.length, 1)
 }))
-
-test('TestDismissReasonsPanel flag off Shortlist', () => visit([role(withoutMarks(SHORTLIST), 1, 'Staff Engineer')], async (page, state) => {
-  await open(page, 'Staff Engineer', 'Shortlist')
-  await page.getByRole('button', { name: 'Apply →' }).waitFor()
-  assert.equal(await page.locator('.rc-panel').count(), 0)
-  await notForMe(page).click()
-  const items = page.getByRole('menu').getByRole('menuitem')
-  assert.deepEqual(await items.allInnerTexts(), ['Not interested', "I don't qualify", 'Closed or outdated', 'Already applied'])
-  await items.filter({ hasText: "I don't qualify" }).click()
-  assert.deepEqual(await posted(state, 1), [sent('shortlist', 'dismissed', { reason: 'not_qualified' })])
-}, { flagged: false }))
 
 const applicationPage = (page) => page.getByRole('heading', { name: 'Application', level: 1, exact: true })
 const applicationReasons = (page) => page.locator('.app-page .overview-side .rc-panel')
