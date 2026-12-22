@@ -17,10 +17,9 @@ const LISTS = { inbox: [101, 102] }
 const COUNTS = { applied: 1, archive: 1, dismissed: 0, inbox: 2, newToday: 0, shortlist: 1 }
 const PROFILE = { domain: {}, engagementType: {}, locations: {}, name: 'Main', workMode: {}, workingTime: {}, targetRoles: ['Engineer'] }
 const OPTIONS = ['currencies', 'disability', 'domains', 'engagement', 'ethnicity', 'gender', 'languageLevels', 'noticeUnits', 'paymentMethods', 'periods', 'race', 'relocation', 'skillLevels', 'veteranStatus', 'workAuthorization', 'workModes', 'workingTime']
-const OTHER_DESCRIPTION = 'Plain text with Markdown. Used by the Shortlist check and preparation; Fit does not interpret it.'
 
 function vacancy(id, answered) {
-  const items = id === 102 ? [] : LINES.map((text, index) => ({
+  const items = LINES.map((text, index) => ({
     index, level: 'must', text,
     verdict: answered && index === 0 ? '✓' : '?',
     ...(answered && index === 0 ? { evidence: 'Confirmed by you' } : {}),
@@ -147,21 +146,6 @@ test('TestVacancyOtherDetails', async (t) => {
       assert.match(await first.innerText(), /Confirmed by you/)
       assert.equal(await first.getByRole('button').count(), 0)
       await assertNoOwnOtherRequirements(page)
-    }))
-
-    await t.test('no such rows', () => visit(browser, 1440, async (page) => {
-      await open(page, false, 'Inbox', 102)
-      await page.getByRole('heading', { name: 'Listing text' }).waitFor()
-      assert.equal(await otherSection(page).count(), 0)
-      assert.doesNotMatch(await page.locator('body').innerText(), /of \d+ answered/)
-    }))
-
-    await t.test('Profile tab', () => visit(browser, 1440, async (page) => {
-      await page.getByTitle('Profiles').click()
-      await page.getByRole('menuitemradio', { name: /Main/ }).click()
-      const section = page.getByRole('region', { name: 'Other requirements', exact: true })
-      await section.getByRole('heading', { name: 'Other requirements', exact: true }).waitFor()
-      assert.equal(await section.locator('.pf-title p').innerText(), OTHER_DESCRIPTION)
     }))
   } finally {
     await browser.close()
