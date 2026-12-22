@@ -1959,6 +1959,7 @@ export interface components {
             temperature?: number | null;
             think?: string;
             type: string;
+            url?: string;
         };
         RequirementGroup: {
             items: components["schemas"]["RequirementLine"][];
@@ -2285,13 +2286,19 @@ export interface components {
             revision: number;
         };
         relayAnswerPost: {
+            body?: string;
+            contentType?: string;
             failure?: string;
             /** Format: int64 */
             inTokens?: number;
             /** Format: int64 */
             outTokens?: number;
             results?: components["schemas"]["SearchHit"][];
+            retryAfter?: string;
+            /** Format: int64 */
+            status?: number;
             text?: string;
+            url?: string;
         };
         removeSourceReq: {
             key: string;
