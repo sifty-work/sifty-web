@@ -53,8 +53,9 @@ Build and pack a release archive:
 npm run release -- <version>
 ```
 
-This builds the client, writes the SHA-256 of `api/openapi.yaml` into
-`dist/api.sha256`, and produces:
+This runs `npm run check`, `npm run build` and all e2e tests
+(`npm run e2e -- --all`), and stops if any of them fails. It then writes the
+SHA-256 of `api/openapi.yaml` into `dist/api.sha256`, and produces:
 
 - `release/sifty-web-<version>.tar.gz`: the dist contents with `index.html`
   at the archive root.
@@ -69,5 +70,5 @@ pins the web client by version and checksum using those two files.
 ```
 npm run check   # TypeScript type check and schema freshness check
 npm run build   # production build
-npm run e2e    # browser tests of the built client against invented API answers; run after npm run build before a pull request that changes the client
+npm run e2e -- e2e/<name>.test.mjs   # browser tests of the built client, after npm run build. Run the e2e tests you changed, by name. Locally, all tests run only in an audit or a production release. GitHub runs them all on every push, and no merge waits for it.
 ```

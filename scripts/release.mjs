@@ -14,7 +14,9 @@ if (!version) {
 
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)), '..')
 
-execSync('npm run build', { stdio: 'inherit', cwd: root })
+for (const command of ['npm run check', 'npm run build', 'npm run e2e -- --all']) {
+  execSync(command, { stdio: 'inherit', cwd: root })
+}
 
 const apiYaml = readFileSync(join(root, 'api/openapi.yaml'))
 const apiSha = createHash('sha256').update(apiYaml).digest('hex')
