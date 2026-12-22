@@ -1,0 +1,1 @@
+- Fixed: the skill chips of a requirement with many alternatives wrap onto further lines inside the left column of the vacancy page instead of running over the right column.
