@@ -70,5 +70,5 @@ pins the web client by version and checksum using those two files.
 ```
 npm run check   # TypeScript type check and schema freshness check
 npm run build   # production build
-npm run e2e -- e2e/<name>.test.mjs   # browser tests of the built client, after npm run build. Run the e2e tests you changed, by name. Locally, all tests run only in an audit or a production release. GitHub runs them all on every push, and no merge waits for it.
+npm run e2e -- e2e/<name>.test.mjs   # browser tests of the built client, after npm run build. Run the e2e tests you changed, by name. Locally, all tests run only in an audit or a production release. GitHub runs them all on every push, and a merge waits for that full run to pass.
 ```
